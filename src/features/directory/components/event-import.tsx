@@ -10,7 +10,7 @@ import type { MasterContact } from '../contract';
 import { planEventImport } from '../domain/to-guest';
 import { buildIndex, groupCounts, rankContacts } from '../domain/search';
 import { MAX_BATCH } from '../domain/schemas';
-import { BanquetCell, ContactCell, GroupBadge, NameCell, OrgCell } from './cells';
+import { BanquetCell, ContactCell, GroupBadge, NameCell, OrgCell, TitleCell } from './cells';
 
 const PAGE = 100;
 
@@ -97,9 +97,10 @@ export function BatchImportDialog({
   };
 
   const columns: Column<MasterContact>[] = [
-    { id: 'name', header: 'Họ và tên & chức danh', cell: (c) => <NameCell c={c} /> },
+    { id: 'org', header: 'Cơ quan / doanh nghiệp', cell: (c) => <OrgCell c={c} /> },
+    { id: 'title', header: 'Chức danh', hideOnMobile: true, cell: (c) => <TitleCell c={c} /> },
+    { id: 'name', header: 'Họ và tên', cell: (c) => <NameCell c={c} /> },
     { id: 'group', header: 'Nhóm', hideOnMobile: true, cell: (c) => <GroupBadge group={c.group} /> },
-    { id: 'org', header: 'Cơ quan / doanh nghiệp', hideOnMobile: true, cell: (c) => <OrgCell c={c} /> },
     { id: 'contact', header: 'Liên hệ', hideOnMobile: true, cell: (c) => <ContactCell c={c} /> },
     { id: 'banquet', header: 'Tiệc', hideOnMobile: true, cell: (c) => <BanquetCell c={c} /> },
     {

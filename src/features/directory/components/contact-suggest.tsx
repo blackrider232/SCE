@@ -6,7 +6,7 @@ import { useCommand } from '@/core/commands';
 import { GUEST_GROUPS, type GuestGroup } from '@/core/vocab';
 import type { MasterContact } from '../contract';
 import { GROUP_ICON } from '../domain/groups';
-import { ContactCell, GroupBadge, NameCell, OrgCell } from './cells';
+import { ContactCell, GroupBadge, NameCell, OrgCell, TitleCell } from './cells';
 
 const SUGGEST_LIMIT = 8;
 const PICKER_LIMIT = 50;
@@ -53,11 +53,14 @@ export function ContactSuggest({ name, onPick }: { name: string; onPick: (c: Mas
       itemLabel={labelOf}
       renderItem={(c) => (
         <span className="flex min-w-0 flex-1 items-center gap-2">
-          <Badge tone={GUEST_GROUPS[c.group].tone} icon={GROUP_ICON[c.group]}>{GUEST_GROUPS[c.group].short}</Badge>
           <span className="min-w-0 flex-1">
-            <span className="block break-words font-semibold">{c.name}</span>
-            <span className="block break-words text-xs text-ink-muted">{[c.title, c.organization].filter(Boolean).join(' - ')}</span>
+            <span className="block break-words font-semibold">{c.organization}</span>
+            <span className="block break-words text-xs text-ink-muted">
+              {c.title && <span>{c.title} · </span>}
+              <span>{c.name}</span>
+            </span>
           </span>
+          <Badge tone={GUEST_GROUPS[c.group].tone} icon={GROUP_ICON[c.group]}>{GUEST_GROUPS[c.group].short}</Badge>
           {c.phone && <span className="hidden shrink-0 font-mono text-xs text-ink-muted sm:inline">{c.phone}</span>}
         </span>
       )}
@@ -87,9 +90,10 @@ export function ContactPickerDialog({ onPick, onClose }: { onPick: (c: MasterCon
 
   const pick = (c: MasterContact) => { onPick(c); onClose(); };
   const columns: Column<MasterContact>[] = [
-    { id: 'name', header: 'Họ và tên & chức danh', cell: (c) => <NameCell c={c} /> },
+    { id: 'org', header: 'Cơ quan / doanh nghiệp', cell: (c) => <OrgCell c={c} /> },
+    { id: 'title', header: 'Chức danh', hideOnMobile: true, cell: (c) => <TitleCell c={c} /> },
+    { id: 'name', header: 'Họ và tên', cell: (c) => <NameCell c={c} /> },
     { id: 'group', header: 'Nhóm', hideOnMobile: true, cell: (c) => <GroupBadge group={c.group} /> },
-    { id: 'org', header: 'Cơ quan / doanh nghiệp', hideOnMobile: true, cell: (c) => <OrgCell c={c} /> },
     { id: 'contact', header: 'Liên hệ', hideOnMobile: true, cell: (c) => <ContactCell c={c} /> },
     { id: 'pick', header: 'Chọn', align: 'right', cell: (c) => <Button variant="secondary" onClick={() => pick(c)}>Chọn</Button> },
   ];

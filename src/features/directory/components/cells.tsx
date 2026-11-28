@@ -9,18 +9,18 @@ export function GroupBadge({ group }: { group: MasterContact['group'] }) {
 }
 
 export function NameCell({ c }: { c: MasterContact }) {
-  return (
-    <div className="min-w-0 space-y-0.5">
-      <p className="break-words font-semibold text-ink">{c.name}</p>
-      {c.title && <p className="break-words text-sm text-ink-2">{c.title}</p>}
-    </div>
-  );
+  return <p className="break-words font-medium text-ink">{c.name}</p>;
+}
+
+export function TitleCell({ c }: { c: MasterContact }) {
+  if (!c.title) return <span className="text-sm text-ink-muted">-</span>;
+  return <p className="break-words text-sm text-ink-2">{c.title}</p>;
 }
 
 export function OrgCell({ c }: { c: MasterContact }) {
   return (
     <div className="min-w-0 space-y-0.5 text-sm">
-      <p className="break-words text-ink-2">{c.organization}</p>
+      <p className="break-words font-semibold text-ink">{c.organization}</p>
       {c.address && (
         <p className="flex items-start gap-1 text-xs text-ink-muted">
           <Icon name="map-pin" size={12} />

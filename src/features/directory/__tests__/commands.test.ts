@@ -309,7 +309,7 @@ describe('directory.search', () => {
     await h.addContact({ name: 'Bình', organization: 'Công ty An Phát' });
     const r = await h.ok(staff, 'directory.search', { q: 'AN' });
     expect(r.value).toHaveLength(8);
-    expect(r.value.map((c) => c.name)).toEqual(['An a', 'An b', 'An c', 'An d', 'An e', 'An f', 'An g', 'An h']);
+    expect(r.value.map((c) => c.name)).toEqual(['An a', 'An b', 'An k', 'An l', 'An c', 'An d', 'An e', 'An f']);
     expect(r.value[0]).not.toHaveProperty('searchText');
     expect(r.value[0]).not.toHaveProperty('legacyId');
     expect((await h.ok(staff, 'directory.search', { q: 'an', limit: 50 })).value).toHaveLength(13);

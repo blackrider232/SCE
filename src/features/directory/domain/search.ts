@@ -4,8 +4,10 @@
 // keystroke (B50).
 
 import { foldVi, normalizePhone } from '@/core/text';
-import type { GuestGroup } from '@/core/vocab';
+import { GUEST_GROUPS, type GuestGroup } from '@/core/vocab';
 import type { MasterContact } from '../contract';
+
+const GROUP_ORDER = Object.fromEntries(Object.keys(GUEST_GROUPS).map((g, i) => [g, i])) as Readonly<Record<GuestGroup, number>>;
 
 /** The fields a search looks at, folded and joined: name, title, organization, phone (as typed and digits only), email. */
 export function searchTextOf(c: Pick<MasterContact, 'name' | 'title' | 'organization' | 'phone' | 'email'>): string {
@@ -20,6 +22,8 @@ export interface IndexedContact<C extends SearchableContact = MasterContact> {
   contact: C;
   searchText: string;
   nameFolded: string;
+  orgFolded: string;
+  titleFolded: string;
   /** name + title + organization, folded: where a rank-3 match must land. */
   headline: string;
 }
@@ -27,7 +31,9 @@ export type SearchableContact = Pick<MasterContact, 'id' | 'name' | 'group' | 't
 
 export function indexContact<C extends SearchableContact>(contact: C, searchText: string): IndexedContact<C> {
   const nameFolded = foldVi(contact.name);
-  return { contact, searchText, nameFolded, headline: `${nameFolded} ${foldVi(contact.title)} ${foldVi(contact.organization)}` };
+  const orgFolded = foldVi(contact.organization);
+  const titleFolded = foldVi(contact.title);
+  return { contact, searchText, nameFolded, orgFolded, titleFolded, headline: `${nameFolded} ${titleFolded} ${orgFolded}` };
 }
 
 /** Folds every contact once. For rows that do not carry a stored search_text. */
@@ -63,9 +69,17 @@ export function matchRank<C extends SearchableContact>(ix: IndexedContact<C>, to
   return 4;
 }
 
+const cmpStr = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
+const cmpNonEmptyFirst = (a: string, b: string) => {
+  if (a === b) return 0;
+  if (!a) return 1;
+  if (!b) return -1;
+  return a < b ? -1 : 1;
+};
+
 /**
- * Tone-insensitive, every token must match. Ranked by matchRank, then VIP first, then name, then id, so the order is
- * the same on every call. An empty query lists everything in that same VIP-then-alphabetical order.
+ * Tone-insensitive, every token must match. Ranked by matchRank, then organization, title (non-empty first), name, group,
+ * then id, so the order is the same on every call. An empty query lists everything in that same order.
  */
 export function rankContacts<C extends SearchableContact>(index: ReadonlyArray<IndexedContact<C>>, q: string, opts: SearchOptions = {}): SearchResult<C> {
   const tokens = tokensOf(q);
@@ -79,9 +93,11 @@ export function rankContacts<C extends SearchableContact>(index: ReadonlyArray<I
   hits.sort(
     (a, b) =>
       a.rank - b.rank ||
-      Number(a.ix.contact.group !== 'VIP') - Number(b.ix.contact.group !== 'VIP') ||
-      (a.ix.nameFolded < b.ix.nameFolded ? -1 : a.ix.nameFolded > b.ix.nameFolded ? 1 : 0) ||
-      (a.ix.contact.id < b.ix.contact.id ? -1 : a.ix.contact.id > b.ix.contact.id ? 1 : 0),
+      cmpStr(a.ix.orgFolded, b.ix.orgFolded) ||
+      cmpNonEmptyFirst(a.ix.titleFolded, b.ix.titleFolded) ||
+      cmpStr(a.ix.nameFolded, b.ix.nameFolded) ||
+      GROUP_ORDER[a.ix.contact.group] - GROUP_ORDER[b.ix.contact.group] ||
+      cmpStr(a.ix.contact.id, b.ix.contact.id),
   );
   const offset = Math.max(0, opts.offset ?? 0);
   const end = opts.limit === undefined ? undefined : offset + Math.max(0, opts.limit);

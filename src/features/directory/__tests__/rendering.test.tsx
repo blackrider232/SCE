@@ -209,6 +209,26 @@ describe('search on the screen is tone-insensitive and ranked', () => {
     expect(screen.getByText('Đặng Thị Hồng')).toBeInTheDocument();
     expect(screen.getByText(/^Hiển thị 1 \/ 1 liên hệ/)).toBeInTheDocument();
   });
+
+  it('shows columns and sorts rows by organization, title, name, then group', () => {
+    const list = [
+      contact({ name: 'Trần B', title: 'Trưởng phòng', organization: 'Công ty B', group: 'VIP' }),
+      contact({ name: 'Lê C', title: 'Phó Giám đốc', organization: 'Công ty A', group: 'DoanhNghiep' }),
+      contact({ name: 'Nguyễn A', title: 'Giám đốc', organization: 'Công ty A', group: 'BaoChi' }),
+    ];
+    renderUi(withAppContext(<DirectoryScreen contacts={list} canAdmin events={[]} />));
+    const headers = screen.getAllByRole('columnheader').map((el) => el.textContent?.replace(', chưa sắp xếp', '').trim() ?? '');
+    expect(headers.slice(2, 6)).toEqual([
+      'Cơ quan / doanh nghiệp & địa chỉ',
+      'Chức danh đại biểu',
+      'Họ và tên',
+      'Nhóm đại biểu',
+    ]);
+    const dataRows = screen.getAllByRole('row').slice(1);
+    expect(dataRows[0]).toHaveTextContent('Nguyễn A');
+    expect(dataRows[1]).toHaveTextContent('Lê C');
+    expect(dataRows[2]).toHaveTextContent('Trần B');
+  });
 });
 
 describe('the live auto-suggest (m4c §1.3, B61)', () => {

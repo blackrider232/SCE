@@ -13,7 +13,7 @@ import { chunkBySize, jsonBytes, sendInChunks } from '../domain/chunks';
 import { SAMPLE_CONTACTS } from '../domain/sample-contacts';
 import { draftOf } from '../domain/schemas';
 import { buildIndex, groupCounts, rankContacts } from '../domain/search';
-import { BanquetCell, ContactCell, GroupBadge, NameCell, OrgCell } from './cells';
+import { BanquetCell, ContactCell, GroupBadge, NameCell, OrgCell, TitleCell } from './cells';
 import { ContactFormDialog } from './contact-form';
 import { CsvImportDialog } from './csv-import-dialog';
 import { BatchImportDialog, EventPickerDialog, type EventChoice } from './event-import';
@@ -86,7 +86,7 @@ export function DirectoryScreen({ contacts, canAdmin, events }: DirectoryScreenP
     if (done === total) setSelected(new Set());
     else if (done > 0) toast.warning(`Đã xóa ${done} / ${total} liên hệ. Các liên hệ còn lại chưa bị xóa.`);
   };
-  const exportCsv = () => downloadBlob(serializeCsv(contacts, CONTACT_CSV_COLUMNS), `DanhBa_KhachMoi_DoanhNghiep_SCE_${fileDateStamp()}.csv`);
+  const exportCsv = () => downloadBlob(serializeCsv(rankContacts(index, '').items, CONTACT_CSV_COLUMNS), `DanhBa_KhachMoi_DoanhNghiep_SCE_${fileDateStamp()}.csv`);
   const loadSample = async () => {
     const ok = await dialogs.confirm({
       title: 'Nạp dữ liệu mẫu (giả)?',
@@ -98,14 +98,15 @@ export function DirectoryScreen({ contacts, canAdmin, events }: DirectoryScreenP
   };
 
   const columns: Column<MasterContact>[] = [
-    { id: 'name', header: 'Họ và tên & chức danh', cell: (c) => <NameCell c={c} />, sortValue: (c) => foldVi(c.name), width: '16rem' },
-    { id: 'group', header: 'Nhóm', cell: (c) => <GroupBadge group={c.group} />, sortValue: (c) => Object.keys(GUEST_GROUPS).indexOf(c.group), hideOnMobile: true, width: '9.5rem' },
-    { id: 'org', header: 'Cơ quan / doanh nghiệp & địa chỉ', cell: (c) => <OrgCell c={c} />, sortValue: (c) => foldVi(c.organization), width: '16rem' },
-    { id: 'contact', header: 'Điện thoại & email', cell: (c) => <ContactCell c={c} />, hideOnMobile: true, width: '13rem' },
-    { id: 'banquet', header: 'Tiệc VIP & ghi chú', cell: (c) => <BanquetCell c={c} />, hideOnMobile: true },
+    { id: 'org', header: 'Cơ quan / doanh nghiệp & địa chỉ', cell: (c) => <OrgCell c={c} />, sortValue: (c) => foldVi(c.organization), width: 'minmax(14rem, 1.3fr)' },
+    { id: 'title', header: 'Chức danh đại biểu', cell: (c) => <TitleCell c={c} />, sortValue: (c) => foldVi(c.title) || '\uffff', width: 'minmax(9rem, 0.9fr)' },
+    { id: 'name', header: 'Họ và tên', cell: (c) => <NameCell c={c} />, sortValue: (c) => foldVi(c.name), width: 'minmax(10rem, 1fr)' },
+    { id: 'group', header: 'Nhóm đại biểu', cell: (c) => <GroupBadge group={c.group} />, sortValue: (c) => Object.keys(GUEST_GROUPS).indexOf(c.group), hideOnMobile: true, width: '9rem' },
+    { id: 'contact', header: 'Điện thoại & email', cell: (c) => <ContactCell c={c} />, hideOnMobile: true, width: '12rem' },
+    { id: 'banquet', header: 'Tiệc VIP & ghi chú', cell: (c) => <BanquetCell c={c} />, hideOnMobile: true, width: 'minmax(9rem, 0.9fr)' },
     ...(canAdmin
       ? [{
-          id: 'actions', header: 'Thao tác', align: 'right' as const,
+          id: 'actions', header: 'Thao tác', align: 'right' as const, width: '5.5rem',
           cell: (c: MasterContact) => (
             <div className="flex justify-end gap-1">
               <IconButton icon="pencil" label={`Sửa ${c.name}`} onClick={() => setEditing(c)} />
@@ -163,7 +164,7 @@ export function DirectoryScreen({ contacts, canAdmin, events }: DirectoryScreenP
             rowKey={(c) => c.id}
             numbered
             stickyHeader
-            minWidth="56rem"
+            minWidth="68rem"
             selection={{ selected: selection, onChange: setSelected }}
             toolbar={
               <>
