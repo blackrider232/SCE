@@ -35,7 +35,10 @@ const DEFAULT_ADD_FIXTURE: Readonly<Record<FixtureType, Pick<HallFixture, 'label
   backdrop: { label: 'Backdrop sân khấu', position: 'stage_center', x: 500, y: 46, rotation: 0, width: 240 },
   led: { label: 'Màn LED chính', position: 'stage_center', x: 500, y: 46, rotation: 0, width: 280 },
   side_screen: { label: 'Màn phụ hội trường', position: 'stage_left', x: 150, y: 92, rotation: -25, width: 112 },
-  standee: { label: 'Standee chào mừng', position: 'wall_left', x: 96, y: 300, rotation: 0, width: 46 },
+  speaker: { label: 'Loa hội trường', position: 'stage_left', x: 196, y: 84, rotation: -15, width: 52 },
+  standee: { label: 'Standee chào mừng', position: 'wall_left', x: 96, y: 300, rotation: 0, width: 48 },
+  podium: { label: 'Bục phát biểu', position: 'stage_right', x: 740, y: 92, rotation: 0, width: 56 },
+  other: { label: 'Thiết bị khác', position: 'hall_back', x: 500, y: 660, rotation: 0, width: 84 },
 };
 
 /** The hall's display name: the template it was copied from, or a plain label when that template is gone (m4b BUG-11, BUG-12). */
@@ -462,9 +465,9 @@ export function SeatingView({ data }: { data: SeatingScreenData }) {
               <div className="space-y-1">
                 <span className="block font-medium text-ink-2">Góc xoay ({rot}°)</span>
                 <div className="flex flex-wrap gap-1">
-                  {([-45, 0, 45, 90] as const).map((deg) => (
+                  {([-90, -45, 0, 45, 90] as const).map((deg) => (
                     <Button key={deg} type="button" variant={rot === deg ? 'primary' : 'secondary'} onClick={() => updateFixture(selectedFixture.id, { rotation: deg })}>
-                      {deg}°
+                      {deg > 0 ? `+${deg}°` : `${deg}°`}
                     </Button>
                   ))}
                 </div>
@@ -474,9 +477,26 @@ export function SeatingView({ data }: { data: SeatingScreenData }) {
               </div>
               <div className="space-y-1">
                 <span className="block font-medium text-ink-2">Độ rộng ({wid})</span>
-                <input type="range" min={36} max={420} value={wid} className="w-full"
+                <input type="range" min={32} max={480} value={wid} className="w-full"
                   aria-label="Độ rộng thiết bị"
                   onChange={(e) => updateFixture(selectedFixture.id, { width: Number(e.target.value) })} />
+              </div>
+              <div className="space-y-1">
+                <span className="block font-medium text-ink-2">Di chuyển tinh chỉnh</span>
+                <div className="flex flex-wrap items-center gap-1">
+                  <Button type="button" variant="secondary" onClick={() => updateFixture(selectedFixture.id, { x: Math.max(24, Math.round(fc.x - 12)) })}>
+                    <span className="sr-only">Dịch thiết bị sang trái</span><span aria-hidden="true">←</span>
+                  </Button>
+                  <Button type="button" variant="secondary" onClick={() => updateFixture(selectedFixture.id, { y: Math.max(20, Math.round(fc.y - 12)) })}>
+                    <span className="sr-only">Dịch thiết bị lên trên</span><span aria-hidden="true">↑</span>
+                  </Button>
+                  <Button type="button" variant="secondary" onClick={() => updateFixture(selectedFixture.id, { y: Math.round(fc.y + 12) })}>
+                    <span className="sr-only">Dịch thiết bị xuống dưới</span><span aria-hidden="true">↓</span>
+                  </Button>
+                  <Button type="button" variant="secondary" onClick={() => updateFixture(selectedFixture.id, { x: Math.min(1180, Math.round(fc.x + 12)) })}>
+                    <span className="sr-only">Dịch thiết bị sang phải</span><span aria-hidden="true">→</span>
+                  </Button>
+                </div>
               </div>
             </div>
           );

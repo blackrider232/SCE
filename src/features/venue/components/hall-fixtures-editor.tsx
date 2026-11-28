@@ -15,14 +15,20 @@ const DEFAULT_FIXTURE_POSITIONS: Readonly<Record<FixtureType, FixturePosition>> 
   backdrop: 'stage_center',
   led: 'stage_center',
   side_screen: 'stage_left',
+  speaker: 'stage_left',
   standee: 'wall_left',
+  podium: 'stage_right',
+  other: 'hall_back',
 };
 
 const DEFAULT_FIXTURE_LABELS: Readonly<Record<FixtureType, string>> = {
   backdrop: 'Backdrop sân khấu',
   led: 'Màn LED chính',
   side_screen: 'Màn phụ hội trường',
+  speaker: 'Loa hội trường',
   standee: 'Standee chào mừng',
+  podium: 'Bục phát biểu',
+  other: 'Thiết bị hội trường',
 };
 
 function makeFixtureId(): string {

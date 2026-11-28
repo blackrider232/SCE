@@ -199,12 +199,71 @@ describe('booths', () => {
 });
 
 describe('admin halls', () => {
-  it('renders template text as text and computes capacity and usage (m4b BUG-14, BUG-15)', () => {
+  it('renders template text as text on cinema view and computes capacity and usage (m4b BUG-14, BUG-15)', () => {
     const { container } = renderUi(withAppContext(<AdminHalls templates={[template]} usage={{ [T]: 2 }} />));
     assertInert(container);
     expect(screen.getByText('7 ghế')).toBeInTheDocument();
-    expect(screen.getAllByRole('listitem')).toHaveLength(2);
     expect(screen.getByText('2 sự kiện')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Chỉnh sửa' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Thêm hội trường' })).toBeInTheDocument();
+  });
+
+  it('opens right-hand studio panel on edit, adds/renames/rotates/moves equipment, and saves via updateHallTemplate', async () => {
+    dispatch.mockClear();
+    const { user } = renderUi(withAppContext(<AdminHalls templates={[template]} usage={{ [T]: 0 }} />));
+
+    await user.click(screen.getByRole('button', { name: 'Chỉnh sửa' }));
+    expect(screen.getByText('Công cụ thiết kế hội trường')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Thêm 1 ghế' })).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Loa' }));
+    const labelInput = screen.getByLabelText('Tên thiết bị');
+    await user.clear(labelInput);
+    await user.type(labelInput, 'Loa Line Array Trái');
+    await user.click(screen.getByRole('button', { name: '+90°' }));
+    await user.click(screen.getByRole('button', { name: 'Dịch thiết bị sang phải' }));
+
+    await user.click(screen.getByRole('button', { name: 'Lưu hội trường' }));
+    expect(dispatch).toHaveBeenCalledWith(
+      'venue.updateHallTemplate',
+      expect.objectContaining({
+        id: T,
+        draft: expect.objectContaining({
+          layoutConfig: expect.objectContaining({
+            fixtures: expect.arrayContaining([
+              expect.objectContaining({
+                type: 'speaker',
+                label: 'Loa Line Array Trái',
+                rotation: 90,
+                x: 222,
+              }),
+            ]),
+          }),
+        }),
+      }),
+    );
+  });
+
+  it('quick-generates a new rectangular cinema hall directly into edit mode and saves via createHallTemplate', async () => {
+    dispatch.mockClear();
+    const { user } = renderUi(withAppContext(<AdminHalls templates={[template]} usage={{ [T]: 0 }} />));
+
+    await user.click(screen.getByRole('button', { name: 'Thêm hội trường' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Thêm hội trường mẫu mới' });
+    await user.type(within(dialog).getByLabelText(/Tên hội trường/), 'Hội trường Nhà khách TP');
+    await user.click(within(dialog).getByRole('button', { name: 'Tạo sơ đồ rạp chiếu phim' }));
+
+    expect(screen.getByText('Công cụ thiết kế hội trường')).toBeInTheDocument();
+    expect(screen.getByLabelText(/Tên hội trường/)).toHaveValue('Hội trường Nhà khách TP');
+
+    await user.click(screen.getByRole('button', { name: 'Lưu hội trường' }));
+    expect(dispatch).toHaveBeenCalledWith(
+      'venue.createHallTemplate',
+      expect.objectContaining({
+        draft: expect.objectContaining({
+          name: 'Hội trường Nhà khách TP',
+        }),
+      }),
+    );
   });
 });

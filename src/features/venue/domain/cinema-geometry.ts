@@ -108,12 +108,12 @@ function layoutExtraZones(
     });
     cursorY += 20;
 
-    const rowMap = new Map<number, SeatCode[]>();
+    const rowMap = new Map<number, { codes: SeatCode[]; minX: number; avgY: number }>();
     for (const pos of layout.seats) {
       const code = codes[pos.seat - 1];
       if (!code) continue;
-      const sx = baseX + (pos.column - 1) * pitchX;
-      const sy = cursorY + (pos.row - 1) * pitchY;
+      const sx = typeof pos.x === 'number' && Number.isFinite(pos.x) ? pos.x : baseX + (pos.column - 1) * pitchX;
+      const sy = typeof pos.y === 'number' && Number.isFinite(pos.y) ? pos.y : cursorY + (pos.row - 1) * pitchY;
       seats.push({
         code,
         zoneKey: zone.key,
@@ -126,19 +126,27 @@ function layoutExtraZones(
         w: seatW,
         h: seatH,
       });
-      rowMap.set(pos.row, [...(rowMap.get(pos.row) ?? []), code]);
+      const prev = rowMap.get(pos.row);
+      if (prev) {
+        prev.codes.push(code);
+        prev.minX = Math.min(prev.minX, sx);
+        prev.avgY = (prev.avgY * (prev.codes.length - 1) + sy) / prev.codes.length;
+      } else {
+        rowMap.set(pos.row, { codes: [code], minX: sx, avgY: sy });
+      }
+      recordBound(floorBounds, floor, sy - 4, sy + seatH + 4);
     }
 
     for (let r = 1; r <= maxRow; r++) {
-      const rowCodes = rowMap.get(r);
-      if (!rowCodes || rowCodes.length === 0) continue;
+      const rowData = rowMap.get(r);
+      if (!rowData || rowData.codes.length === 0) continue;
       rows.push({
         id: `row-${zone.key}-${r}`,
         label: maxRow > 1 ? `${zone.key}${r}` : zone.key,
         floor,
-        x: Math.max(44, baseX - 28),
-        y: cursorY + (r - 1) * pitchY + seatH / 2,
-        seatCodes: rowCodes,
+        x: Math.max(40, rowData.minX - 24),
+        y: rowData.avgY + seatH / 2,
+        seatCodes: rowData.codes,
       });
     }
 
@@ -189,6 +197,8 @@ function computeUbndLayout(hall: Pick<EventHall, 'zones' | 'layoutConfig'>): Cin
         const code = codes[pos.seat - 1];
         if (!code) continue;
         zoneCodes.push(code);
+        const sx = typeof pos.x === 'number' && Number.isFinite(pos.x) ? pos.x : colX(pos.column);
+        const sy = typeof pos.y === 'number' && Number.isFinite(pos.y) ? pos.y : y;
         seats.push({
           code,
           zoneKey: zone.key,
@@ -196,8 +206,8 @@ function computeUbndLayout(hall: Pick<EventHall, 'zones' | 'layoutConfig'>): Cin
           floor: 1,
           rowLabel: zone.key,
           seatNum: pos.seat,
-          x: colX(pos.column),
-          y,
+          x: sx,
+          y: sy,
           w: seatW,
           h: seatH,
         });
@@ -212,6 +222,8 @@ function computeUbndLayout(hall: Pick<EventHall, 'zones' | 'layoutConfig'>): Cin
         const code = codes[pos.seat - 1];
         if (!code) continue;
         zoneCodes.push(code);
+        const sx = typeof pos.x === 'number' && Number.isFinite(pos.x) ? pos.x : balconyX(pos.column);
+        const sy = typeof pos.y === 'number' && Number.isFinite(pos.y) ? pos.y : y;
         seats.push({
           code,
           zoneKey: zone.key,
@@ -219,8 +231,8 @@ function computeUbndLayout(hall: Pick<EventHall, 'zones' | 'layoutConfig'>): Cin
           floor: 2,
           rowLabel: zone.key,
           seatNum: pos.seat,
-          x: balconyX(pos.column),
-          y,
+          x: sx,
+          y: sy,
           w: seatW,
           h: seatH,
         });
@@ -233,9 +245,10 @@ function computeUbndLayout(hall: Pick<EventHall, 'zones' | 'layoutConfig'>): Cin
     }
   }
 
-  let height = 780;
+  const maxSeatBottom = seats.reduce((m, s) => Math.max(m, s.y + s.h), 0);
+  let height = Math.max(780, maxSeatBottom + 56);
   if (extras.length > 0) {
-    height = Math.max(780, layoutExtraZones(extras, 780, width, seats, rows, blocks, floorBounds) + 20);
+    height = Math.max(height, layoutExtraZones(extras, 780, width, seats, rows, blocks, floorBounds) + 20);
   }
   return { architecture: 'ubnd', width, height, seats, rows, blocks, floorBounds };
 }
@@ -283,8 +296,8 @@ function computeNccLayout(hall: Pick<EventHall, 'zones' | 'layoutConfig'>): Cine
         const code = codes[pos.seat - 1];
         if (!code) continue;
         zoneCodes.push(code);
-        const sx = spec.startX + (pos.column - 1) * pitchX;
-        const sy = 148 + (pos.row - 1) * pitchY;
+        const sx = typeof pos.x === 'number' && Number.isFinite(pos.x) ? pos.x : spec.startX + (pos.column - 1) * pitchX;
+        const sy = typeof pos.y === 'number' && Number.isFinite(pos.y) ? pos.y : 148 + (pos.row - 1) * pitchY;
         minX = Math.min(minX, sx);
         maxX = Math.max(maxX, sx + seatW);
         seats.push({
@@ -318,8 +331,8 @@ function computeNccLayout(hall: Pick<EventHall, 'zones' | 'layoutConfig'>): Cine
         if (!code) continue;
         zoneCodes.push(code);
         const visualRow = pos.row + spec.rowOffset;
-        const sx = spec.startX + (pos.column - 1) * pitchX;
-        const sy = 354 + (visualRow - 1) * pitchY;
+        const sx = typeof pos.x === 'number' && Number.isFinite(pos.x) ? pos.x : spec.startX + (pos.column - 1) * pitchX;
+        const sy = typeof pos.y === 'number' && Number.isFinite(pos.y) ? pos.y : 354 + (visualRow - 1) * pitchY;
         minX = Math.min(minX, sx);
         maxX = Math.max(maxX, sx + seatW);
         seats.push({
@@ -364,9 +377,10 @@ function computeNccLayout(hall: Pick<EventHall, 'zones' | 'layoutConfig'>): Cine
     });
   }
 
-  let height = 760;
+  const maxSeatBottom = seats.reduce((m, s) => Math.max(m, s.y + s.h), 0);
+  let height = Math.max(760, maxSeatBottom + 56);
   if (extras.length > 0) {
-    height = Math.max(760, layoutExtraZones(extras, 730, width, seats, rows, blocks, floorBounds) + 20);
+    height = Math.max(height, layoutExtraZones(extras, 730, width, seats, rows, blocks, floorBounds) + 20);
   }
   return { architecture: 'ncc', width, height, seats, rows, blocks, floorBounds };
 }
@@ -392,7 +406,8 @@ function computeGenericLayout(hall: Pick<EventHall, 'zones' | 'layoutConfig'>): 
       recordBound(floorBounds, floor.level, startFloorY, cursorY - 12);
     }
   }
-  const height = Math.max(460, cursorY + 70);
+  const maxSeatBottom = seats.reduce((m, s) => Math.max(m, s.y + s.h), 0);
+  const height = Math.max(480, cursorY + 70, maxSeatBottom + 64);
   return { architecture: 'generic', width, height, seats, rows, blocks, floorBounds };
 }
 
@@ -423,7 +438,11 @@ export function fixtureCoords(
     ? 220
     : fixture.type === 'side_screen'
       ? 116
-      : 56;
+      : fixture.type === 'other'
+        ? 84
+        : fixture.type === 'podium'
+          ? 56
+          : 48;
   return {
     x: fixture.x ?? fallback.x,
     y: fixture.y ?? fallback.y,

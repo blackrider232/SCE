@@ -31,7 +31,8 @@ export type IconName =
   | 'bold' | 'italic' | 'underline' | 'align-left' | 'align-center' | 'align-right' | 'align-justify' | 'table'
   // Platform chrome: app launcher, home, sidebar collapse, account, and the icons of the platform apps.
   | 'layout-grid' | 'house' | 'panel-left-close' | 'panel-left-open' | 'arrow-right' | 'user'
-  | 'wallet' | 'package' | 'folder-open' | 'id-card' | 'handshake' | 'flag';
+  | 'wallet' | 'package' | 'folder-open' | 'id-card' | 'handshake' | 'flag'
+  | 'volume-2' | 'mic' | 'box';
 
 // ---------- actions ----------
 // Three colour vocabularies, on purpose: `accent` is a module colour (Accent), `tone` is a status colour (Tone, from

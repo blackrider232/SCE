@@ -12,7 +12,7 @@ import {
 } from '../domain/halls';
 import type { SeatGuestView } from './screen-types';
 
-export type CinemaMapMode = 'seat' | 'paint' | 'fixtures';
+export type CinemaMapMode = 'seat' | 'paint' | 'fixtures' | 'design';
 
 interface DragRect {
   startX: number;
@@ -25,6 +25,13 @@ interface FixtureDragState {
   id: string;
   offsetX: number;
   offsetY: number;
+}
+
+interface SeatDragState {
+  startX: number;
+  startY: number;
+  moved: boolean;
+  origins: ReadonlyArray<{ code: SeatCode; x: number; y: number; w: number; h: number }>;
 }
 
 const LEGEND_GROUPS: ReadonlyArray<ZoneGroup> = ['VIP', 'DaiBieuTW', 'DaiBieuHaNoi', 'QuocTe', 'DoanhNghiep', 'BaoChi'];
@@ -48,11 +55,16 @@ export function HallCinemaMap({
   byId,
   activeBrush = 'VIP',
   selectedFixtureId = null,
+  designTool = 'select',
+  selectedSeatCodes,
   onSeatClick,
   onPaintSeats,
   onSelectFixture,
   onMoveFixture,
   onClearPaint,
+  onSelectSeats,
+  onMoveSeats,
+  onPlaceSeatAt,
 }: {
   hall: Pick<EventHall, 'zones' | 'layoutConfig'>;
   mode?: CinemaMapMode;
@@ -62,11 +74,16 @@ export function HallCinemaMap({
   byId?: ReadonlyMap<GuestId, SeatGuestView>;
   activeBrush?: ZoneGroup;
   selectedFixtureId?: string | null;
+  designTool?: 'select' | 'add_seat';
+  selectedSeatCodes?: ReadonlySet<SeatCode>;
   onSeatClick?: (code: SeatCode) => void;
   onPaintSeats?: (codes: ReadonlyArray<SeatCode>, group: ZoneGroup) => void;
   onSelectFixture?: (id: string | null) => void;
   onMoveFixture?: (id: string, x: number, y: number) => void;
   onClearPaint?: () => void;
+  onSelectSeats?: (codes: SeatCode[]) => void;
+  onMoveSeats?: (moves: ReadonlyArray<{ code: SeatCode; x: number; y: number }>) => void;
+  onPlaceSeatAt?: (x: number, y: number) => void;
 }) {
   const layoutConfig = useMemo(() => normalizeHallLayoutConfig(hall.layoutConfig, hall.zones), [hall.layoutConfig, hall.zones]);
   const cinema = useMemo(() => computeCinemaLayout(hall), [hall]);
@@ -77,6 +94,8 @@ export function HallCinemaMap({
   const [marquee, setMarquee] = useState<DragRect | null>(null);
   const [pendingSelection, setPendingSelection] = useState<{ codes: SeatCode[]; x: number; y: number } | null>(null);
   const [fixtureDrag, setFixtureDrag] = useState<FixtureDragState | null>(null);
+  const [seatDrag, setSeatDrag] = useState<SeatDragState | null>(null);
+  const justDraggedRef = useRef(false);
   const stageRef = useRef<HTMLDivElement | null>(null);
 
   const twoFloors = layoutConfig.floors.length >= 2;
@@ -136,14 +155,32 @@ export function HallCinemaMap({
   }, [marqueeBounds, visibleSeats]);
 
   const highlightedSet = useMemo(() => {
-    if (marqueeCodes.length > 0) return new Set<SeatCode>(marqueeCodes);
-    if (pendingSelection) return new Set<SeatCode>(pendingSelection.codes);
-    return new Set<SeatCode>();
-  }, [marqueeCodes, pendingSelection]);
+    const base = new Set<SeatCode>();
+    if (marqueeCodes.length > 0) marqueeCodes.forEach((c) => base.add(c));
+    else if (pendingSelection) pendingSelection.codes.forEach((c) => base.add(c));
+    if (mode === 'design' && selectedSeatCodes) {
+      selectedSeatCodes.forEach((c) => base.add(c));
+    }
+    return base;
+  }, [marqueeCodes, pendingSelection, mode, selectedSeatCodes]);
+
+  const fixturesEditable = mode === 'fixtures' || mode === 'design';
 
   const handleStagePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (mode !== 'paint' || e.button !== 0) return;
+    justDraggedRef.current = false;
     if ((e.target as HTMLElement).closest('[data-canvas-control]')) return;
+    if (e.button !== 0) return;
+
+    if (mode === 'design' && designTool === 'add_seat') {
+      const pt = toSvgCoords(e.clientX, e.clientY);
+      if (pt) {
+        onPlaceSeatAt?.(Math.round(pt.x), Math.round(pt.y));
+        justDraggedRef.current = true;
+      }
+      return;
+    }
+
+    if (mode !== 'paint' && !(mode === 'design' && designTool === 'select')) return;
     const pt = toSvgCoords(e.clientX, e.clientY);
     if (!pt) return;
     setPendingSelection(null);
@@ -152,15 +189,33 @@ export function HallCinemaMap({
   };
 
   const handleStagePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (fixtureDrag && mode === 'fixtures' && onMoveFixture) {
+    if (fixtureDrag && fixturesEditable && onMoveFixture) {
       const pt = toSvgCoords(e.clientX, e.clientY);
       if (!pt) return;
+      justDraggedRef.current = true;
       const nx = Math.round(Math.max(24, Math.min(cinema.width - 24, pt.x - fixtureDrag.offsetX)));
       const ny = Math.round(Math.max(20, Math.min(cinema.height - 20, pt.y - fixtureDrag.offsetY)));
       onMoveFixture(fixtureDrag.id, nx, ny);
       return;
     }
-    if (marquee && mode === 'paint') {
+    if (seatDrag && mode === 'design' && onMoveSeats) {
+      const pt = toSvgCoords(e.clientX, e.clientY);
+      if (!pt) return;
+      const dx = pt.x - seatDrag.startX;
+      const dy = pt.y - seatDrag.startY;
+      if (!seatDrag.moved && Math.hypot(dx, dy) <= 3) return;
+      if (!seatDrag.moved) setSeatDrag((prev) => (prev ? { ...prev, moved: true } : null));
+      justDraggedRef.current = true;
+      onMoveSeats(
+        seatDrag.origins.map((o) => ({
+          code: o.code,
+          x: Math.round(Math.max(32, Math.min(cinema.width - 32 - o.w, o.x + dx))),
+          y: Math.round(Math.max(24, Math.min(cinema.height - 24 - o.h, o.y + dy))),
+        })),
+      );
+      return;
+    }
+    if (marquee && (mode === 'paint' || mode === 'design')) {
       const pt = toSvgCoords(e.clientX, e.clientY);
       if (!pt) return;
       setMarquee((prev) => (prev ? { ...prev, endX: pt.x, endY: pt.y } : null));
@@ -172,6 +227,10 @@ export function HallCinemaMap({
       setFixtureDrag(null);
       return;
     }
+    if (seatDrag) {
+      setSeatDrag(null);
+      return;
+    }
     if (marquee && mode === 'paint') {
       if (marqueeCodes.length > 0) {
         setPendingSelection({
@@ -179,6 +238,18 @@ export function HallCinemaMap({
           x: Math.min(cinema.width - 180, Math.max(40, marquee.endX)),
           y: Math.max(24, marquee.endY),
         });
+      }
+      setMarquee(null);
+      return;
+    }
+    if (marquee && mode === 'design') {
+      if (marqueeBounds && (marqueeBounds.w >= 6 || marqueeBounds.h >= 6)) {
+        justDraggedRef.current = true;
+        onSelectFixture?.(null);
+        onSelectSeats?.(marqueeCodes);
+      } else {
+        onSelectFixture?.(null);
+        onSelectSeats?.([]);
       }
       setMarquee(null);
     }
@@ -209,9 +280,24 @@ export function HallCinemaMap({
           onPointerMove={handleStagePointerMove}
           onPointerUp={handleStagePointerUp}
           onPointerCancel={handleStagePointerUp}
+          onClick={(e) => {
+            if (mode !== 'design') return;
+            if ((e.target as HTMLElement).closest('[data-canvas-control]')) return;
+            if (justDraggedRef.current) {
+              justDraggedRef.current = false;
+              return;
+            }
+            if (designTool === 'add_seat') {
+              const pt = toSvgCoords(e.clientX, e.clientY) ?? { x: cinema.width / 2, y: Math.round(cinema.height * 0.55) };
+              onPlaceSeatAt?.(Math.round(pt.x), Math.round(pt.y));
+              return;
+            }
+            onSelectFixture?.(null);
+            onSelectSeats?.([]);
+          }}
           className={cn(
             'relative mx-auto select-none rounded-control border border-line bg-surface shadow-xs',
-            mode === 'paint' ? 'cursor-crosshair' : '',
+            mode === 'paint' || (mode === 'design' && designTool === 'add_seat') ? 'cursor-crosshair' : '',
           )}
           style={{
             width: `${zoom}%`,
@@ -227,7 +313,7 @@ export function HallCinemaMap({
             floorNames={layoutConfig.floors}
           />
 
-          {/* Interactive Row & Block Paint Handles (visible in Paint mode) */}
+          {/* Interactive Row & Block Paint Handles (visible in Paint or Design mode) */}
           {mode === 'paint' && (
             <>
               {visibleRows.map((row) => (
@@ -267,8 +353,30 @@ export function HallCinemaMap({
             </>
           )}
 
-          {/* Static Row Letters when not in Paint mode */}
-          {mode !== 'paint' && visibleRows.map((row) => (
+          {mode === 'design' && visibleRows.map((row) => (
+            <button
+              key={row.id}
+              type="button"
+              data-canvas-control="true"
+              title={`Chọn cả hàng ${row.label} (${row.seatCodes.length} ghế)`}
+              onClick={(e) => {
+                e.stopPropagation();
+                onSelectFixture?.(null);
+                onSelectSeats?.(row.seatCodes);
+              }}
+              style={{
+                left: `${(row.x / cinema.width) * 100}%`,
+                top: `${(row.y / cinema.height) * 100}%`,
+                transform: 'translate(-50%, -50%)',
+              }}
+              className="absolute z-10 rounded-badge border border-control-border bg-surface px-1.5 py-0.5 text-2xs font-bold text-ink shadow-xs hover:bg-selected hover:text-link"
+            >
+              {row.label}
+            </button>
+          ))}
+
+          {/* Static Row Letters when not in Paint/Design mode */}
+          {mode !== 'paint' && mode !== 'design' && visibleRows.map((row) => (
             <span
               key={row.id}
               aria-hidden="true"
@@ -283,18 +391,30 @@ export function HallCinemaMap({
             </span>
           ))}
 
-          {/* Interactive Fixtures: Backdrop, Màn LED, Màn phụ, Standee */}
+          {/* Interactive Fixtures: Backdrop, Màn LED, Màn phụ, Loa, Standee, Bục, Khác */}
           {visibleFixtures.map((fixture) => (
             <FixtureOverlay
               key={fixture.id}
               fixture={fixture}
               cinema={cinema}
-              editable={mode === 'fixtures'}
-              selected={mode === 'fixtures' && selectedFixtureId === fixture.id}
-              onPointerDown={(e) => {
-                if (mode !== 'fixtures') return;
+              editable={fixturesEditable}
+              selected={fixturesEditable && selectedFixtureId === fixture.id}
+              onClick={(e) => {
+                if (!fixturesEditable) return;
                 e.stopPropagation();
+                if (justDraggedRef.current) {
+                  justDraggedRef.current = false;
+                  return;
+                }
                 onSelectFixture?.(fixture.id);
+                onSelectSeats?.([]);
+              }}
+              onPointerDown={(e) => {
+                if (!fixturesEditable) return;
+                e.stopPropagation();
+                justDraggedRef.current = false;
+                onSelectFixture?.(fixture.id);
+                onSelectSeats?.([]);
                 const pt = toSvgCoords(e.clientX, e.clientY);
                 if (!pt) return;
                 const pos = fixtureCoords(fixture, cinema);
@@ -312,9 +432,11 @@ export function HallCinemaMap({
             const tone = seatTone(hall, zone, seat.code);
             const effectiveGroup = seatGroupOf(hall, seat.code);
             const isHighlighted = highlightedSet.has(seat.code);
-            const label = guestId
-              ? `Ghế ${seat.code}: ${guest ? `${guest.name}${guest.organization ? ` (${guest.organization})` : ''}` : 'đã xếp'}${interactive && mode === 'seat' ? '. Bấm để thay đổi' : ''}`
-              : `Ghế trống ${seat.code}${interactive && mode === 'seat' ? '. Bấm để xếp đại biểu' : ''}`;
+            const label = mode === 'design'
+              ? `Ghế ${seat.code} (${seat.zoneName}). Bấm để chọn hoặc kéo thả đổi vị trí`
+              : guestId
+                ? `Ghế ${seat.code}: ${guest ? `${guest.name}${guest.organization ? ` (${guest.organization})` : ''}` : 'đã xếp'}${interactive && mode === 'seat' ? '. Bấm để thay đổi' : ''}`
+                : `Ghế trống ${seat.code}${interactive && mode === 'seat' ? '. Bấm để xếp đại biểu' : ''}`;
 
             return (
               <SeatButton
@@ -325,11 +447,41 @@ export function HallCinemaMap({
                 occupied={Boolean(guestId)}
                 highlighted={isHighlighted}
                 showText={showSeatText}
+                draggableDesign={mode === 'design'}
                 disabled={mode === 'seat' ? !interactive : mode === 'fixtures'}
                 label={label}
                 groupShort={effectiveGroup !== 'all' ? ZONE_GROUPS[effectiveGroup].short : undefined}
                 onHover={(code) => setHoveredCode(code)}
-                onClick={() => {
+                onPointerDown={(e) => {
+                  if (mode !== 'design' || designTool !== 'select' || e.button !== 0) return;
+                  e.stopPropagation();
+                  justDraggedRef.current = false;
+                  const pt = toSvgCoords(e.clientX, e.clientY);
+                  if (!pt) return;
+                  const activeOrigins = selectedSeatCodes?.has(seat.code)
+                    ? visibleSeats.filter((s) => selectedSeatCodes.has(s.code)).map((s) => ({ code: s.code, x: s.x, y: s.y, w: s.w, h: s.h }))
+                    : [{ code: seat.code, x: seat.x, y: seat.y, w: seat.w, h: seat.h }];
+                  setSeatDrag({ startX: pt.x, startY: pt.y, moved: false, origins: activeOrigins });
+                  stageRef.current?.setPointerCapture?.(e.pointerId);
+                }}
+                onClick={(e) => {
+                  if (mode === 'design') {
+                    e.stopPropagation();
+                    if (justDraggedRef.current) {
+                      justDraggedRef.current = false;
+                      return;
+                    }
+                    onSelectFixture?.(null);
+                    if (e.shiftKey || e.metaKey || e.ctrlKey) {
+                      const next = new Set(selectedSeatCodes ?? []);
+                      if (next.has(seat.code)) next.delete(seat.code);
+                      else next.add(seat.code);
+                      onSelectSeats?.([...next]);
+                    } else {
+                      onSelectSeats?.([seat.code]);
+                    }
+                    return;
+                  }
                   if (mode === 'paint') {
                     onPaintSeats?.([seat.code], activeBrush);
                   } else if (mode === 'seat' && interactive) {
@@ -409,17 +561,21 @@ export function HallCinemaMap({
       {/* Bottom Legend + Zoom Bar */}
       <div className="flex flex-wrap items-center justify-between gap-2 rounded-control border border-line bg-surface-2 px-3 py-1.5 text-xs">
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-          {LEGEND_GROUPS.map((g) => (
-            <span key={g} data-tone={GROUP_TONES[g]} className="inline-flex items-center gap-1 text-ink-2">
-              <span aria-hidden="true" className="size-2.5 rounded-badge border" style={{ background: 'var(--tone-solid)', borderColor: 'var(--tone-bd)' }} />
-              {ZONE_GROUPS[g].short}
-            </span>
-          ))}
-          <span className="inline-flex items-center gap-1 text-ink-muted">
-            <span aria-hidden="true" className="size-2.5 rounded-badge border border-line-strong bg-surface-2" />
-            Chưa phân khu
-          </span>
-          <span aria-hidden="true" className="text-line">|</span>
+          {mode !== 'design' && (
+            <>
+              {LEGEND_GROUPS.map((g) => (
+                <span key={g} data-tone={GROUP_TONES[g]} className="inline-flex items-center gap-1 text-ink-2">
+                  <span aria-hidden="true" className="size-2.5 rounded-badge border" style={{ background: 'var(--tone-solid)', borderColor: 'var(--tone-bd)' }} />
+                  {ZONE_GROUPS[g].short}
+                </span>
+              ))}
+              <span className="inline-flex items-center gap-1 text-ink-muted">
+                <span aria-hidden="true" className="size-2.5 rounded-badge border border-line-strong bg-surface-2" />
+                Chưa phân khu
+              </span>
+              <span aria-hidden="true" className="text-line">|</span>
+            </>
+          )}
           {FIXTURE_TYPE_VALUES.map((t) => (
             <span key={t} data-tone={FIXTURE_TYPES[t].tone} className="inline-flex items-center gap-1 text-ink-2">
               <Icon name={FIXTURE_TYPES[t].icon} size={12} />
@@ -449,10 +605,12 @@ function SeatButton({
   occupied,
   highlighted,
   showText,
+  draggableDesign,
   disabled,
   label,
   groupShort,
   onHover,
+  onPointerDown,
   onClick,
 }: {
   seat: ComputedSeat;
@@ -461,11 +619,13 @@ function SeatButton({
   occupied: boolean;
   highlighted: boolean;
   showText: boolean;
+  draggableDesign?: boolean;
   disabled: boolean;
   label: string;
   groupShort?: string;
   onHover: (code: SeatCode | null) => void;
-  onClick: () => void;
+  onPointerDown?: (e: React.PointerEvent<HTMLButtonElement>) => void;
+  onClick: (e: React.MouseEvent<HTMLButtonElement>) => void;
 }) {
   const style: React.CSSProperties = {
     left: `${(seat.x / cinema.width) * 100}%`,
@@ -488,6 +648,7 @@ function SeatButton({
   return (
     <button
       type="button"
+      data-canvas-control={draggableDesign ? 'true' : undefined}
       disabled={disabled}
       aria-label={label}
       title={groupShort ? `${label} · ${groupShort}` : label}
@@ -496,9 +657,13 @@ function SeatButton({
       onMouseLeave={() => onHover(null)}
       onFocus={() => onHover(seat.code)}
       onBlur={() => onHover(null)}
+      onPointerDown={onPointerDown}
       onClick={onClick}
       style={style}
-      className="absolute flex items-center justify-center overflow-hidden rounded-t-control rounded-b-badge border border-b-2 text-2xs font-semibold tabular-nums leading-none transition-transform enabled:hover:z-20 enabled:hover:scale-110 disabled:cursor-default"
+      className={cn(
+        'absolute flex items-center justify-center overflow-hidden rounded-t-control rounded-b-badge border border-b-2 text-2xs font-semibold tabular-nums leading-none transition-transform enabled:hover:z-20 enabled:hover:scale-110 disabled:cursor-default',
+        draggableDesign ? 'cursor-grab active:cursor-grabbing' : '',
+      )}
     >
       {showText && <span>{String(seat.seatNum).padStart(2, '0')}</span>}
       {occupied && !showText && (
@@ -513,12 +678,14 @@ function FixtureOverlay({
   cinema,
   editable,
   selected,
+  onClick,
   onPointerDown,
 }: {
   fixture: HallFixture;
   cinema: CinemaLayout;
   editable: boolean;
   selected: boolean;
+  onClick: (e: React.MouseEvent<HTMLDivElement>) => void;
   onPointerDown: (e: React.PointerEvent<HTMLDivElement>) => void;
 }) {
   const meta = FIXTURE_TYPES[fixture.type];
@@ -532,8 +699,15 @@ function FixtureOverlay({
       role={editable ? 'button' : undefined}
       tabIndex={editable ? 0 : undefined}
       aria-label={`${meta.label}: ${fixture.label} (${FIXTURE_POSITIONS[fixture.position].short})`}
-      title={`${meta.label}: ${fixture.label}${fixture.note ? ` · ${fixture.note}` : ''}${editable ? ' (Kéo thả để di chuyển)' : ''}`}
+      title={`${meta.label}: ${fixture.label}${fixture.note ? ` · ${fixture.note}` : ''}${editable ? ' (Bấm chọn hoặc kéo thả để di chuyển)' : ''}`}
+      onClick={onClick}
       onPointerDown={onPointerDown}
+      onKeyDown={(e) => {
+        if (editable && (e.key === 'Enter' || e.key === ' ')) {
+          e.preventDefault();
+          onClick(e as unknown as React.MouseEvent<HTMLDivElement>);
+        }
+      }}
       style={{
         left: `${(x / cinema.width) * 100}%`,
         top: `${(y / cinema.height) * 100}%`,
@@ -583,23 +757,14 @@ function ArchitecturalSvg({
         </pattern>
       </defs>
       <rect x="0" y="0" width={width} height={height} fill="url(#hall-dot-grid)" opacity="0.65" />
+      {/* Unified rectangular auditorium frame */}
+      <rect x="24" y="16" width={width - 48} height={height - 32} rx="10" fill="none" stroke="var(--line-strong)" strokeWidth="2.5" />
 
       {architecture === 'ubnd' && (
         <>
-          {/* Outer angled hall walls */}
-          <polygon
-            points="170,18 830,18 932,126 932,762 68,762 68,126"
-            fill="none"
-            stroke="var(--line-strong)"
-            strokeWidth="2.5"
-          />
-          {/* Red carpeted stage + angled wings */}
+          {/* Red carpeted rectangular stage */}
           <g data-tone="red">
-            <polygon
-              points="188,26 812,26 880,126 850,180 150,180 120,126"
-              fill="var(--tone-solid)"
-              opacity="0.92"
-            />
+            <rect x="80" y="26" width="840" height="148" rx="8" fill="var(--tone-solid)" opacity="0.92" />
           </g>
           {/* Presidium table & 5 chairs + lectern */}
           <rect x="366" y="72" width="268" height="22" rx="4" fill="var(--surface)" stroke="var(--line)" />
@@ -625,7 +790,7 @@ function ArchitecturalSvg({
           {/* Balcony rail + Floor 2 + Technical booths */}
           {(activeFloor === 'all' || activeFloor === 2) && twoFloors && (
             <g>
-              <line x1="74" y1="490" x2="926" y2="490" stroke="var(--line-strong)" strokeWidth="3" />
+              <line x1="36" y1="490" x2={width - 36} y2="490" stroke="var(--line-strong)" strokeWidth="3" />
               <rect x="370" y="498" width="260" height="22" rx="11" fill="var(--surface-2)" stroke="var(--line)" />
               <text x="500" y="513" textAnchor="middle" fill="var(--ink-2)" fontSize="11" fontWeight="700">
                 {f2Name.toUpperCase()} · HÀNG J–L
@@ -655,7 +820,7 @@ function ArchitecturalSvg({
       {architecture === 'ncc' && (
         <>
           {/* Wide Navy Stage */}
-          <rect x="160" y="18" width="880" height="88" rx="10" fill="var(--hero-1)" />
+          <rect x="160" y="24" width="880" height="82" rx="8" fill="var(--hero-1)" />
           <text x="600" y="84" textAnchor="middle" fill="var(--on-hero)" fontSize="14" fontWeight="700">
             SÂN KHẤU CHÍNH (STAGE)
           </text>
@@ -687,16 +852,16 @@ function ArchitecturalSvg({
 
       {architecture === 'generic' && (
         <>
-          <rect x="180" y="22" width="640" height="72" rx="10" fill="var(--hero-1)" />
-          <text x="500" y="64" textAnchor="middle" fill="var(--on-hero)" fontSize="14" fontWeight="700">
+          <rect x="140" y="26" width="720" height="72" rx="8" fill="var(--hero-1)" />
+          <text x="500" y="68" textAnchor="middle" fill="var(--on-hero)" fontSize="14" fontWeight="700">
             SÂN KHẤU CHÍNH
           </text>
           {twoFloors && cinema.floorBounds[2] && (
             <g>
               <line
-                x1="80"
+                x1="36"
                 y1={cinema.floorBounds[2].yMin - 16}
-                x2="920"
+                x2={width - 36}
                 y2={cinema.floorBounds[2].yMin - 16}
                 stroke="var(--line-strong)"
                 strokeWidth="2.5"

@@ -14,7 +14,7 @@ export type ZoneColor = 'red' | 'blue' | 'emerald' | 'purple' | 'slate';
 
 export type HallArchitecture = 'ubnd' | 'ncc' | 'generic';
 
-export type FixtureType = 'backdrop' | 'led' | 'side_screen' | 'standee';
+export type FixtureType = 'backdrop' | 'led' | 'side_screen' | 'speaker' | 'standee' | 'podium' | 'other';
 
 export type FixturePosition =
   | 'stage_center'
@@ -56,6 +56,9 @@ export interface SeatPosition {
   seat: number;
   row: number;
   column: number;
+  /** Optional free-placed 2D canvas coordinate (cinema stage space). */
+  x?: number;
+  y?: number;
 }
 
 export interface SeatLayout {

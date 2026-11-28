@@ -30,7 +30,13 @@ const required = (max: number, message: string) => z.string({ error: message }).
 
 const seatLayoutSchema = z.object({
   columns: z.number().int().min(1).max(MAX_SEATS_PER_ROW),
-  seats: z.array(z.object({ seat: z.number().int().min(1).max(MAX_SEATS_PER_ZONE), row: z.number().int().min(1).max(MAX_SEATS_PER_ZONE), column: z.number().int().min(1).max(MAX_SEATS_PER_ROW) })).max(MAX_SEATS_PER_ZONE),
+  seats: z.array(z.object({
+    seat: z.number().int().min(1).max(MAX_SEATS_PER_ZONE),
+    row: z.number().int().min(1).max(MAX_SEATS_PER_ZONE),
+    column: z.number().int().min(1).max(MAX_SEATS_PER_ROW),
+    x: z.number().min(0).max(2000).optional(),
+    y: z.number().min(0).max(2000).optional(),
+  })).max(MAX_SEATS_PER_ZONE),
 }).superRefine((layout, ctx) => {
   const seats = new Set<number>();
   const cells = new Set<string>();

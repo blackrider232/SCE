@@ -68,7 +68,10 @@ export const FIXTURE_TYPES: { readonly [T in FixtureType]: { label: string; shor
   backdrop: { label: 'Backdrop', short: 'Backdrop', icon: 'layout-template', tone: 'purple' },
   led: { label: 'Màn LED', short: 'Màn LED', icon: 'layout-grid', tone: 'blue' },
   side_screen: { label: 'Màn phụ', short: 'Màn phụ', icon: 'eye', tone: 'emerald' },
+  speaker: { label: 'Loa', short: 'Loa', icon: 'volume-2', tone: 'cyan' },
   standee: { label: 'Standee', short: 'Standee', icon: 'flag', tone: 'amber' },
+  podium: { label: 'Bục phát biểu', short: 'Bục phát biểu', icon: 'mic', tone: 'rose' },
+  other: { label: 'Thiết bị khác', short: 'Thiết bị khác', icon: 'box', tone: 'slate' },
 };
 export const FIXTURE_TYPE_VALUES = Object.keys(FIXTURE_TYPES) as [FixtureType, ...FixtureType[]];
 
@@ -401,6 +404,177 @@ export function splitZone(zones: ReadonlyArray<HallZone>, index: number): HallZo
     floor: target.floor ?? 1,
   };
   return [...zones.slice(0, index), first, second, ...zones.slice(index + 1)];
+}
+
+/** Computes evenly centered X coordinates along a rectangular hall width with 0, 1, or 2 aisle gaps. */
+export function computeRowSeatCoords(
+  count: number,
+  width: number,
+  y: number,
+  aisles: 0 | 1 | 2 = 1,
+): Array<{ x: number; y: number }> {
+  const safeCount = Math.max(1, Math.trunc(count));
+  const pitchX = safeCount > 22 ? 22 : safeCount > 14 ? 26 : 30;
+  const seatW = safeCount > 22 ? 18 : safeCount > 14 ? 21 : 24;
+  const aisleGap = safeCount > 18 ? 22 : 28;
+  const mid1 = aisles === 1 ? Math.ceil(safeCount / 2) : aisles === 2 ? Math.ceil(safeCount / 3) : -1;
+  const mid2 = aisles === 2 ? Math.ceil((safeCount * 2) / 3) : -1;
+
+  const gapsBefore = (index: number) => {
+    let g = 0;
+    if (mid1 > 0 && index >= mid1) g += aisleGap;
+    if (mid2 > 0 && index >= mid2) g += aisleGap;
+    return g;
+  };
+
+  const totalW = (safeCount - 1) * pitchX + seatW + gapsBefore(safeCount - 1);
+  const startX = Math.max(56, (width - totalW) / 2);
+  return Array.from({ length: safeCount }, (_, i) => ({
+    x: Math.round(startX + i * pitchX + gapsBefore(i)),
+    y: Math.round(y),
+  }));
+}
+
+/** Updates free-placed canvas coordinates (x, y) for any matching seat codes. */
+export function setSeatCoordinates(
+  zones: ReadonlyArray<HallZone>,
+  updates: ReadonlyArray<{ code: SeatCode; x: number; y: number }>,
+): HallZone[] {
+  if (updates.length === 0) return [...zones];
+  const byCode = new Map(updates.map((u) => [u.code, { x: Math.round(u.x), y: Math.round(u.y) }]));
+  return zones.map((zone) => {
+    const codes = seatCodes(zone);
+    if (!codes.some((c) => byCode.has(c))) return zone;
+    const layout = resizeSeatLayout(zone.seatLayout, zone.seatCount);
+    return {
+      ...zone,
+      seatLayout: {
+        ...layout,
+        seats: layout.seats.map((pos) => {
+          const code = codes[pos.seat - 1];
+          const next = code ? byCode.get(code) : undefined;
+          return next ? { ...pos, x: next.x, y: next.y } : pos;
+        }),
+      },
+    };
+  });
+}
+
+/** Appends a single seat at (x, y) on the specified floor while keeping existing coordinates intact. */
+export function addSeatAtPoint(
+  zones: ReadonlyArray<HallZone>,
+  opts: { x: number; y: number; floor: number; preferZoneKey?: string },
+): { zones: HallZone[]; addedCode: SeatCode | null } {
+  const rx = Math.round(opts.x);
+  const ry = Math.round(opts.y);
+  let targetIdx = opts.preferZoneKey
+    ? zones.findIndex((z) => z.key === opts.preferZoneKey && z.seatCount < MAX_SEATS_PER_ZONE)
+    : -1;
+  if (targetIdx < 0) {
+    for (let i = zones.length - 1; i >= 0; i--) {
+      const z = zones[i]!;
+      if ((z.floor ?? 1) === opts.floor && z.seatCount < MAX_SEATS_PER_ZONE) {
+        targetIdx = i;
+        break;
+      }
+    }
+  }
+  if (targetIdx >= 0) {
+    const target = zones[targetIdx]!;
+    const nextCount = target.seatCount + 1;
+    const resized = resizeSeatLayout(target.seatLayout, nextCount);
+    const updatedLayout: SeatLayout = {
+      ...resized,
+      seats: resized.seats.map((pos) => (pos.seat === nextCount ? { ...pos, x: rx, y: ry } : pos)),
+    };
+    const nextZones = zones.map((z, idx) => (idx === targetIdx ? { ...z, seatCount: nextCount, seatLayout: updatedLayout } : z));
+    return { zones: nextZones, addedCode: `${target.prefix}${pad2(nextCount)}` as SeatCode };
+  }
+  if (zones.length >= MAX_ZONES) return { zones: [...zones], addedCode: null };
+  const fresh = nextZone(zones, opts.floor);
+  const created: HallZone = {
+    ...fresh,
+    seatCount: 1,
+    seatLayout: { columns: DEFAULT_SEATS_PER_ROW, seats: [{ seat: 1, row: 1, column: 1, x: rx, y: ry }] },
+  };
+  return { zones: [...zones, created], addedCode: `${created.prefix}01` as SeatCode };
+}
+
+/** Appends a full horizontal row as a new neutral physical zone at y. */
+export function addSeatRowToHall(
+  zones: ReadonlyArray<HallZone>,
+  opts: { count: number; floor: number; y: number; width: number; aisles?: 0 | 1 | 2 },
+): { zones: HallZone[]; addedCodes: SeatCode[] } {
+  if (zones.length >= MAX_ZONES) return { zones: [...zones], addedCodes: [] };
+  const count = Math.max(1, Math.min(MAX_SEATS_PER_ROW, Math.trunc(opts.count)));
+  const fresh = nextZone(zones, opts.floor);
+  const coords = computeRowSeatCoords(count, opts.width, opts.y, opts.aisles ?? 1);
+  const created: HallZone = {
+    ...fresh,
+    name: `Hàng ${fresh.key}${opts.floor > 1 ? ` (Tầng ${opts.floor})` : ''}`,
+    seatCount: count,
+    seatLayout: {
+      columns: count,
+      seats: coords.map((pt, i) => ({ seat: i + 1, row: 1, column: i + 1, x: pt.x, y: pt.y })),
+    },
+  };
+  return { zones: [...zones, created], addedCodes: [...seatCodes(created)] };
+}
+
+/** Removes the specified seat codes, re-indexing surviving seats and preserving their coordinates. Returns null if 0 seats would remain. */
+export function removeSeatCodes(zones: ReadonlyArray<HallZone>, codes: ReadonlySet<SeatCode>): HallZone[] | null {
+  if (codes.size === 0) return [...zones];
+  let totalRemaining = 0;
+  const next: HallZone[] = [];
+  for (const zone of zones) {
+    const zCodes = seatCodes(zone);
+    const hasRemoval = zCodes.some((c) => codes.has(c));
+    if (!hasRemoval) {
+      totalRemaining += zone.seatCount;
+      next.push(zone);
+      continue;
+    }
+    const layout = resizeSeatLayout(zone.seatLayout, zone.seatCount);
+    const surviving = layout.seats
+      .filter((pos) => !codes.has(zCodes[pos.seat - 1]!))
+      .sort((a, b) => a.seat - b.seat);
+    if (surviving.length === 0) continue;
+    totalRemaining += surviving.length;
+    next.push({
+      ...zone,
+      seatCount: surviving.length,
+      seatLayout: {
+        columns: layout.columns,
+        seats: surviving.map((pos, idx) => ({ ...pos, seat: idx + 1 })),
+      },
+    });
+  }
+  return totalRemaining > 0 && next.length > 0 ? next : null;
+}
+
+/** Aligns selected seats to the same Y or distributes their X positions evenly. */
+export function alignSeatCodes(
+  zones: ReadonlyArray<HallZone>,
+  renderedSeats: ReadonlyArray<{ code: SeatCode; x: number; y: number }>,
+  codes: ReadonlySet<SeatCode>,
+  mode: 'align-y' | 'distribute-x',
+): HallZone[] {
+  const picked = renderedSeats.filter((s) => codes.has(s.code));
+  if (picked.length < 2) return [...zones];
+  if (mode === 'align-y') {
+    const avgY = Math.round(picked.reduce((sum, s) => sum + s.y, 0) / picked.length);
+    return setSeatCoordinates(zones, picked.map((s) => ({ code: s.code, x: s.x, y: avgY })));
+  }
+  const sorted = [...picked].sort((a, b) => a.x - b.x || a.y - b.y);
+  const minX = sorted[0]!.x;
+  const maxX = sorted[sorted.length - 1]!.x;
+  const span = maxX - minX;
+  const updates = sorted.map((s, i) => ({
+    code: s.code,
+    x: Math.round(minX + (span * i) / (sorted.length - 1)),
+    y: Math.round(s.y),
+  }));
+  return setSeatCoordinates(zones, updates);
 }
 
 const numberFormat = new Intl.NumberFormat('vi-VN');

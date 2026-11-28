@@ -1,10 +1,10 @@
 import {
-  AlertTriangle, AlignCenter, AlignJustify, AlignLeft, AlignRight, Armchair, Bold, ArrowLeft, ArrowLeftRight, Bell, Briefcase, Building, Calendar, CalendarCheck, ChartLine, Check,
+  AlertTriangle, AlignCenter, AlignJustify, AlignLeft, AlignRight, Armchair, Bold, ArrowLeft, ArrowLeftRight, Bell, Box, Briefcase, Building, Calendar, CalendarCheck, ChartLine, Check,
   ChevronDown, ChevronRight, ChevronUp, CircleCheck, CircleX, Clock, Cloud, Contact, Copy, Download, Ellipsis, ExternalLink, Eye, EyeOff,
   FileSignature, FileSpreadsheet, FileText, Filter, Globe, Info, Italic, Landmark, Layers, LayoutTemplate, ListChecks, LoaderCircle,
-  Lock, LogOut, Mail, Map as MapIcon, MapPin, Menu, Moon, Newspaper, Paperclip, Pencil, Phone, Plus, Printer,
+  Lock, LogOut, Mail, Map as MapIcon, MapPin, Menu, Mic, Moon, Newspaper, Paperclip, Pencil, Phone, Plus, Printer,
   QrCode as QrIcon, Redo2, RefreshCw, Search, Settings, Shield, Siren, Smartphone, Star, Store, Sun, Table as TableIcon, Trash2, Underline, Undo2, Unlock,
-  Upload, UserCog, Users, X, LayoutGrid, House, Wallet, Package, FolderOpen, IdCard, PanelLeftClose, PanelLeftOpen, ArrowRight, UserRound, Handshake, Flag,
+  Upload, UserCog, Users, Volume2, X, LayoutGrid, House, Wallet, Package, FolderOpen, IdCard, PanelLeftClose, PanelLeftOpen, ArrowRight, UserRound, Handshake, Flag,
   type LucideIcon,
 } from 'lucide-react';
 import type { IconName } from './kit.types';
@@ -96,6 +96,9 @@ const ICONS: Readonly<Record<IconName, LucideIcon>> = {
   user: UserRound,
   handshake: Handshake,
   flag: Flag,
+  'volume-2': Volume2,
+  mic: Mic,
+  box: Box,
 };
 
 export const ICON_NAMES = Object.keys(ICONS) as ReadonlyArray<IconName>;
