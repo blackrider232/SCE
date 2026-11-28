@@ -1,0 +1,1120 @@
+{
+ "processes": [
+  {
+   "key": "chi_dinh_thau",
+   "title": "Quy trình Chỉ định thầu",
+   "steps": [
+    {
+     "name": "Tờ trình phê duyệt Kế hoạch kèm dự toán (cấp phòng)",
+     "days": 0,
+     "dayType": "workday",
+     "templateForm": {
+      "name": "BM01A.docx",
+      "url": "./bieu_mau_goc/01_Ke_hoach_va_Du_toan_Nhiem_vu/BM01A.docx"
+     },
+     "stepUid": "st_mwebgdxb_1543"
+    },
+    {
+     "name": "Kế hoạch và dự toán (Giám đốc Trung tâm)",
+     "days": 1,
+     "dayType": "workday",
+     "templateForm": {
+      "name": "BM01B.docx",
+      "url": "./bieu_mau_goc/01_Ke_hoach_va_Du_toan_Nhiem_vu/BM01B.docx"
+     },
+     "stepUid": "st_mwebgpqs_1_2hiv",
+     "prevNames": [
+      "Lập Kế hoạch và dự toán"
+     ]
+    },
+    {
+     "name": "Tờ trình phê duyệt Kế hoạch lựa chọn nhà thầu (cấp phòng)",
+     "days": 0,
+     "dayType": "workday",
+     "templateForm": {
+      "name": "BM04A.docx",
+      "url": "./bieu_mau_goc/04_Ke_hoach_Lua_chon_Nha_thau_KHLCNT/BM04A.docx"
+     },
+     "stepUid": "st_mwebgtxo_2_p99q",
+     "prevNames": [
+      "Tờ trình phê duyệt Kế hoạch lựa chọn nhà thầu"
+     ]
+    },
+    {
+     "name": "Quyết định phê duyệt Kế hoạch lựa chọn nhà thầu (Giám đốc Trung tâm)",
+     "days": 1,
+     "dayType": "workday",
+     "templateForm": {
+      "name": "BM04B.docx",
+      "url": "./bieu_mau_goc/04_Ke_hoach_Lua_chon_Nha_thau_KHLCNT/BM04B.docx"
+     },
+     "stepUid": "st_mwebh05d_3_xiu0",
+     "prevNames": [
+      "Quyết định phê duyệt Kế hoạch lựa chọn nhà thầu (Đăng tải lên mạng đấu thầu)",
+      "Quyết định phê duyệt Kế hoạch lựa chọn nhà thầu (Giám đốc Trung tâm) (Đăng tải lên mạng đấu thầu)"
+     ]
+    },
+    {
+     "name": "Đăng tải Kế hoạch lựa chọn nhà thầu lên mạng đấu thầu (phối hợp với phòng HC-TC)",
+     "days": 0,
+     "dayType": "workday",
+     "templateForm": null,
+     "stepUid": "st_mwebhbv7_dya4",
+     "prevNames": [
+      "Đăng tải Kế hoạch lựa chọn nhà thầu lên mạng đấu thầu"
+     ]
+    },
+    {
+     "name": "Công văn gửi đơn vị kèm dự thảo Hợp đồng (Giám đốc Trung tâm)",
+     "days": 0,
+     "dayType": "workday",
+     "templateForm": {
+      "name": "BM05A.docx",
+      "url": "./bieu_mau_goc/05_Lua_chon_Chi_dinh_Don_vi_Duoi_100tr_Chi_dinh_thau_va_Tu_van/BM05A.docx"
+     },
+     "stepUid": "st_mwebhzlw_5_knu2",
+     "prevNames": [
+      "Công văn gửi đơn vị kèm dự thảo Hợp đồng"
+     ]
+    },
+    {
+     "name": "Đăng tải công văn và dự thảo Hợp đồng lên mạng đấu thầu (phối hợp với phòng HC-TC)",
+     "days": 0,
+     "dayType": "workday",
+     "templateForm": null,
+     "stepUid": "st_mwebifp1_6_5b23",
+     "prevNames": [
+      "Đăng tải công văn và dự thảo Hợp đồng lên mạng đấu thầu"
+     ]
+    },
+    {
+     "name": "Công văn trả lời của đơn vị kèm báo giá và hồ sơ năng lực (nhà thầu)",
+     "days": 1,
+     "dayType": "workday",
+     "templateForm": null,
+     "stepUid": "st_mwebisus_7_72o7",
+     "prevNames": [
+      "Công văn trả lời của đơn vị kèm báo giá và hồ sơ năng lực"
+     ]
+    },
+    {
+     "name": "Tờ trình phê duyệt lựa chọn đơn vị (cấp phòng)",
+     "days": 0,
+     "dayType": "workday",
+     "templateForm": {
+      "name": "BM05B.docx",
+      "url": "./bieu_mau_goc/05_Lua_chon_Chi_dinh_Don_vi_Duoi_100tr_Chi_dinh_thau_va_Tu_van/BM05B.docx"
+     },
+     "stepUid": "st_mwebj46w_8_2053",
+     "prevNames": [
+      "Tờ trình phê duyệt chỉ định đơn vị"
+     ]
+    },
+    {
+     "name": "Quyết định phê duyệt lựa chọn đơn vị (Giám đốc Trung tâm)",
+     "days": 1,
+     "dayType": "calendar",
+     "templateForm": {
+      "name": "BM05C.docx",
+      "url": "./bieu_mau_goc/05_Lua_chon_Chi_dinh_Don_vi_Duoi_100tr_Chi_dinh_thau_va_Tu_van/BM05C.docx"
+     },
+     "stepUid": "st_mwebja4b_9_bt78",
+     "prevNames": [
+      "Quyết định phê duyệt chỉ định đơn vị (đăng tải lên mạng đấu thầu)",
+      "Quyết định phê duyệt chỉ định đơn vị (Giám đốc Trung tâm)"
+     ]
+    },
+    {
+     "name": "Đăng tải Quyết định phê duyệt đơn vị (phối hợp với phòng HC-TC)",
+     "days": 0,
+     "dayType": "workday",
+     "templateForm": null,
+     "stepUid": "st_mwebjnse_wjdn"
+    },
+    {
+     "name": "Ký Hợp đồng (phối hợp phòng HC-TC lấy số Hợp đồng, ký 02 bên)",
+     "days": 1,
+     "dayType": "workday",
+     "templateForm": {
+      "name": "BM11C.docx",
+      "url": "./bieu_mau_goc/11_Thong_bao_Chap_thuan_Hoan_thien_va_Ky_Hop_dong/BM11C.docx"
+     },
+     "stepUid": "st_mwebkbef_11_gzug",
+     "prevNames": [
+      "Ký Hợp đồng"
+     ]
+    }
+   ],
+   "sort": 10
+  },
+  {
+   "key": "rong_rai",
+   "title": "Đấu thầu rộng rãi (một giai đoạn, một túi hồ sơ)",
+   "steps": [
+    {
+     "name": "Tờ trình phê duyệt Kế hoạch (cấp phòng)",
+     "days": 0,
+     "dayType": "workday",
+     "templateForm": {
+      "name": "BM01A.docx",
+      "url": "./bieu_mau_goc/01_Ke_hoach_va_Du_toan_Nhiem_vu/BM01A.docx"
+     },
+     "stepUid": "st_mwebpzda_0_h216",
+     "prevNames": [
+      "Lập, thẩm định và phê duyệt KHLCNT"
+     ]
+    },
+    {
+     "name": "Kế hoạch (Giám đốc Trung tâm phê duyệt)",
+     "days": 1,
+     "dayType": "workday",
+     "templateForm": {
+      "name": "BM01B.docx",
+      "url": "./bieu_mau_goc/01_Ke_hoach_va_Du_toan_Nhiem_vu/BM01B.docx"
+     },
+     "stepUid": "st_mwebq6mq_1_zli5",
+     "prevNames": [
+      "Lập E-HSMT"
+     ]
+    },
+    {
+     "name": "Tờ trình phê duyệt dự toán các gói tư vấn",
+     "days": 0,
+     "dayType": "workday",
+     "templateForm": {
+      "name": "BM02A.docx",
+      "url": "./bieu_mau_goc/02_Du_toan_Goi_Tu_van_Chuan_bi_Dau_tu_va_Su_kien/BM02A.docx"
+     },
+     "stepUid": "st_mwebqk53_2_ac7p",
+     "prevNames": [
+      "Thẩm định và phê duyệt E-HSMT"
+     ]
+    },
+    {
+     "name": "Quyết định phê duyệt dự toán các gói tư vấn (Giám đốc Trung tâm phê duyệt)",
+     "days": 1,
+     "dayType": "calendar",
+     "templateForm": {
+      "name": "BM02B.docx",
+      "url": "./bieu_mau_goc/02_Du_toan_Goi_Tu_van_Chuan_bi_Dau_tu_va_Su_kien/BM02B.docx"
+     },
+     "stepUid": "st_mwebqrm5_3_jyde",
+     "prevNames": [
+      "Đăng tải Thông báo mời thầu",
+      "Quyết định phê duyệt dự toán giai đoạn chuẩn bị đầu tư (Giám đốc Trung tâm phê duyệt)"
+     ]
+    },
+    {
+     "name": "Lựa chọn đơn vị thực hiện các gói tư vấn thiết kế, thẩm định giá",
+     "days": 3,
+     "dayType": "workday",
+     "templateForm": {
+      "name": "BM05D.docx",
+      "url": "./bieu_mau_goc/05_Lua_chon_Chi_dinh_Don_vi_Duoi_100tr_Chi_dinh_thau_va_Tu_van/BM05D.docx"
+     },
+     "stepUid": "st_mwebsyng_4_epon",
+     "prevNames": [
+      "Thẩm định, phê duyệt và công khai kết quả"
+     ]
+    },
+    {
+     "name": "Tờ trình phê duyệt dự toán tổ chức sự kiện (cấp phòng)",
+     "days": 3,
+     "dayType": "workday",
+     "templateForm": {
+      "name": "BM02C.docx",
+      "url": "./bieu_mau_goc/02_Du_toan_Goi_Tu_van_Chuan_bi_Dau_tu_va_Su_kien/BM02C.docx"
+     },
+     "stepUid": "st_mwebuq7v_5_n970",
+     "prevNames": [
+      "Ký kết hợp đồng",
+      "Tờ trình phê duyệt dự toán tổ chức sự kiện"
+     ]
+    },
+    {
+     "name": "Quyết định phê duyệt dự toán tổ chức sự kiện (Giám đốc Trung tâm)",
+     "days": 1,
+     "dayType": "workday",
+     "templateForm": {
+      "name": "BM02D.docx",
+      "url": "./bieu_mau_goc/02_Du_toan_Goi_Tu_van_Chuan_bi_Dau_tu_va_Su_kien/BM02D.docx"
+     },
+     "stepUid": "st_mwebxaqc_4ll6"
+    },
+    {
+     "name": "Tờ trình phê duyệt Kế hoạch lựa chọn nhà thầu gói tổ chức sự kiện (cấp phòng)",
+     "days": 0,
+     "dayType": "workday",
+     "templateForm": {
+      "name": "BM04A.docx",
+      "url": "./bieu_mau_goc/04_Ke_hoach_Lua_chon_Nha_thau_KHLCNT/BM04A.docx"
+     },
+     "stepUid": "st_mwebxx73_ei5w"
+    },
+    {
+     "name": "Quyết định phê duyệt Kế hoạch lựa chọn nhà thầu (Giám đốc Trung tâm)",
+     "days": 1,
+     "dayType": "workday",
+     "templateForm": {
+      "name": "BM04B.docx",
+      "url": "./bieu_mau_goc/04_Ke_hoach_Lua_chon_Nha_thau_KHLCNT/BM04B.docx"
+     },
+     "stepUid": "st_mweby1s4_9qwl"
+    },
+    {
+     "name": "Đăng tải Kế hoạch lựa chọn nhà thầu lên mạng đấu thầu (Phối hợp phòng HC-TC)",
+     "days": 0,
+     "dayType": "workday",
+     "templateForm": null,
+     "stepUid": "st_mweby5xs_jrot"
+    },
+    {
+     "name": "Lựa chọn đơn vị thực hiện các gói tư vấn lập và thẩm định Hồ sơ mời thầu",
+     "days": 3,
+     "dayType": "workday",
+     "templateForm": {
+      "name": "BM05D.docx",
+      "url": "./bieu_mau_goc/05_Lua_chon_Chi_dinh_Don_vi_Duoi_100tr_Chi_dinh_thau_va_Tu_van/BM05D.docx"
+     },
+     "stepUid": "st_mwebyk9p_br7f"
+    },
+    {
+     "name": "Phân quyền tổ chuyên gia trên mạng đấu thầu (Phối hợp phòng HC-TC và tư vấn)",
+     "days": 0,
+     "dayType": "workday",
+     "templateForm": null,
+     "stepUid": "st_mwebyo47_1ir9"
+    },
+    {
+     "name": "Lập và hoàn thiện Hồ sơ mời thầu (phối hợp với đơn vị tư vấn)",
+     "days": 3,
+     "dayType": "workday",
+     "templateForm": null,
+     "stepUid": "st_mwebytdj_1j09"
+    },
+    {
+     "name": "Báo cáo thẩm định Hồ sơ mời thầu (đơn vị tư vấn)",
+     "days": 0,
+     "dayType": "workday",
+     "templateForm": null,
+     "stepUid": "st_mwebyy0e_o268"
+    },
+    {
+     "name": "Tờ trình phê duyệt E-HSMT (cấp phòng)",
+     "days": 0,
+     "dayType": "workday",
+     "templateForm": {
+      "name": "BM06A.docx",
+      "url": "./bieu_mau_goc/06_Phe_duyet_Ho_so_Moi_thau_E_HSMT/BM06A.docx"
+     },
+     "stepUid": "st_mwebz2r8_7lea"
+    },
+    {
+     "name": "Quyết định phê duyệt E-HSMT (Giám đốc Trung tâm)",
+     "days": 1,
+     "dayType": "workday",
+     "templateForm": {
+      "name": "BM06B.docx",
+      "url": "./bieu_mau_goc/06_Phe_duyet_Ho_so_Moi_thau_E_HSMT/BM06B.docx"
+     },
+     "stepUid": "st_mwebz5lj_l0as"
+    },
+    {
+     "name": "Đăng tải Hồ sơ mời thầu lên mạng đấu thầu (phối hợp phòng HC-TC)",
+     "days": 0,
+     "dayType": "workday",
+     "templateForm": null,
+     "stepUid": "st_mwebza2i_qvwg"
+    },
+    {
+     "name": "Đóng thầu",
+     "days": 9,
+     "dayType": "calendar",
+     "templateForm": null,
+     "stepUid": "st_mwec4uyb_opf6"
+    },
+    {
+     "name": "Tờ trình cho phép mở thầu trong trường hợp chỉ có 01 nhà thầu (nếu có), xử lý ngay trong vòng 02 tiếng (cấp phòng)",
+     "days": 0,
+     "dayType": "workday",
+     "templateForm": {
+      "name": "BM07A.docx",
+      "url": "./bieu_mau_goc/07_Xu_ly_Tinh_huong_Mo_thau_Khi_chi_co_01_Nha_thau/BM07A.docx"
+     },
+     "stepUid": "st_mwec70f0_nhfu"
+    },
+    {
+     "name": "Quyết định mở thầu trong trường hợp chỉ có 01 nhà thầu (nếu có), xử lý ngay trong vòng 02 tiếng (Giám đốc Trung tâm)",
+     "days": 0,
+     "dayType": "workday",
+     "templateForm": {
+      "name": "BM07B.docx",
+      "url": "./bieu_mau_goc/07_Xu_ly_Tinh_huong_Mo_thau_Khi_chi_co_01_Nha_thau/BM07B.docx"
+     },
+     "stepUid": "st_mwec74fe_lgem"
+    },
+    {
+     "name": "Thao tác mở thầu trên mạng đấu thầu (phối hợp phòng HC-TC)",
+     "days": 0,
+     "dayType": "workday",
+     "templateForm": null,
+     "stepUid": "st_mwec78dm_6zkq"
+    },
+    {
+     "name": "Phân quyền cho tổ chuyên gia đọc Hồ sơ dự thầu trên mạng đấu thầu (phối hợp phòng HC-TC)",
+     "days": 0,
+     "dayType": "workday",
+     "templateForm": null,
+     "stepUid": "st_mweeopyh_2qgw"
+    },
+    {
+     "name": "Báo cáo đánh giá Hồ sơ dự thầu (đơn vị tư vấn)",
+     "days": 3,
+     "dayType": "workday",
+     "templateForm": null,
+     "stepUid": "st_mweep6e1_z57r"
+    },
+    {
+     "name": "Công văn mời thương thảo Hợp đồng và đối chiếu tài liệu (Giám đốc Trung tâm)",
+     "days": 0,
+     "dayType": "workday",
+     "templateForm": {
+      "name": "BM09A.docx",
+      "url": "./bieu_mau_goc/09_Thuong_thao_Hop_dong_va_Doi_chieu_Tai_lieu/BM09A.docx"
+     },
+     "stepUid": "st_mweepiiw_bnv6"
+    },
+    {
+     "name": "Biên bản thương thảo Hợp đồng và Biên bản đối chiếu tài liệu (phối hợp với nhà thầu)",
+     "days": 1,
+     "dayType": "workday",
+     "templateForm": {
+      "name": "BM09B.docx",
+      "url": "./bieu_mau_goc/09_Thuong_thao_Hop_dong_va_Doi_chieu_Tai_lieu/BM09B.docx"
+     },
+     "stepUid": "st_mweepn8v_iqyl"
+    },
+    {
+     "name": "Đăng tải Biên bản thương thảo Hợp đồng lên mạng đấu thầu (phối hợp với phòng HC-TC)",
+     "days": 0,
+     "dayType": "workday",
+     "templateForm": null,
+     "stepUid": "st_mweepvsf_f4jx"
+    },
+    {
+     "name": "Báo cáo thẩm định kết quả lựa chọn nhà thầu (đơn vị tư vấn)",
+     "days": 0,
+     "dayType": "workday",
+     "templateForm": null,
+     "stepUid": "st_mweeq11g_8wia"
+    },
+    {
+     "name": "Tờ trình phê duyệt kết quả lựa chọn nhà thầu (cấp phòng)",
+     "days": 0,
+     "dayType": "workday",
+     "templateForm": {
+      "name": "BM10A.docx",
+      "url": "./bieu_mau_goc/10_Tham_dinh_va_Phe_duyet_Ket_qua_LCNT/BM10A.docx"
+     },
+     "stepUid": "st_mweeq7mc_dw0x"
+    },
+    {
+     "name": "Quyết định phê duyệt kết quả lựa chọn nhà thầu (Giám đốc Trung tâm)",
+     "days": 1,
+     "dayType": "workday",
+     "templateForm": {
+      "name": "BM10B.docx",
+      "url": "./bieu_mau_goc/10_Tham_dinh_va_Phe_duyet_Ket_qua_LCNT/BM10B.docx"
+     },
+     "stepUid": "st_mweeqbc2_3g5f"
+    },
+    {
+     "name": "Công văn Thông báo chấp thuận E-HSDT và trao hợp đồng (Giám đốc Trung tâm)",
+     "days": 0,
+     "dayType": "workday",
+     "templateForm": {
+      "name": "BM11A.docx",
+      "url": "./bieu_mau_goc/11_Thong_bao_Chap_thuan_Hoan_thien_va_Ky_Hop_dong/BM11A.docx"
+     },
+     "stepUid": "st_mweeqgi1_a6kz"
+    },
+    {
+     "name": "Biên bản hoàn thiện Hợp đồng (02 bên ký tươi đóng dấu)",
+     "days": 1,
+     "dayType": "workday",
+     "templateForm": {
+      "name": "BM11B.docx",
+      "url": "./bieu_mau_goc/11_Thong_bao_Chap_thuan_Hoan_thien_va_Ky_Hop_dong/BM11B.docx"
+     },
+     "stepUid": "st_mweeqkoo_d1yv"
+    },
+    {
+     "name": "Đăng tải Biên bản hoàn thiện Hợp đồng lên mạng đấu thầu (ký số 02 bên)",
+     "days": 0,
+     "dayType": "workday",
+     "templateForm": null,
+     "stepUid": "st_mweeqpv6_knfg"
+    },
+    {
+     "name": "Bảo lãnh thực hiện Hợp đồng (nhà thầu thực hiện)",
+     "days": 2,
+     "dayType": "workday",
+     "templateForm": null,
+     "stepUid": "st_mweeqv65_4kx3"
+    },
+    {
+     "name": "Hợp đồng (02 bên ký tươi đóng đấu)",
+     "days": 0,
+     "dayType": "workday",
+     "templateForm": {
+      "name": "BM11D.docx",
+      "url": "./bieu_mau_goc/11_Thong_bao_Chap_thuan_Hoan_thien_va_Ky_Hop_dong/BM11D.docx"
+     },
+     "stepUid": "st_mweeqztz_ee49"
+    },
+    {
+     "name": "Đăng tải Hợp đồng trên mạng đấu thầu (ký số 02 bên)",
+     "days": 0,
+     "dayType": "workday",
+     "templateForm": null,
+     "stepUid": "st_mweer475_wjab"
+    }
+   ],
+   "sort": 20
+  },
+  {
+   "key": "rong_rai_cntt",
+   "title": "Đấu thầu rộng rãi (Một giai đoạn, Hai túi hồ sơ)",
+   "steps": [
+    {
+     "name": "Tờ trình phê duyệt Kế hoạch (cấp phòng)",
+     "days": 0,
+     "dayType": "workday",
+     "templateForm": {
+      "name": "BM01A.docx",
+      "url": "./bieu_mau_goc/01_Ke_hoach_va_Du_toan_Nhiem_vu/BM01A.docx"
+     },
+     "stepUid": "st_rong_rai_cntt_1"
+    },
+    {
+     "name": "Kế hoạch (Giám đốc Trung tâm phê duyệt)",
+     "days": 1,
+     "dayType": "workday",
+     "templateForm": {
+      "name": "BM01B.docx",
+      "url": "./bieu_mau_goc/01_Ke_hoach_va_Du_toan_Nhiem_vu/BM01B.docx"
+     },
+     "stepUid": "st_mw5odxab_1_r3g0"
+    },
+    {
+     "name": "Tờ trình phê duyệt dự toán giai đoạn chuẩn bị đầu tư (cấp phòng)",
+     "days": 0,
+     "dayType": "workday",
+     "templateForm": {
+      "name": "BM02A.docx",
+      "url": "./bieu_mau_goc/02_Du_toan_Goi_Tu_van_Chuan_bi_Dau_tu_va_Su_kien/BM02A.docx"
+     },
+     "stepUid": "st_rong_rai_cntt_3"
+    },
+    {
+     "name": "Quyết định phê duyệt dự toán giai đoạn chuẩn bị đầu tư (Giám đốc Trung tâm phê duyệt)",
+     "days": 1,
+     "dayType": "workday",
+     "templateForm": {
+      "name": "BM02B.docx",
+      "url": "./bieu_mau_goc/02_Du_toan_Goi_Tu_van_Chuan_bi_Dau_tu_va_Su_kien/BM02B.docx"
+     },
+     "stepUid": "st_rong_rai_cntt_4"
+    },
+    {
+     "name": "Tờ trình phê duyệt kế hoạch lựa chọn nhà thầu các gói tư vấn giá trị trên 100 triệu (cấp phòng)",
+     "days": 1,
+     "dayType": "workday",
+     "templateForm": {
+      "name": "BM04A.docx",
+      "url": "./bieu_mau_goc/04_Ke_hoach_Lua_chon_Nha_thau_KHLCNT/BM04A.docx"
+     },
+     "stepUid": "st_rong_rai_cntt_5"
+    },
+    {
+     "name": "Quyết định phê duyệt kế hoạch lựa chọn nhà thầu các gói tư vấn giá trị trên 100 triệu (Giám đốc Trung tâm phê duyệt)",
+     "days": 1,
+     "dayType": "workday",
+     "templateForm": {
+      "name": "BM04B.docx",
+      "url": "./bieu_mau_goc/04_Ke_hoach_Lua_chon_Nha_thau_KHLCNT/BM04B.docx"
+     },
+     "stepUid": "st_rong_rai_cntt_6"
+    },
+    {
+     "name": "Đăng tải kế hoạch lựa chọn nhà thầu lên mạng đấu thầu (phối hợp phòng HC-TC)",
+     "days": 0,
+     "dayType": "workday",
+     "templateForm": null,
+     "stepUid": "st_mw5nv617_6_10ot",
+     "prevNames": [
+      "Đăng tải kế hoạch lựa chọn nhà thầu lên mạng đấu thầu"
+     ]
+    },
+    {
+     "name": "Chỉ định các gói tư vấn Lập báo cáo kinh tế kỹ thuật, thẩm báo cáo kinh tế kỹ thuật, thẩm định giá",
+     "days": 3,
+     "dayType": "workday",
+     "templateForm": {
+      "name": "BM05D.docx",
+      "url": "./bieu_mau_goc/05_Lua_chon_Chi_dinh_Don_vi_Duoi_100tr_Chi_dinh_thau_va_Tu_van/BM05D.docx"
+     },
+     "stepUid": "st_rong_rai_cntt_8"
+    },
+    {
+     "name": "Lập báo cáo kinh tế kỹ thuật, thẩm báo cáo kinh tế kỹ thuật, thẩm định giá (phối hợp với tư vấn)",
+     "days": 5,
+     "dayType": "workday",
+     "templateForm": null,
+     "stepUid": "st_rong_rai_cntt_9"
+    },
+    {
+     "name": "Tờ trình thẩm định dự án công nghệ thông tin (cấp phòng)",
+     "days": 1,
+     "dayType": "workday",
+     "templateForm": {
+      "name": "BM03A.docx",
+      "url": "./bieu_mau_goc/03_Tham_dinh_va_Phe_duyet_Du_an_CNTT_BCKTKT/BM03A.docx"
+     },
+     "stepUid": "st_rong_rai_cntt_10"
+    },
+    {
+     "name": "Báo cáo thẩm định báo cáo kinh tế kỹ thuật (Tổ CNTT hoặc Hội đồng thẩm định)",
+     "days": 3,
+     "dayType": "workday",
+     "templateForm": null,
+     "stepUid": "st_rong_rai_cntt_11"
+    },
+    {
+     "name": "Tờ trình phê duyệt dự án công nghệ thông tin (cấp phòng)",
+     "days": 0,
+     "dayType": "workday",
+     "templateForm": {
+      "name": "BM03C.docx",
+      "url": "./bieu_mau_goc/03_Tham_dinh_va_Phe_duyet_Du_an_CNTT_BCKTKT/BM03C.docx"
+     },
+     "stepUid": "st_rong_rai_cntt_12"
+    },
+    {
+     "name": "Quyết định phê duyệt dự án công nghệ thông tin (Giám đốc Trung tâm phê duyệt)",
+     "days": 1,
+     "dayType": "workday",
+     "templateForm": {
+      "name": "BM03D.docx",
+      "url": "./bieu_mau_goc/03_Tham_dinh_va_Phe_duyet_Du_an_CNTT_BCKTKT/BM03D.docx"
+     },
+     "stepUid": "st_rong_rai_cntt_13"
+    },
+    {
+     "name": "Tờ trình phê duyệt Kế hoạch lựa chọn nhà thầu gói chính và gói tư vấn (nếu có) (cấp phòng)",
+     "days": 1,
+     "dayType": "workday",
+     "templateForm": {
+      "name": "BM04A.docx",
+      "url": "./bieu_mau_goc/04_Ke_hoach_Lua_chon_Nha_thau_KHLCNT/BM04A.docx"
+     },
+     "stepUid": "st_rong_rai_cntt_14"
+    },
+    {
+     "name": "Quyết định phê duyệt Kế hoạch lựa chọn nhà thầu (Giám đốc Trung tâm)",
+     "days": 1,
+     "dayType": "workday",
+     "templateForm": {
+      "name": "BM04B.docx",
+      "url": "./bieu_mau_goc/04_Ke_hoach_Lua_chon_Nha_thau_KHLCNT/BM04B.docx"
+     },
+     "stepUid": "st_rong_rai_cntt_15"
+    },
+    {
+     "name": "Đăng tải Kế hoạch lựa chọn nhà thầu lên mạng đấu thầu (Phối hợp phòng HC-TC)",
+     "days": 0,
+     "dayType": "workday",
+     "templateForm": null,
+     "stepUid": "st_mw5nq043_2d91",
+     "prevNames": [
+      "Đăng tải Kế hoạch lựa chọn nhà thầu lên mạng đấu thầu"
+     ]
+    },
+    {
+     "name": "Chỉ định các gói tư vấn lập và thẩm định Hồ sơ mời thầu",
+     "days": 3,
+     "dayType": "workday",
+     "templateForm": {
+      "name": "BM05D.docx",
+      "url": "./bieu_mau_goc/05_Lua_chon_Chi_dinh_Don_vi_Duoi_100tr_Chi_dinh_thau_va_Tu_van/BM05D.docx"
+     },
+     "stepUid": "st_mw5ns38x_5oi3"
+    },
+    {
+     "name": "Phân quyền tổ chuyên gia trên mạng đấu thầu (Phối hợp phòng HC-TC và tư vấn)",
+     "days": 0,
+     "dayType": "workday",
+     "templateForm": null,
+     "stepUid": "st_mw5nsw6f_m45l",
+     "prevNames": [
+      "Phân quyền tổ chuyên gia trên mạng đấu thầu"
+     ]
+    },
+    {
+     "name": "Lập và hoàn thiện Hồ sơ mời thầu (phối hợp với đơn vị tư vấn)",
+     "days": 3,
+     "dayType": "workday",
+     "templateForm": null,
+     "stepUid": "st_mw5ntkv7_wkcg",
+     "prevNames": [
+      "Lập Hồ sơ mời thầu"
+     ]
+    },
+    {
+     "name": "Báo cáo thẩm định Hồ sơ mời thầu (đơn vị tư vấn)",
+     "days": 0,
+     "dayType": "workday",
+     "templateForm": null,
+     "stepUid": "st_mw5nxe9r_yv8u"
+    },
+    {
+     "name": "Tờ trình phê duyệt E-HSMT (cấp phòng)",
+     "days": 0,
+     "dayType": "workday",
+     "templateForm": {
+      "name": "BM06A.docx",
+      "url": "./bieu_mau_goc/06_Phe_duyet_Ho_so_Moi_thau_E_HSMT/BM06A.docx"
+     },
+     "stepUid": "st_mw5ny7c2_2kic"
+    },
+    {
+     "name": "Quyết định phê duyệt E-HSMT (Giám đốc Trung tâm)",
+     "days": 1,
+     "dayType": "workday",
+     "templateForm": {
+      "name": "BM06B.docx",
+      "url": "./bieu_mau_goc/06_Phe_duyet_Ho_so_Moi_thau_E_HSMT/BM06B.docx"
+     },
+     "stepUid": "st_mw5nyh8j_enc3"
+    },
+    {
+     "name": "Đăng tải Hồ sơ mời thầu lên mạng đấu thầu (phối hợp phòng HC-TC)",
+     "days": 0,
+     "dayType": "workday",
+     "templateForm": null,
+     "stepUid": "st_mw5nyvbs_5aeo",
+     "prevNames": [
+      "Đăng tải Hồ sơ mời thầu lên mạng đấu thầu"
+     ]
+    },
+    {
+     "name": "Đóng Hồ sơ đề xuất kỹ thuật",
+     "days": 9,
+     "dayType": "calendar",
+     "templateForm": null,
+     "stepUid": "st_mw5nzn76_687p",
+     "prevNames": [
+      "Đóng thầu"
+     ]
+    },
+    {
+     "name": "Tờ trình cho phép mở thầu trong trường hợp chỉ có 01 nhà thầu (nếu có), xử lý ngay trong vòng 02 tiếng (cấp phòng)",
+     "days": 0,
+     "dayType": "workday",
+     "templateForm": {
+      "name": "BM07A.docx",
+      "url": "./bieu_mau_goc/07_Xu_ly_Tinh_huong_Mo_thau_Khi_chi_co_01_Nha_thau/BM07A.docx"
+     },
+     "stepUid": "st_mw5o1b2o_kqzj"
+    },
+    {
+     "name": "Quyết định mở thầu trong trường hợp chỉ có 01 nhà thầu (nếu có), xử lý ngay trong vòng 02 tiếng (Giám đốc Trung tâm)",
+     "days": 0,
+     "dayType": "workday",
+     "templateForm": {
+      "name": "BM07B.docx",
+      "url": "./bieu_mau_goc/07_Xu_ly_Tinh_huong_Mo_thau_Khi_chi_co_01_Nha_thau/BM07B.docx"
+     },
+     "stepUid": "st_mw5o2dea_zr1d",
+     "prevNames": [
+      "Quyết định mở thầu trong trường hợp chỉ có 01 nhà thầu (nếu có) (Giám đốc Trung tâm)"
+     ]
+    },
+    {
+     "name": "Thao tác mở thầu trên mạng đấu thầu (phối hợp phòng HC-TC)",
+     "days": 0,
+     "dayType": "workday",
+     "templateForm": null,
+     "stepUid": "st_mw5o3fka_byqc"
+    },
+    {
+     "name": "Phân quyền cho tổ chuyên gia đọc Hồ sơ đề xuất kỹ thuật trên mạng đấu thầu (phối hợp phòng HC-TC)",
+     "days": 0,
+     "dayType": "workday",
+     "templateForm": null,
+     "stepUid": "st_mw5o4t77_e00w",
+     "prevNames": [
+      "Phân quyền cho tổ chuyên gia đọc Hồ sơ đề xuất kỹ thuật trên mạng đấu thầu"
+     ]
+    },
+    {
+     "name": "Báo cáo đánh giá Hồ sơ đề xuất kỹ thuật (đơn vị tư vấn)",
+     "days": 3,
+     "dayType": "workday",
+     "templateForm": null,
+     "stepUid": "st_mw5o9zaj_kvxe"
+    },
+    {
+     "name": "báo cáo thẩm định danh sách nhà thầu đạt yêu cầu kỹ thuật (đơn vị tư vấn)",
+     "days": 0,
+     "dayType": "workday",
+     "templateForm": null,
+     "stepUid": "st_mw5oahhk_0wwn",
+     "prevNames": [
+      "báo cáo thẩm định Hồ sơ đề xuất kỹ thuật (đơn vị tư vấn)"
+     ]
+    },
+    {
+     "name": "Tờ trình phê duyệt danh sách nhà thầu đạt yêu cầu kỹ thuật (cấp phòng)",
+     "days": 0,
+     "dayType": "workday",
+     "templateForm": {
+      "name": "BM08A.docx",
+      "url": "./bieu_mau_goc/08_Danh_gia_HSDT_va_Phe_duyet_Danh_sach_Dat_Ky_thuat/BM08A.docx"
+     },
+     "stepUid": "st_mw5ocyi0_smoo"
+    },
+    {
+     "name": "Quyết định phê duyệt danh sách nhà thầu đạt yêu cầu kỹ thuật (Giám đốc Trung tâm)",
+     "days": 1,
+     "dayType": "workday",
+     "templateForm": {
+      "name": "BM08B.docx",
+      "url": "./bieu_mau_goc/08_Danh_gia_HSDT_va_Phe_duyet_Danh_sach_Dat_Ky_thuat/BM08B.docx"
+     },
+     "stepUid": "st_mw5odca2_gkal"
+    },
+    {
+     "name": "Phê duyệt danh sách nhà thầu đạt yêu cầu kỹ thuật, mở hồ sơ đề xuất tài chính, phân quyền tổ chuyên gia đọc hồ sơ trên mạng đấu thầu (phối hợp với phòng HC-TC)",
+     "days": 0,
+     "dayType": "workday",
+     "templateForm": null,
+     "stepUid": "st_mw5oge9c_9u7w",
+     "prevNames": [
+      "Phê duyệt danh sách nhà thầu đạt yêu cầu kỹ thuật, mở hồ sơ đề xuất tài chính, phân quyền tổ chuyên gia đọc hồ sơ trên mạng đấu thầu"
+     ]
+    },
+    {
+     "name": "Báo cáo đánh giá hồ sơ đề xuất tài chính (đơn vị tư vấn)",
+     "days": 1,
+     "dayType": "workday",
+     "templateForm": null,
+     "stepUid": "st_mw5oj4qu_jx1x"
+    },
+    {
+     "name": "Công văn mời thương thảo Hợp đồng và đối chiếu tài liệu (Giám đốc Trung tâm)",
+     "days": 0,
+     "dayType": "workday",
+     "templateForm": {
+      "name": "BM09A.docx",
+      "url": "./bieu_mau_goc/09_Thuong_thao_Hop_dong_va_Doi_chieu_Tai_lieu/BM09A.docx"
+     },
+     "stepUid": "st_mw5ojtjz_kclc",
+     "prevNames": [
+      "Công văn mời thương thảo Hợp đồng và đối chiếu tài liệu"
+     ]
+    },
+    {
+     "name": "Biên bản thương thảo Hợp đồng và Biên bản đối chiếu tài liệu (phối hợp với nhà thầu)",
+     "days": 1,
+     "dayType": "workday",
+     "templateForm": {
+      "name": "BM09B.docx",
+      "url": "./bieu_mau_goc/09_Thuong_thao_Hop_dong_va_Doi_chieu_Tai_lieu/BM09B.docx"
+     },
+     "stepUid": "st_mw5oknmx_h056",
+     "prevNames": [
+      "Biên bản thương thảo Hợp đồng và Biên bản đối chiếu tài liệu"
+     ]
+    },
+    {
+     "name": "Đăng tải Biên bản thương thảo Hợp đồng lên mạng đấu thầu (phối hợp với phòng HC-TC)",
+     "days": 0,
+     "dayType": "workday",
+     "templateForm": null,
+     "stepUid": "st_mw5ovcc1_31l7"
+    },
+    {
+     "name": "Báo cáo thẩm định kết quả lựa chọn nhà thầu (đơn vị tư vấn)",
+     "days": 0,
+     "dayType": "workday",
+     "templateForm": null,
+     "stepUid": "st_mw5paxk9_80te"
+    },
+    {
+     "name": "Tờ trình phê duyệt kết quả lựa chọn nhà thầu (cấp phòng)",
+     "days": 0,
+     "dayType": "workday",
+     "templateForm": {
+      "name": "BM10A.docx",
+      "url": "./bieu_mau_goc/10_Tham_dinh_va_Phe_duyet_Ket_qua_LCNT/BM10A.docx"
+     },
+     "stepUid": "st_mw5pfus1_uygy"
+    },
+    {
+     "name": "Quyết định phê duyệt kết quả lựa chọn nhà thầu (Giám đốc Trung tâm)",
+     "days": 1,
+     "dayType": "workday",
+     "templateForm": {
+      "name": "BM10B.docx",
+      "url": "./bieu_mau_goc/10_Tham_dinh_va_Phe_duyet_Ket_qua_LCNT/BM10B.docx"
+     },
+     "stepUid": "st_mw5pghgp_5nxb"
+    },
+    {
+     "name": "Công văn Thông báo chấp thuận E-HSDT và trao hợp đồng (Giám đốc Trung tâm)",
+     "days": 0,
+     "dayType": "workday",
+     "templateForm": {
+      "name": "BM11A.docx",
+      "url": "./bieu_mau_goc/11_Thong_bao_Chap_thuan_Hoan_thien_va_Ky_Hop_dong/BM11A.docx"
+     },
+     "stepUid": "st_mwdds1bp_fw46",
+     "prevNames": [
+      "Công văn Thông báo chấp thuận E-HSDT và trao hợp đồng (Giám đốc Trung tâm"
+     ]
+    },
+    {
+     "name": "Biên bản hoàn thiện Hợp đồng (02 bên ký tươi đóng dấu)",
+     "days": 1,
+     "dayType": "workday",
+     "templateForm": {
+      "name": "BM11B.docx",
+      "url": "./bieu_mau_goc/11_Thong_bao_Chap_thuan_Hoan_thien_va_Ky_Hop_dong/BM11B.docx"
+     },
+     "stepUid": "st_mwdduter_airo"
+    },
+    {
+     "name": "Đăng tải Biên bản hoàn thiện Hợp đồng lên mạng đấu thầu (ký số 02 bên)",
+     "days": 0,
+     "dayType": "workday",
+     "templateForm": null,
+     "stepUid": "st_mwddv4mi_k4ob",
+     "prevNames": [
+      "Đăng tải Biên bản hoàn thiện Hợp đồng lên mạng đấu thầu (ký ố 02 bên)"
+     ]
+    },
+    {
+     "name": "Bảo lãnh thực hiện Hợp đồng (nhà thầu thực hiện)",
+     "days": 2,
+     "dayType": "workday",
+     "templateForm": null,
+     "stepUid": "st_mwddviq0_njzv"
+    },
+    {
+     "name": "Hợp đồng (02 bên ký tươi đóng đấu)",
+     "days": 0,
+     "dayType": "workday",
+     "templateForm": {
+      "name": "BM11D.docx",
+      "url": "./bieu_mau_goc/11_Thong_bao_Chap_thuan_Hoan_thien_va_Ky_Hop_dong/BM11D.docx"
+     },
+     "stepUid": "st_mwddw198_vviu"
+    },
+    {
+     "name": "Đăng tải Hợp đồng trên mạng đấu thầu (ký số 02 bên)",
+     "days": 0,
+     "dayType": "workday",
+     "templateForm": null,
+     "stepUid": "st_mwddxdnd_67ee"
+    },
+    {
+     "name": "Chỉ định các gói tư vấn Kiểm thử, Giám sát (nếu có)",
+     "days": 0,
+     "dayType": "workday",
+     "templateForm": {
+      "name": "BM05D.docx",
+      "url": "./bieu_mau_goc/05_Lua_chon_Chi_dinh_Don_vi_Duoi_100tr_Chi_dinh_thau_va_Tu_van/BM05D.docx"
+     },
+     "stepUid": "st_mwddxrfx_4164"
+    }
+   ],
+   "sort": 30
+  },
+  {
+   "key": "mua_sam_duoi_100tr",
+   "title": "Mua sắm dưới 100 triệu",
+   "steps": [
+    {
+     "name": "Công văn gửi đơn vị kèm dự thảo Hợp đồng (Giám đốc Trung tâm)",
+     "days": 0,
+     "dayType": "workday",
+     "templateForm": {
+      "name": "BM05A.docx",
+      "url": "./bieu_mau_goc/05_Lua_chon_Chi_dinh_Don_vi_Duoi_100tr_Chi_dinh_thau_va_Tu_van/BM05A.docx"
+     },
+     "stepUid": "st_mwebkqhk_0_qt90",
+     "prevNames": [
+      "Công văn gửi đơn vị kèm dự thảo Hợp đồng"
+     ]
+    },
+    {
+     "name": "Công văn của đơn vị kèm báo giá và hồ sơ năng lực (đơn vị thực hiện)",
+     "days": 1,
+     "dayType": "workday",
+     "templateForm": null,
+     "stepUid": "st_mwebl0mz_1_sewj",
+     "prevNames": [
+      "Công văn của đơn vị kèm báo giá và hồ sơ năng lực",
+      "Công văn của đơn vị kèm báo giá và hồ sơ năng lực ("
+     ]
+    },
+    {
+     "name": "Tờ trình phê duyệt đơn vị (cấp phòng)",
+     "days": 0,
+     "dayType": "workday",
+     "templateForm": {
+      "name": "BM05B.docx",
+      "url": "./bieu_mau_goc/05_Lua_chon_Chi_dinh_Don_vi_Duoi_100tr_Chi_dinh_thau_va_Tu_van/BM05B.docx"
+     },
+     "stepUid": "st_mwebnxan_2_nknw",
+     "prevNames": [
+      "Tờ trình phê duyệt đơn vị"
+     ]
+    },
+    {
+     "name": "Quyết định phê duyệt đơn vị (Giám đốc Trung tâm)",
+     "days": 1,
+     "dayType": "workday",
+     "templateForm": {
+      "name": "BM05C.docx",
+      "url": "./bieu_mau_goc/05_Lua_chon_Chi_dinh_Don_vi_Duoi_100tr_Chi_dinh_thau_va_Tu_van/BM05C.docx"
+     },
+     "stepUid": "st_mwebo2eh_3_655z",
+     "prevNames": [
+      "Quyết định phê duyệt đơn vị"
+     ]
+    },
+    {
+     "name": "Ký kết hợp đồng (phối hợp phòng HC-TC lấy số Hợp đồng, ký kết 02 bên)",
+     "days": 1,
+     "dayType": "workday",
+     "templateForm": {
+      "name": "BM11C.docx",
+      "url": "./bieu_mau_goc/11_Thong_bao_Chap_thuan_Hoan_thien_va_Ky_Hop_dong/BM11C.docx"
+     },
+     "stepUid": "st_mweboenz_4_dyxj",
+     "prevNames": [
+      "Ký kết hợp đồng"
+     ]
+    }
+   ],
+   "sort": 40
+  }
+ ],
+ "docs": [
+  {
+   "category": "chung",
+   "number": "Quyết định số 15288/QĐ-STC ngày 01/12/2025",
+   "title": "Quyết định Về việc giao dự toán thu, chi ngân sách nhà nước năm 2026 cho các đơn vị thuộc Sở Tài chính thành phố Hà Nội",
+   "links": [
+    {
+     "name": "Văn bản chính",
+     "url": "https://drive.google.com/file/d/1mQ6ezEiUoZ6xaI9PhZvhx26k5ZFjD-uU/view?usp=sharing"
+    }
+   ],
+   "sort": 10
+  },
+  {
+   "category": "chung",
+   "number": "Quyết định 10/QĐ-TTXT ngày 09/01/2026",
+   "title": "Phê duyệt khối lượng, dự toán chi tiết nhiệm vụ chi ngân sách của Trung tâm Xúc tiến đầu tư và Hỗ trợ doanh nghiệp Hà Nội năm 2026",
+   "links": [
+    {
+     "name": "Văn bản chính",
+     "url": "https://drive.google.com/file/d/18W8CirjoVmoM8nF8K7mvPvCTzNAsuDr2/view?usp=sharing"
+    }
+   ],
+   "sort": 20
+  },
+  {
+   "category": "chung",
+   "number": "Quyết định số 4968/QĐ-STC ngày 07/4/2026",
+   "title": "Về việc điều chỉnh dự toán chi ngân sách nhà nước năm 2026 của Trung tâm Xúc tiến đầu tư và Hỗ trợ doanh nghiệp Hà Nội",
+   "links": [
+    {
+     "name": "Văn bản chính",
+     "url": "https://drive.google.com/file/d/1ZElFgvhHSPDAxEC2Q_fu7aLmH2PGb9U2/view?usp=sharing"
+    }
+   ],
+   "sort": 30
+  },
+  {
+   "category": "chung",
+   "number": "Quyết định số 89/QĐ-TTXT ngày 07/4/2026",
+   "title": "Phê duyệt điều chỉnh khối lượng, dự toán chi tiết nhiệm vụ chi ngân sách của Trung tâm Xúc tiến đầu tư và Hỗ trợ doanh nghiệp Hà Nội năm 2026",
+   "links": [
+    {
+     "name": "Văn bản chính",
+     "url": "https://drive.google.com/file/d/1OCCTzvVydDxZZaUZMnoO2LE6nJxuAGKQ/view?usp=sharing"
+    }
+   ],
+   "sort": 40
+  },
+  {
+   "category": "thamkhao",
+   "number": "22/2023/QH15",
+   "title": "Luật Đấu thầu (Đã sửa đổi, bổ sung 2025/2026)",
+   "links": [],
+   "sort": 50
+  },
+  {
+   "category": "thamkhao",
+   "number": "349/2026/NĐ-CP",
+   "title": "Nghị định 349 sửa đổi, bổ sung một số điều về lựa chọn nhà thầu (Mới nhất)",
+   "links": [
+    {
+     "name": "Văn bản chính",
+     "url": "https://www.google.com/search?q=Nghị+định+349%2F2026%2FNĐ-CP+lựa+chọn+nhà+thầu"
+    }
+   ],
+   "sort": 60
+  },
+  {
+   "category": "thamkhao",
+   "number": "214/2025/NĐ-CP",
+   "title": "Nghị định 214 quy định chi tiết thi hành Luật Đấu thầu (Sửa đổi bởi NĐ 349/2026)",
+   "links": [
+    {
+     "name": "Văn bản chính",
+     "url": "https://www.google.com/search?q=Nghị+định+214%2F2025%2FNĐ-CP"
+    }
+   ],
+   "sort": 70
+  },
+  {
+   "category": "thamkhao",
+   "number": "36/2026/VBHN-BTC",
+   "title": "Văn bản hợp nhất quy định đấu thầu (Bộ Tài chính ban hành)",
+   "links": [
+    {
+     "name": "Văn bản chính",
+     "url": "https://www.google.com/search?q=Văn+bản+hợp+nhất+36%2F2026%2FVBHN-BTC+Bộ+Tài+chính"
+    }
+   ],
+   "sort": 80
+  },
+  {
+   "category": "thamkhao",
+   "number": "NQ-HĐND-HN-2026",
+   "title": "Nghị quyết của HĐND TP Hà Nội về phân cấp thẩm quyền quyết định mua sắm, đấu thầu",
+   "links": [
+    {
+     "name": "Văn bản chính",
+     "url": "https://www.google.com/search?q=Nghị+quyết+HĐND+Hà+Nội+phân+cấp+đấu+thầu+2026"
+    }
+   ],
+   "sort": 90
+  }
+ ]
+}

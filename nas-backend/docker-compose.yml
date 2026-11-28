@@ -1,0 +1,60 @@
+services:
+  sce-db:
+    image: postgres:16-alpine
+    container_name: sce-v3-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-sce_platform}
+      POSTGRES_USER: ${POSTGRES_USER:-sce_admin}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-change_me_strong_password}
+    volumes:
+      - sce_v3_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-sce_admin} -d ${POSTGRES_DB:-sce_platform}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  sce-api:
+    build:
+      context: ..
+      dockerfile: nas-backend/Dockerfile
+    container_name: sce-v3-api
+    restart: unless-stopped
+    depends_on:
+      sce-db:
+        condition: service_healthy
+    # Expose on host port 3010 so live V2 on port 3000 stays undisturbed.
+    ports:
+      - "${NAS_API_HOST_PORT:-3010}:3010"
+    environment:
+      PORT: "3010"
+      NODE_ENV: production
+      DATABASE_URL: postgres://${POSTGRES_USER:-sce_admin}:${POSTGRES_PASSWORD:-change_me_strong_password}@sce-db:5432/${POSTGRES_DB:-sce_platform}
+      JWT_SECRET: ${JWT_SECRET}
+      MFA_ENFORCED: ${MFA_ENFORCED:-false}
+      ALLOWED_ORIGINS: ${ALLOWED_ORIGINS:-https://blackrider232.github.io,http://localhost:3000,http://localhost:4173,http://localhost:5173}
+      UPLOAD_DIR: /app/uploads
+      FIRST_ADMIN_EMAIL: ${FIRST_ADMIN_EMAIL:-}
+      FIRST_ADMIN_PASSWORD: ${FIRST_ADMIN_PASSWORD:-}
+      FIRST_ADMIN_NAME: ${FIRST_ADMIN_NAME:-Quản trị viên SCE}
+      GITHUB_TOKEN: ${GITHUB_TOKEN:-}
+      GITHUB_REPO: ${GITHUB_REPO:-blackrider232/SCE}
+      GITHUB_BRANCH: ${GITHUB_BRANCH:-main}
+      CLOUDFLARED_METRICS_URL: http://cloudflared:2000/metrics
+      CRON_SECRET: ${CRON_SECRET:-}
+      ENABLE_RSVP_CRON: ${ENABLE_RSVP_CRON:-true}
+    volumes:
+      - ./uploads:/app/uploads
+
+  cloudflared:
+    image: cloudflare/cloudflared:latest
+    container_name: sce-v3-cloudflared
+    restart: unless-stopped
+    depends_on:
+      - sce-api
+    command: tunnel --no-autoupdate --metrics 0.0.0.0:2000 --url http://sce-api:3010
+
+volumes:
+  sce_v3_pgdata:
+    driver: local
