@@ -2,30 +2,66 @@
 
 import { PrintPage } from '@/components/ui';
 import { formatVNDate } from '@/core/dates';
+import { computeCinemaLayout, fixtureCoords } from '../domain/cinema-geometry';
 import { FIXTURE_POSITIONS, FIXTURE_TYPES, formatCount, hallCapacity, normalizeHallLayoutConfig, seatCodes, seatLayoutRows } from '../domain/halls';
 import type { SeatingScreenData } from './screen-types';
 import { hallTitle } from './seating-view';
 
 const cell = 'border border-paper-ink px-1 py-0.5 align-top';
 
-/** A4 landscape seating chart with the event and hall header, not a print of the app (m4b BUG-27). */
+/** A4 landscape seating chart with visual floorplan + structured zone tables (m4b BUG-27). */
 export function PrintSeating({ data }: { data: SeatingScreenData }) {
   const { event, hall, templates, seats, guests, today } = data;
   const names = new Map(guests.ready ? guests.value.map((g) => [g.id, g.name]) : []);
   const occupant = new Map(seats.map((s) => [s.seatCode, s.guestId]));
   const cfg = hall ? normalizeHallLayoutConfig(hall.layoutConfig, hall.zones) : null;
   const multiFloor = (cfg?.floors.length ?? 1) > 1;
+  const cinema = hall ? computeCinemaLayout(hall) : null;
 
   return (
     <PrintPage size="A4" orientation="landscape" margins="nd30">
       <h1 className="text-center text-print-lg font-bold uppercase">Sơ đồ chỗ ngồi hội trường</h1>
       <p className="text-center font-bold">{event.name}</p>
-      {hall && cfg ? (
+      {hall && cfg && cinema ? (
         <>
           <p className="mb-3 text-center text-print-sm italic">
             {hallTitle(hall, templates).name} • Tổng {formatCount(hallCapacity(hall.zones))} ghế ({hall.zones.length} khu{multiFloor ? ` · ${cfg.floors.length} tầng` : ''}) • Ngày tổ chức {formatVNDate(event.eventDate)} • In ngày {formatVNDate(today)}
           </p>
-          <p className="mb-2 border border-paper-ink py-1 text-center text-print-sm font-bold">Sân khấu chính</p>
+
+          {/* Compact Visual Floorplan Summary */}
+          <div className="mb-3 break-inside-avoid-page border border-paper-ink p-2">
+            <svg viewBox={`0 0 ${cinema.width} ${cinema.height}`} className="mx-auto block w-full max-h-96" aria-hidden="true">
+              <rect x="180" y="20" width={cinema.width - 360} height="68" fill="none" stroke="currentColor" strokeWidth="2" />
+              <text x={cinema.width / 2} y="60" textAnchor="middle" fontSize="14" fontWeight="700">SÂN KHẤU CHÍNH</text>
+              {cfg.fixtures.map((f) => {
+                const { x, y, rotation, width } = fixtureCoords(f, cinema);
+                return (
+                  <g key={f.id} transform={`translate(${x}, ${y}) rotate(${rotation})`}>
+                    <rect x={-width / 2} y="-12" width={width} height="24" rx="4" fill="none" stroke="currentColor" strokeDasharray="3 2" />
+                    <text x="0" y="4" textAnchor="middle" fontSize="9" fontWeight="700">{f.label}</text>
+                  </g>
+                );
+              })}
+              {cinema.seats.map((s) => {
+                const isTaken = occupant.has(s.code);
+                return (
+                  <rect
+                    key={s.code}
+                    x={s.x}
+                    y={s.y}
+                    width={s.w}
+                    height={s.h}
+                    rx="2"
+                    fill={isTaken ? 'currentColor' : 'none'}
+                    fillOpacity={isTaken ? 0.25 : 0}
+                    stroke="currentColor"
+                    strokeWidth="0.8"
+                  />
+                );
+              })}
+            </svg>
+          </div>
+
           {cfg.fixtures.length > 0 && (
             <p className="mb-2 text-print-xs">
               <strong>Bố trí thiết bị:</strong>{' '}

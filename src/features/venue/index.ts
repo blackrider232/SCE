@@ -4,7 +4,7 @@
 export type * from './contract';
 export {
   validateZones, hallCapacity, seatCodes, zoneOfSeat, isVipSeat, findFreeSeat, orphanSeats, zoneOccupancy, parseSeatCode,
-  ZONE_COLORS, ZONE_GROUPS, FIXTURE_TYPES, FIXTURE_POSITIONS, normalizeHallLayoutConfig,
+  ZONE_COLORS, ZONE_GROUPS, GROUP_TONES, FIXTURE_TYPES, FIXTURE_POSITIONS, normalizeHallLayoutConfig, seatGroupOf,
 } from './domain/halls';
 export { boothKpis, BOOTH_STATUS, SUBSIDY } from './domain/booths';
 export { AdminHalls } from './components/admin-halls';

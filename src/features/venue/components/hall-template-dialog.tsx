@@ -1,5 +1,6 @@
 'use client';
 
+import { useState } from 'react';
 import { useFieldArray, useWatch } from 'react-hook-form';
 import { Alert, Button, Dialog, Form, FormField, IconButton, NumberInput, Select, Textarea, TextInput, useDialogs, useZodForm } from '@/components/ui';
 import { newId } from '@/core/brand';
@@ -7,6 +8,7 @@ import { useCommand } from '@/core/commands';
 import type { HallTemplate, HallZone } from '../contract';
 import { formatCount, nextZone, normalizeHallLayoutConfig, resizeSeatLayout } from '../domain/halls';
 import { hallTemplateDraftSchema, type HallTemplateDraft } from '../domain/schemas';
+import { HallCinemaMap } from './hall-cinema-map';
 import { HallFixturesEditor } from './hall-fixtures-editor';
 import { HallSeatLayoutEditor } from './hall-seat-layout-editor';
 
@@ -29,6 +31,7 @@ const neutralZone = (z: HallZone): HallZone => ({
 export function HallTemplateDialog({ template, onClose }: { template: HallTemplate | null; onClose: () => void }) {
   const run = useCommand();
   const dialogs = useDialogs();
+  const [selectedFixtureId, setSelectedFixtureId] = useState<string | null>(null);
   const initialZones = template ? template.zones.map(neutralZone) : NEW_TEMPLATE_ZONES.map(neutralZone);
   const initialLayout = normalizeHallLayoutConfig(template?.layoutConfig, initialZones);
 
@@ -94,6 +97,27 @@ export function HallTemplateDialog({ template, onClose }: { template: HallTempla
           onChange={(next) => form.setValue('layoutConfig', next, { shouldDirty: true, shouldValidate: true })}
           onFloorCountChange={handleFloorCountChange}
         />
+
+        <details className="rounded-control border border-line bg-surface-2 p-3">
+          <summary className="cursor-pointer text-sm font-semibold text-ink select-none">
+            Xem trước &amp; kéo thả thiết bị trực tiếp trên Sơ đồ Hội trường (Kiểu rạp chiếu phim)
+          </summary>
+          <div className="pt-3">
+            <HallCinemaMap
+              hall={{
+                zones: watched.map((z) => ({ ...neutralZone(z as HallZone) })),
+                layoutConfig,
+              }}
+              mode="fixtures"
+              selectedFixtureId={selectedFixtureId}
+              onSelectFixture={setSelectedFixtureId}
+              onMoveFixture={(id, x, y) => {
+                const updated = layoutConfig.fixtures.map((f) => (f.id === id ? { ...f, x, y } : f));
+                form.setValue('layoutConfig', { ...layoutConfig, fixtures: updated }, { shouldDirty: true, shouldValidate: true });
+              }}
+            />
+          </div>
+        </details>
 
         <div className="flex flex-wrap items-center gap-2 pt-2">
           <h3 className="flex-1 text-sm font-bold text-ink">Thiết kế khối ghế vật lý & số ghế</h3>

@@ -123,6 +123,20 @@ describe('seating chart', () => {
     expect(screen.queryByRole('heading', { name: 'Khu A T1' })).toBeNull();
     expect(screen.getByRole('heading', { name: 'Khu J T2' })).toBeInTheDocument();
   });
+
+  it('switches cleanly between Xếp đại biểu, Tô phân khu and Đặt thiết bị modes', async () => {
+    const { user } = renderUi(withAppContext(<SeatingView data={seating({ seats: [] })} />));
+    await user.click(screen.getByRole('tab', { name: 'Tô phân khu' }));
+    expect(screen.getByRole('heading', { name: 'Tổng quan phân khu' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Xóa phân khu' })).toBeInTheDocument();
+
+    await user.click(screen.getByRole('tab', { name: 'Đặt thiết bị' }));
+    expect(screen.getByRole('heading', { name: 'Tùy biến thiết bị' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Backdrop' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Màn LED' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Màn phụ' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Standee' })).toBeInTheDocument();
+  });
 });
 
 describe('booths', () => {

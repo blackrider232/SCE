@@ -6,7 +6,7 @@ import type { GuestId, SeatCode } from '@/core/brand';
 import type { GuestGroup, Tone } from '@/core/vocab';
 import type { IconName } from '@/components/ui';
 import type {
-  EventHall, FixturePosition, FixtureType, HallFixture, HallFloor, HallLayoutConfig, HallZone,
+  EventHall, FixturePosition, FixtureType, HallArchitecture, HallFixture, HallFloor, HallLayoutConfig, HallZone,
   SeatAssignment, SeatLayout, SeatPosition, ZoneColor, ZoneOccupancy, ZoneProblem,
 } from '../contract';
 
@@ -52,6 +52,18 @@ export const ZONE_GROUPS: { readonly [G in ZoneGroup]: { short: string; long: st
 };
 export const ZONE_GROUP_VALUES = Object.keys(ZONE_GROUPS) as [ZoneGroup, ...ZoneGroup[]];
 
+export const GROUP_TONES: { readonly [G in ZoneGroup]: Tone } = {
+  VIP: 'red',
+  DaiBieuTW: 'blue',
+  DaiBieuTinh: 'cyan',
+  DaiBieuHaNoi: 'sky',
+  QuocTe: 'emerald',
+  DoanhNghiep: 'slate',
+  ChuyenGia: 'indigo',
+  BaoChi: 'purple',
+  all: 'slate',
+};
+
 export const FIXTURE_TYPES: { readonly [T in FixtureType]: { label: string; short: string; icon: IconName; tone: Tone } } = {
   backdrop: { label: 'Backdrop', short: 'Backdrop', icon: 'layout-template', tone: 'purple' },
   led: { label: 'Màn LED', short: 'Màn LED', icon: 'layout-grid', tone: 'blue' },
@@ -85,7 +97,12 @@ function defaultFloorName(level: number): string {
 }
 
 export function normalizeHallLayoutConfig(
-  raw: { floors?: ReadonlyArray<HallFloor>; fixtures?: ReadonlyArray<Omit<HallFixture, 'floor'> & { floor?: number }> } | undefined,
+  raw: {
+    architecture?: HallArchitecture;
+    floors?: ReadonlyArray<HallFloor>;
+    fixtures?: ReadonlyArray<Omit<HallFixture, 'floor'> & { floor?: number }>;
+    seatGroups?: Readonly<Record<string, ZoneGroup>>;
+  } | undefined,
   zones?: ReadonlyArray<Pick<HallZone, 'floor'>>,
 ): HallLayoutConfig {
   const byLevel = new Map<number, HallFloor>();
@@ -115,9 +132,24 @@ export function normalizeHallLayoutConfig(
       position: f.position,
       floor: validLevels.has(level) ? level : fallbackLevel,
       note: f.note?.trim() ?? '',
+      ...(typeof f.x === 'number' && Number.isFinite(f.x) ? { x: f.x } : {}),
+      ...(typeof f.y === 'number' && Number.isFinite(f.y) ? { y: f.y } : {}),
+      ...(typeof f.rotation === 'number' && Number.isFinite(f.rotation) ? { rotation: f.rotation } : {}),
+      ...(typeof f.width === 'number' && Number.isFinite(f.width) ? { width: f.width } : {}),
     };
   });
-  return { floors, fixtures };
+  const seatGroups: Record<string, ZoneGroup> = {};
+  if (raw?.seatGroups) {
+    for (const [seatCode, group] of Object.entries(raw.seatGroups)) {
+      if (group && group !== 'all' && group in ZONE_GROUPS) seatGroups[seatCode] = group;
+    }
+  }
+  return {
+    architecture: raw?.architecture ?? 'generic',
+    floors,
+    fixtures,
+    ...(Object.keys(seatGroups).length > 0 ? { seatGroups } : {}),
+  };
 }
 
 export function suggestedColorForGroup(group: ZoneGroup): ZoneColor {
@@ -223,9 +255,16 @@ export function zoneOfSeat(hall: Pick<EventHall, 'zones'>, code: SeatCode): Hall
   return hall.zones.find((z) => seatNumber(z, code) !== null) ?? null;
 }
 
-/** VIP seats are the seats of zones flagged vipZone, never a prefix convention (m4b BUG-32). */
-export function isVipSeat(hall: Pick<EventHall, 'zones'>, code: SeatCode): boolean {
-  return zoneOfSeat(hall, code)?.vipZone ?? false;
+/** Effective delegate group of a seat: per-seat paint takes precedence over the containing zone's assignedGroup. */
+export function seatGroupOf(hall: Pick<EventHall, 'zones' | 'layoutConfig'>, code: SeatCode): ZoneGroup {
+  const painted = hall.layoutConfig?.seatGroups?.[code];
+  if (painted && painted in ZONE_GROUPS) return painted;
+  return zoneOfSeat(hall, code)?.assignedGroup ?? 'all';
+}
+
+/** VIP seats are seats painted as VIP or belonging to zones flagged vipZone (m4b BUG-32). */
+export function isVipSeat(hall: Pick<EventHall, 'zones' | 'layoutConfig'>, code: SeatCode): boolean {
+  return seatGroupOf(hall, code) === 'VIP' || (zoneOfSeat(hall, code)?.vipZone ?? false);
 }
 
 export function parseSeatCode(raw: unknown): SeatCode | null {
@@ -239,9 +278,14 @@ export function vipEligible(zone: HallZone, isVip: boolean): boolean {
   return !zone.vipZone || isVip;
 }
 
-const firstFree = (zones: ReadonlyArray<HallZone>, taken: ReadonlySet<SeatCode>) => {
+const firstFreeSeat = (
+  hall: Pick<EventHall, 'zones' | 'layoutConfig'>,
+  zones: ReadonlyArray<HallZone>,
+  taken: ReadonlySet<SeatCode>,
+  predicate: (code: SeatCode, zone: HallZone) => boolean,
+): SeatCode | null => {
   for (const zone of zones) {
-    const free = seatCodes(zone).find((c) => !taken.has(c));
+    const free = seatCodes(zone).find((c) => !taken.has(c) && predicate(c, zone));
     if (free) return free;
   }
   return null;
@@ -250,31 +294,43 @@ const firstFree = (zones: ReadonlyArray<HallZone>, taken: ReadonlySet<SeatCode>)
 /**
  * The seat for a walk-in (decision 10, m5 walk-in, assignSeat 'auto'). Staff pick the zone: `preferredZone` is a zone
  * key, and its first free seat is the answer, a VIP zone included (the caller confirms that for a non-VIP guest with
- * isVipSeat). Without one, the first zone in hall order with a free seat that is not a VIP zone; a VIP guest falls
- * back to the VIP zones when every other zone is full.
+ * isVipSeat). Without one, the first free seat that is not VIP; a VIP guest falls back to VIP seats when others are full.
  */
-export function findFreeSeat(hall: Pick<EventHall, 'zones'>, taken: ReadonlySet<SeatCode>, isVip: boolean, preferredZone?: string): SeatCode | null {
-  if (preferredZone !== undefined) return firstFree(hall.zones.filter((z) => z.key === preferredZone), taken);
-  return firstFree(hall.zones.filter((z) => !z.vipZone), taken) ?? (isVip ? firstFree(hall.zones.filter((z) => z.vipZone), taken) : null);
+export function findFreeSeat(
+  hall: Pick<EventHall, 'zones' | 'layoutConfig'>,
+  taken: ReadonlySet<SeatCode>,
+  isVip: boolean,
+  preferredZone?: string,
+): SeatCode | null {
+  if (preferredZone !== undefined) {
+    return firstFreeSeat(hall, hall.zones.filter((z) => z.key === preferredZone), taken, () => true);
+  }
+  return (
+    firstFreeSeat(hall, hall.zones, taken, (c, z) => !z.vipZone && seatGroupOf(hall, c) !== 'VIP')
+    ?? (isVip ? firstFreeSeat(hall, hall.zones, taken, () => true) : null)
+  );
 }
 
 /**
- * The seat the seating screen's "Chưa xếp" shortcut opens with the guest picked (m4b §3.4): VIP zones first for VIP
- * guests, then zones targeting the group, then zones for everyone, then any zone; a VIP zone only for a VIP guest.
+ * The seat the seating screen's "Chưa xếp" shortcut opens with the guest picked (m4b §3.4): VIP seats first for VIP
+ * guests, then seats targeting the group, then seats for everyone, then any eligible seat.
  */
-export function suggestSeat(hall: Pick<EventHall, 'zones'>, taken: ReadonlySet<SeatCode>, group: GuestGroup, isVip = false): SeatCode | null {
-  const allowed = hall.zones.filter((z) => vipEligible(z, isVip));
-  const tiers = [
-    ...(isVip ? [allowed.filter((z) => z.assignedGroup === 'VIP')] : []),
-    allowed.filter((z) => z.assignedGroup === group),
-    allowed.filter((z) => z.assignedGroup === 'all'),
-    allowed,
-  ];
-  for (const zones of tiers) {
-    const free = firstFree(zones, taken);
-    if (free) return free;
+export function suggestSeat(
+  hall: Pick<EventHall, 'zones' | 'layoutConfig'>,
+  taken: ReadonlySet<SeatCode>,
+  group: GuestGroup,
+  isVip = false,
+): SeatCode | null {
+  const canUse = (c: SeatCode, z: HallZone) => isVip || (!z.vipZone && seatGroupOf(hall, c) !== 'VIP');
+  if (isVip) {
+    const vipMatch = firstFreeSeat(hall, hall.zones, taken, (c) => seatGroupOf(hall, c) === 'VIP');
+    if (vipMatch) return vipMatch;
   }
-  return null;
+  return (
+    firstFreeSeat(hall, hall.zones, taken, (c, z) => canUse(c, z) && seatGroupOf(hall, c) === group)
+    ?? firstFreeSeat(hall, hall.zones, taken, (c, z) => canUse(c, z) && seatGroupOf(hall, c) === 'all')
+    ?? firstFreeSeat(hall, hall.zones, taken, canUse)
+  );
 }
 
 /** Assignments whose seat the hall does not have (after a shrink, a hall change, or a legacy import). */

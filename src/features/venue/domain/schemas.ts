@@ -95,12 +95,18 @@ export const hallFixtureSchema = z.object({
   position: z.enum(FIXTURE_POSITION_VALUES),
   floor: z.number().int().min(1).max(4),
   note: text(160).optional(),
+  x: z.number().min(0).max(2000).optional(),
+  y: z.number().min(0).max(2000).optional(),
+  rotation: z.number().min(-180).max(180).optional(),
+  width: z.number().min(20).max(600).optional(),
 });
 
 export const hallLayoutConfigSchema = z
   .object({
+    architecture: z.enum(['ubnd', 'ncc', 'generic']).optional(),
     floors: z.array(hallFloorSchema).max(4).optional(),
     fixtures: z.array(hallFixtureSchema).max(60).optional(),
+    seatGroups: z.record(z.string(), z.enum(ZONE_GROUP_VALUES)).optional(),
   })
   .optional()
   .transform((value): HallLayoutConfig => normalizeHallLayoutConfig(value));

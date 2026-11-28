@@ -4,7 +4,7 @@
 import type { GuestId, SeatCode } from '@/core/brand';
 import type { GuestGroup } from '@/core/vocab';
 import type { HallZone, SeatAssignment } from '../contract';
-import { seatCodes, vipEligible, zoneOfSeat } from './halls';
+import { seatCodes, zoneOfSeat, type ZoneGroup } from './halls';
 
 /** 'fill-empty' keeps every existing seat (the default, m4b BUG-03); 'reassign-all' clears them first. */
 export type AutoAssignMode = 'fill-empty' | 'reassign-all';
@@ -64,28 +64,68 @@ export function planAutoAssign(
   existing: ReadonlyArray<SeatAssignment>,
   mode: AutoAssignMode,
   random: () => number,
+  seatGroups: Readonly<Record<string, ZoneGroup>> = {},
 ): AutoAssignResult {
   const kept = mode === 'fill-empty' ? existing : [];
   const taken = new Set(kept.map((s) => s.seatCode));
   const seated = new Set(kept.map((s) => s.guestId));
   let pool = shuffle(guests.filter((g) => !seated.has(g.id)), random);
   const placed: Array<{ seatCode: SeatCode; guestId: GuestId; zone: HallZone }> = [];
-  const freeOf = new Map(zones.map((z) => [z.key, shuffle(seatCodes(z).filter((c) => !taken.has(c)), random)]));
+  const hasPainted = Object.keys(seatGroups).length > 0;
 
-  const take = (zone: HallZone, fits: (g: SeatGuest) => boolean) => {
-    const free = freeOf.get(zone.key)!;
-    while (free.length > 0) {
-      const i = pool.findIndex(fits);
-      if (i < 0) return;
-      placed.push({ seatCode: free.pop()!, guestId: pool[i]!.id, zone });
-      pool = pool.filter((_, j) => j !== i);
+  const groupOf = (zone: HallZone, code: SeatCode): ZoneGroup => seatGroups[code] ?? zone.assignedGroup;
+  const seatIsVip = (zone: HallZone, code: SeatCode): boolean => zone.vipZone || groupOf(zone, code) === 'VIP';
+
+  if (hasPainted) {
+    // Respect exact per-seat painted groups first (VIP seats -> specific groups -> general 'all' seats -> overflow).
+    const freeSeats = zones.flatMap((zone) =>
+      shuffle(seatCodes(zone).filter((c) => !taken.has(c)), random).map((code) => ({
+        zone,
+        code,
+        group: groupOf(zone, code),
+        isVip: seatIsVip(zone, code),
+      })),
+    );
+    const orderedSeats = [
+      ...freeSeats.filter((s) => s.group !== 'all'),
+      ...freeSeats.filter((s) => s.group === 'all'),
+    ];
+    const remaining: typeof freeSeats = [];
+    for (const s of orderedSeats) {
+      const idx = pool.findIndex(
+        (g) => (!s.isVip || g.isVip) && (s.group === 'all' || (s.group === 'VIP' ? g.isVip : s.group === g.group)),
+      );
+      if (idx >= 0) {
+        placed.push({ seatCode: s.code, guestId: pool[idx]!.id, zone: s.zone });
+        pool = pool.filter((_, j) => j !== idx);
+      } else {
+        remaining.push(s);
+      }
     }
-  };
-  const ordered = [...zones.filter((z) => z.assignedGroup !== 'all'), ...zones.filter((z) => z.assignedGroup === 'all')];
-  for (const zone of ordered) {
-    take(zone, (g) => (zone.assignedGroup === 'all' || (zone.assignedGroup === 'VIP' ? g.isVip : zone.assignedGroup === g.group)) && vipEligible(zone, g.isVip));
+    for (const s of shuffle(remaining, random)) {
+      const idx = pool.findIndex((g) => !s.isVip || g.isVip);
+      if (idx < 0) break;
+      placed.push({ seatCode: s.code, guestId: pool[idx]!.id, zone: s.zone });
+      pool = pool.filter((_, j) => j !== idx);
+    }
+  } else {
+    const freeOf = new Map(zones.map((z) => [z.key, shuffle(seatCodes(z).filter((c) => !taken.has(c)), random)]));
+
+    const take = (zone: HallZone, fits: (g: SeatGuest) => boolean) => {
+      const free = freeOf.get(zone.key)!;
+      while (free.length > 0) {
+        const i = pool.findIndex(fits);
+        if (i < 0) return;
+        placed.push({ seatCode: free.pop()!, guestId: pool[i]!.id, zone });
+        pool = pool.filter((_, j) => j !== i);
+      }
+    };
+    const ordered = [...zones.filter((z) => z.assignedGroup !== 'all'), ...zones.filter((z) => z.assignedGroup === 'all')];
+    for (const zone of ordered) {
+      take(zone, (g) => (zone.assignedGroup === 'all' || (zone.assignedGroup === 'VIP' ? g.isVip : zone.assignedGroup === g.group)) && (!zone.vipZone || g.isVip));
+    }
+    for (const zone of shuffle(zones, random)) take(zone, (g) => !zone.vipZone || g.isVip);
   }
-  for (const zone of shuffle(zones, random)) take(zone, (g) => vipEligible(zone, g.isVip));
 
   const hall = { zones };
   const perZone = zones.map((zone) => ({

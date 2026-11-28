@@ -4,8 +4,9 @@ import type { EventHall, HallZone, SeatAssignment } from '../contract';
 import { DEFAULT_HALL_TEMPLATES } from '../domain/default-halls';
 import {
   hallCapacity, isVipSeat, nextZone, normalizeHallLayoutConfig, orphanSeats, parseSeatCode, remapSeats, seatCodes,
-  splitZone, suggestSeat, suggestedColorForGroup, validateZones, zoneOccupancy, zoneOfSeat,
+  seatGroupOf, splitZone, suggestSeat, suggestedColorForGroup, validateZones, zoneOccupancy, zoneOfSeat,
 } from '../domain/halls';
+import { computeCinemaLayout, detectArchitecture, fixtureCoords } from '../domain/cinema-geometry';
 import { findFreeSeat } from '../index';
 import { zonesSchema } from '../domain/schemas';
 
@@ -190,5 +191,40 @@ describe('remapSeats on a hall or zone change (m4b BUG-05)', () => {
     const { kept, released } = remapSeats(ncc.zones, small.zones, [seat('T1-15', 1), seat('T1-03', 2), seat('G1-10', 3), seat('G2-01', 4), seat('X-01', 5)]);
     expect(kept.map((s) => [s.guestId, s.seatCode])).toEqual([[g(2), 'A-03'], [g(3), 'B-10']]);
     expect(released.map((s) => s.guestId)).toEqual([g(1), g(4), g(5)]);
+  });
+});
+
+describe('cinema geometry & per-seat group paint', () => {
+  it('computes all 244 seats for UBND Tang 3 (2 floors) and 1520 seats for NCC (parallel blocks)', () => {
+    const ubndTemplate = DEFAULT_HALL_TEMPLATES.find((t) => t.legacyId === 'hall_ubnd_tang3')!;
+    const nccTemplate = DEFAULT_HALL_TEMPLATES.find((t) => t.legacyId === 'hall_ncc')!;
+    const ubndCinema = computeCinemaLayout({ zones: ubndTemplate.zones, layoutConfig: ubndTemplate.layoutConfig });
+    const nccCinema = computeCinemaLayout({ zones: nccTemplate.zones, layoutConfig: nccTemplate.layoutConfig });
+    expect(detectArchitecture(ubndTemplate)).toBe('ubnd');
+    expect(detectArchitecture(nccTemplate)).toBe('ncc');
+    expect(ubndCinema.seats).toHaveLength(244);
+    expect(ubndCinema.rows).toHaveLength(12);
+    expect(ubndCinema.seats.filter((s) => s.floor === 2)).toHaveLength(66);
+    expect(nccCinema.seats).toHaveLength(1520);
+    expect(nccCinema.blocks).toHaveLength(8);
+    expect(fixtureCoords(ubndTemplate.layoutConfig.fixtures[0]!, ubndCinema).x).toBe(500);
+  });
+
+  it('respects per-seat painted groups and VIP status over neutral template zones', () => {
+    const paintedHall: EventHall = {
+      ...ubnd,
+      layoutConfig: {
+        architecture: 'ubnd',
+        floors: [{ level: 1, name: 'Tầng 1' }, { level: 2, name: 'Tầng 2' }],
+        fixtures: [],
+        seatGroups: { 'A-01': 'VIP', 'B-02': 'DaiBieuTW' },
+      },
+    };
+    expect(seatGroupOf(paintedHall, code('A-01'))).toBe('VIP');
+    expect(isVipSeat(paintedHall, code('A-01'))).toBe(true);
+    expect(isVipSeat(paintedHall, code('A-02'))).toBe(false);
+    expect(seatGroupOf(paintedHall, code('B-02'))).toBe('DaiBieuTW');
+    expect(suggestSeat(paintedHall, new Set(), 'DaiBieuTW', false)).toBe('B-02');
+    expect(suggestSeat(paintedHall, new Set(), 'DaiBieuTW', true)).toBe('A-01');
   });
 });

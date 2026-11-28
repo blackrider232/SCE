@@ -2,24 +2,41 @@
 
 import { useMemo, useState } from 'react';
 import {
-  Alert, Badge, Button, cn, DataTable, EmptyState, FilterBar, IconButton, MenuButton, PrintLink, ProgressBar, SectionCard, StatusBadge, useDialogs, useToast,
+  Alert, Badge, Button, DataTable, EmptyState, FilterBar, Icon, IconButton, MenuButton, PrintLink, ProgressBar, SectionCard, StatusBadge, Tabs, useDialogs, useToast,
 } from '@/components/ui';
 import type { GuestId, SeatCode } from '@/core/brand';
 import { useCommand } from '@/core/commands';
 import { matchesQuery } from '@/core/text';
 import { GUEST_GROUPS, isAttending, RSVP } from '@/core/vocab';
-import type { EventHall, HallTemplate, HallZone } from '../contract';
+import type { EventHall, FixtureType, HallFixture, HallLayoutConfig, HallTemplate } from '../contract';
+import { fixtureCoords } from '../domain/cinema-geometry';
 import {
-  formatCount, hallCapacity, normalizeHallLayoutConfig, orphanSeats, resizeSeatLayout, seatCodes, seatLayoutRows,
-  suggestSeat, ZONE_COLORS, ZONE_GROUPS, zoneOccupancy, zoneOfSeat,
+  DEFAULT_SINGLE_FLOOR, DEFAULT_TWO_FLOORS, FIXTURE_TYPE_VALUES, FIXTURE_TYPES, formatCount, GROUP_TONES,
+  hallCapacity, normalizeHallLayoutConfig, orphanSeats, seatCodes, seatGroupOf, suggestSeat,
+  ZONE_COLORS, ZONE_GROUP_VALUES, ZONE_GROUPS, zoneOccupancy, zoneOfSeat, type ZoneGroup,
 } from '../domain/halls';
+import { HallCinemaMap, type CinemaMapMode } from './hall-cinema-map';
 import { AutoAssignDialog, ChangeHallDialog, ZonesDialog } from './hall-dialogs';
-import { BalconyRail, RearFoyerStrip, StageHeader, WallFixtureStrip } from './hall-schematic';
 import type { SeatGuestView, SeatingScreenData } from './screen-types';
 import { SeatDialog, seatCandidates } from './seat-dialog';
-import { ZoneBadge } from './zone-badge';
 
 type Open = { kind: 'seat'; code: SeatCode; preselect?: SeatGuestView } | { kind: 'hall' } | { kind: 'zones' } | { kind: 'auto' };
+
+const inputCls =
+  'h-8 w-full rounded-control border border-control-border bg-surface px-2 text-xs text-ink placeholder:text-ink-muted focus:border-focus focus:outline-none';
+
+function makeFixtureId(): string {
+  return typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+    ? `fx-${crypto.randomUUID().slice(0, 8)}`
+    : `fx-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
+}
+
+const DEFAULT_ADD_FIXTURE: Readonly<Record<FixtureType, Pick<HallFixture, 'label' | 'position' | 'x' | 'y' | 'rotation' | 'width'>>> = {
+  backdrop: { label: 'Backdrop sân khấu', position: 'stage_center', x: 500, y: 46, rotation: 0, width: 240 },
+  led: { label: 'Màn LED chính', position: 'stage_center', x: 500, y: 46, rotation: 0, width: 280 },
+  side_screen: { label: 'Màn phụ hội trường', position: 'stage_left', x: 150, y: 92, rotation: -25, width: 112 },
+  standee: { label: 'Standee chào mừng', position: 'wall_left', x: 96, y: 300, rotation: 0, width: 46 },
+};
 
 /** The hall's display name: the template it was copied from, or a plain label when that template is gone (m4b BUG-11, BUG-12). */
 export function hallTitle(hall: EventHall, templates: ReadonlyArray<HallTemplate>): { name: string; location: string; template: HallTemplate | null } {
@@ -29,14 +46,20 @@ export function hallTitle(hall: EventHall, templates: ReadonlyArray<HallTemplate
     : { name: 'Hội trường riêng của sự kiện (mẫu gốc không còn trong danh mục)', location: '', template: null };
 }
 
-/** "Sơ đồ chỗ ngồi" (m4b §1.4): legend, stage & fixtures, floor filter, zones of seat buttons, and the guest finder. */
+/** "Sơ đồ chỗ ngồi" (Cinema Seat Map): 1-screen auditorium view with 3 direct interactive modes. */
 export function SeatingView({ data }: { data: SeatingScreenData }) {
   const { event, hall, templates, seats, guests, canWrite, canAdminHalls } = data;
   const run = useCommand();
   const dialogs = useDialogs();
   const toast = useToast();
   const [open, setOpen] = useState<Open | null>(null);
+  const [mode, setMode] = useState<CinemaMapMode>('seat');
   const [floorFilter, setFloorFilter] = useState<'all' | number>('all');
+  const [pickedGuest, setPickedGuest] = useState<SeatGuestView | null>(null);
+  const [activeBrush, setActiveBrush] = useState<ZoneGroup>('VIP');
+  const [draftLayout, setDraftLayout] = useState<HallLayoutConfig | null>(null);
+  const [selectedFixtureId, setSelectedFixtureId] = useState<string | null>(null);
+
   const roster = guests.ready ? guests.value : null;
   const byId = useMemo(() => new Map((roster ?? []).map((g) => [g.id, g])), [roster]);
   const occupantOf = useMemo(() => new Map(seats.map((s) => [s.seatCode, s.guestId])), [seats]);
@@ -71,11 +94,101 @@ export function SeatingView({ data }: { data: SeatingScreenData }) {
   const seatedInHall = occupancy.reduce((n, z) => n + z.assigned, 0);
   const orphans = orphanSeats(hall, seats);
   const guestName = (id: GuestId) => byId.get(id)?.name ?? 'đại biểu';
-  const layoutConfig = normalizeHallLayoutConfig(hall.layoutConfig, hall.zones);
-  const unpartitioned = hall.zones.every((z) => z.assignedGroup === 'all' && !z.vipZone);
-  const twoOrMoreFloors = layoutConfig.floors.length > 1;
-  const activeFloor = floorFilter === 'all' || !layoutConfig.floors.some((f) => f.level === floorFilter) ? 'all' : floorFilter;
-  const visibleFloors = activeFloor === 'all' ? layoutConfig.floors : layoutConfig.floors.filter((f) => f.level === activeFloor);
+
+  const savedLayout = normalizeHallLayoutConfig(hall.layoutConfig, hall.zones);
+  const currentLayout = draftLayout ?? savedLayout;
+  const effectiveHall: EventHall = { ...hall, layoutConfig: currentLayout };
+  const isDirty = draftLayout !== null;
+
+  const hasSeatPaint = Object.keys(currentLayout.seatGroups ?? {}).length > 0;
+  const unpartitioned = !hasSeatPaint && hall.zones.every((z) => z.assignedGroup === 'all' && !z.vipZone);
+  const twoOrMoreFloors = currentLayout.floors.length > 1;
+  const activeFloor = floorFilter === 'all' || !currentLayout.floors.some((f) => f.level === floorFilter) ? 'all' : floorFilter;
+
+  const paintSummary = useMemo(() => {
+    const counts = new Map<ZoneGroup, number>();
+    for (const g of ZONE_GROUP_VALUES) counts.set(g, 0);
+    for (const z of hall.zones) {
+      for (const code of seatCodes(z)) {
+        const grp = seatGroupOf(effectiveHall, code);
+        counts.set(grp, (counts.get(grp) ?? 0) + 1);
+      }
+    }
+    return ZONE_GROUP_VALUES.map((group) => ({ group, count: counts.get(group) ?? 0 })).filter((x) => x.count > 0);
+  }, [hall.zones, effectiveHall]);
+
+  const selectedFixture = selectedFixtureId
+    ? currentLayout.fixtures.find((f) => f.id === selectedFixtureId) ?? null
+    : null;
+
+  const saveLayout = async (successMessage: string) => {
+    if (!draftLayout) return;
+    const normalized = normalizeHallLayoutConfig(draftLayout, hall.zones);
+    const done = await run(
+      'venue.updateEventZones',
+      { eventId: event.id, version: hall.version, zones: hall.zones, layoutConfig: normalized, releaseOrphans: false },
+      { success: successMessage },
+    );
+    if (done) setDraftLayout(null);
+  };
+
+  const paintSeats = (codes: ReadonlyArray<SeatCode>, group: ZoneGroup) => {
+    const nextSeatGroups: Record<string, ZoneGroup> = { ...(currentLayout.seatGroups ?? {}) };
+    for (const code of codes) {
+      if (group === 'all') delete nextSeatGroups[code];
+      else nextSeatGroups[code] = group;
+    }
+    setDraftLayout({ ...currentLayout, seatGroups: nextSeatGroups });
+  };
+
+  const clearAllPaint = () => {
+    setDraftLayout({ ...currentLayout, seatGroups: {} });
+  };
+
+  const addFixture = (type: FixtureType) => {
+    const preset = DEFAULT_ADD_FIXTURE[type];
+    const next: HallFixture = {
+      id: makeFixtureId(),
+      type,
+      label: preset.label,
+      position: preset.position,
+      floor: activeFloor === 'all' ? 1 : activeFloor,
+      note: '',
+      x: preset.x,
+      y: preset.y,
+      rotation: preset.rotation,
+      width: preset.width,
+    };
+    setDraftLayout({ ...currentLayout, fixtures: [...currentLayout.fixtures, next] });
+    setSelectedFixtureId(next.id);
+  };
+
+  const updateFixture = (id: string, patch: Partial<HallFixture>) => {
+    setDraftLayout({
+      ...currentLayout,
+      fixtures: currentLayout.fixtures.map((f) => (f.id === id ? { ...f, ...patch } : f)),
+    });
+  };
+
+  const removeFixture = (id: string) => {
+    setDraftLayout({
+      ...currentLayout,
+      fixtures: currentLayout.fixtures.filter((f) => f.id !== id),
+    });
+    if (selectedFixtureId === id) setSelectedFixtureId(null);
+  };
+
+  const toggleFloorCount = (nextTwoFloors: boolean) => {
+    const nextFloors = nextTwoFloors
+      ? [currentLayout.floors[0] ?? DEFAULT_TWO_FLOORS[0]!, currentLayout.floors[1] ?? DEFAULT_TWO_FLOORS[1]!]
+      : [currentLayout.floors[0] ?? DEFAULT_SINGLE_FLOOR[0]!];
+    const nextFixtures = currentLayout.fixtures.map((f) => ({
+      ...f,
+      floor: nextTwoFloors ? f.floor : 1,
+    }));
+    setDraftLayout({ ...currentLayout, floors: nextFloors, fixtures: nextFixtures });
+    if (!nextTwoFloors && activeFloor === 2) setFloorFilter('all');
+  };
 
   const clearAll = async () => {
     const ok = await dialogs.confirm({
@@ -91,9 +204,29 @@ export function SeatingView({ data }: { data: SeatingScreenData }) {
     });
     if (ok) await run('venue.releaseOrphans', { eventId: event.id }, { success: `Đã giải phóng ${orphans.length} ghế` });
   };
+
+  const handleSeatClick = async (code: SeatCode) => {
+    if (pickedGuest) {
+      const currentOccupant = occupantOf.get(code) ?? null;
+      if (currentOccupant) {
+        setOpen({ kind: 'seat', code, preselect: pickedGuest });
+        return;
+      }
+      const prevCode = seatOf.get(pickedGuest.id);
+      const changes = [
+        ...(prevCode ? [{ seatCode: prevCode, from: pickedGuest.id, to: null }] : []),
+        { seatCode: code, from: null, to: pickedGuest.id },
+      ];
+      const done = await run('venue.applySeats', { eventId: event.id, changes }, { success: `Đã xếp ${pickedGuest.name} vào ghế ${code}` });
+      if (done) setPickedGuest(null);
+      return;
+    }
+    setOpen({ kind: 'seat', code });
+  };
+
   /** "Chưa xếp" shortcut (m4b §3.4, BUG-09): the first free seat for the guest's group, with the guest already picked. */
   const seatGuest = (g: SeatGuestView) => {
-    const code = suggestSeat(hall, new Set(occupantOf.keys()), g.group, g.isVip);
+    const code = suggestSeat(effectiveHall, new Set(occupantOf.keys()), g.group, g.isVip);
     if (!code) return toast.warning('Hội trường đã hết ghế trống phù hợp');
     setOpen({ kind: 'seat', code, preselect: g });
   };
@@ -107,7 +240,7 @@ export function SeatingView({ data }: { data: SeatingScreenData }) {
   const moreActions = [
     ...(canWrite ? [
       { id: 'hall', label: 'Đổi hội trường', icon: 'building' as const, onSelect: () => setOpen({ kind: 'hall' }) },
-      { id: 'zones', label: 'Cấu hình phân khu & thiết bị', icon: 'layers' as const, onSelect: () => setOpen({ kind: 'zones' }) },
+      { id: 'zones', label: 'Cấu hình chi tiết phân khu (bảng)', icon: 'layers' as const, onSelect: () => setOpen({ kind: 'zones' }) },
     ] : []),
     ...(canAdminHalls ? [{ id: 'catalog', label: 'Mở hội trường mẫu', icon: 'external-link' as const, href: '/admin/halls' }] : []),
     ...(canWrite ? [{ id: 'clear', label: 'Hủy tất cả xếp chỗ', icon: 'undo' as const, tone: 'danger' as const, disabled: seats.length === 0, onSelect: () => void clearAll() }] : []),
@@ -118,28 +251,35 @@ export function SeatingView({ data }: { data: SeatingScreenData }) {
       subtitle={`${location || 'Chưa cập nhật địa điểm'} • Tổng ${formatCount(capacity)} ghế (${hall.zones.length} khu)`}
       actions={
         <>
-          {canWrite && <Button variant="secondary" icon="layers" onClick={() => setOpen({ kind: 'zones' })}>Phân khu & bố trí</Button>}
+          {canWrite && (
+            <Tabs
+              variant="segmented"
+              value={mode}
+              onChange={(v) => {
+                setMode(v as CinemaMapMode);
+                setPickedGuest(null);
+              }}
+              items={[
+                { id: 'seat', label: 'Xếp đại biểu' },
+                { id: 'paint', label: 'Tô phân khu' },
+                { id: 'fixtures', label: 'Đặt thiết bị' },
+              ]}
+            />
+          )}
           {moreActions.length > 0 && <MenuButton label="Thao tác khác" items={moreActions} />}
           <PrintLink href={`/events/${event.id}/seating/print`} label="In sơ đồ" />
           {canWrite && <Button icon="users" disabled={!interactive} onClick={() => setOpen({ kind: 'auto' })}>Tự động xếp chỗ</Button>}
         </>
       }>
-      <div className="space-y-4">
+      <div className="space-y-2.5">
         {orphans.length > 0 && (
           <Alert tone="warning" title={`${orphans.length} chỗ đã xếp không còn trong sơ đồ hội trường`}
             action={canWrite ? <Button variant="secondary" onClick={() => void releaseOrphans()}>Giải phóng các ghế này</Button> : undefined}>
             {orphans.map((s) => `${s.seatCode} (${guestName(s.guestId)})`).join(', ')}. Các đại biểu này vẫn tính là đã xếp chỗ cho tới khi được giải phóng hoặc xếp lại.
           </Alert>
         )}
-        {canWrite && unpartitioned && (
-          <Alert tone="info" title="Chưa phân chia khu vực đại biểu"
-            action={<Button variant="secondary" icon="layers" onClick={() => setOpen({ kind: 'zones' })}>Phân khu & bố trí</Button>}>
-            Hội trường mẫu chỉ có các khối ghế vật lý. Bấm "Phân khu & bố trí" để chỉ định nhóm đại biểu, khu VIP hoặc tùy chỉnh Backdrop, Màn LED, Màn phụ, Standee và số tầng cho sự kiện này.
-          </Alert>
-        )}
-        <ProgressBar value={seatedInHall} max={capacity} label={`${formatCount(seatedInHall)}/${formatCount(capacity)} ghế đã xếp`} />
-        <StageHeader fixtures={layoutConfig.fixtures} />
 
+        {/* Floor Filter Pills when hall has >= 2 floors */}
         {twoOrMoreFloors && (
           <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Lọc theo tầng">
             <Button
@@ -147,9 +287,9 @@ export function SeatingView({ data }: { data: SeatingScreenData }) {
               variant={activeFloor === 'all' ? 'primary' : 'secondary'}
               onClick={() => setFloorFilter('all')}
             >
-              Tất cả ({layoutConfig.floors.length} tầng · {formatCount(capacity)} ghế)
+              Toàn cảnh ({currentLayout.floors.length} tầng · {formatCount(capacity)} ghế)
             </Button>
-            {layoutConfig.floors.map((fl) => {
+            {currentLayout.floors.map((fl) => {
               const floorSeats = hall.zones
                 .filter((z) => (z.floor ?? 1) === fl.level)
                 .reduce((sum, z) => sum + z.seatCount, 0);
@@ -167,52 +307,230 @@ export function SeatingView({ data }: { data: SeatingScreenData }) {
           </div>
         )}
 
-        {visibleFloors.map((floor) => {
-          const floorZones = hall.zones
-            .map((zone, idx) => ({ zone, assigned: occupancy[idx]!.assigned }))
-            .filter(({ zone }) => (zone.floor ?? 1) === floor.level);
+        {/* Mode-specific top strip */}
+        {mode === 'seat' && (
+          <>
+            <ProgressBar value={seatedInHall} max={capacity} label={`${formatCount(seatedInHall)}/${formatCount(capacity)} ghế đã xếp`} />
+            {pickedGuest && (
+              <Alert tone="info" action={<Button variant="ghost" onClick={() => setPickedGuest(null)}>Bỏ chọn</Button>}>
+                Đang chọn <strong>{pickedGuest.name}</strong> — bấm thẳng vào ghế trống trên sơ đồ để xếp chỗ nhanh.
+              </Alert>
+            )}
+            {canWrite && unpartitioned && !pickedGuest && (
+              <Alert tone="info" title="Chưa phân chia khu vực đại biểu"
+                action={<Button variant="secondary" icon="layers" onClick={() => setMode('paint')}>Tô phân khu trực tiếp</Button>}>
+                Hội trường mẫu chỉ có các khối ghế vật lý. Chuyển sang "Tô phân khu" để bấm chọn hàng/khối hoặc khoanh vùng tô màu cho từng nhóm đại biểu ngay trên sơ đồ.
+              </Alert>
+            )}
+          </>
+        )}
 
-          return (
-            <div key={floor.level} className="space-y-3">
-              {twoOrMoreFloors && (
-                floor.level >= 2
-                  ? <BalconyRail floor={floor} fixtures={layoutConfig.fixtures} />
-                  : (
-                    <div className="flex items-center gap-2">
-                      <Badge tone="slate" icon="layers">{floor.name}</Badge>
-                    </div>
-                  )
-              )}
-              <WallFixtureStrip fixtures={layoutConfig.fixtures} floor={floor.level} />
-              {floorZones.length === 0 ? (
-                <p className="rounded-control border border-dashed border-line p-3 text-xs text-ink-muted">
-                  Chưa có dãy ghế nào ở {floor.name}.
-                </p>
-              ) : (
-                floorZones.map(({ zone, assigned }) => (
-                  <ZoneBlock key={zone.key} zone={zone} assigned={assigned} occupantOf={occupantOf} byId={byId} interactive={interactive}
-                    onSeat={(code) => setOpen({ kind: 'seat', code })} />
-                ))
-              )}
-            </div>
-          );
-        })}
+        {mode === 'paint' && canWrite && (
+          <div className="flex flex-wrap items-center gap-1.5 rounded-control border border-line bg-surface-2 p-2">
+            <span className="text-xs font-semibold text-ink-2 mr-1">Chọn nhóm để tô:</span>
+            {ZONE_GROUP_VALUES.map((group) => {
+              const selected = activeBrush === group;
+              return (
+                <button
+                  key={group}
+                  type="button"
+                  data-tone={GROUP_TONES[group]}
+                  aria-pressed={selected}
+                  onClick={() => setActiveBrush(group)}
+                  style={{
+                    background: selected ? 'var(--tone-solid)' : 'var(--surface)',
+                    color: selected ? 'var(--tone-on-solid)' : 'var(--ink-2)',
+                    borderColor: selected ? 'var(--tone-solid)' : 'var(--control-border)',
+                  }}
+                  className="inline-flex items-center gap-1.5 rounded-control border px-2.5 py-1 text-xs font-medium transition-colors"
+                >
+                  <span aria-hidden="true" className="size-2 rounded-full" style={{ background: selected ? 'var(--tone-on-solid)' : 'var(--tone-solid)' }} />
+                  {group === 'all' ? 'Xóa phân khu' : ZONE_GROUPS[group].short}
+                </button>
+              );
+            })}
+            <span className="flex-1" />
+            {isDirty && (
+              <>
+                <Button type="button" variant="ghost" onClick={() => setDraftLayout(null)}>Hủy</Button>
+                <Button type="button" icon="check" onClick={() => void saveLayout('Đã lưu phân khu đại biểu!')}>Lưu phân khu</Button>
+              </>
+            )}
+          </div>
+        )}
 
-        <RearFoyerStrip fixtures={layoutConfig.fixtures} />
+        {mode === 'fixtures' && canWrite && (
+          <div className="flex flex-wrap items-center gap-1.5 rounded-control border border-line bg-surface-2 p-2">
+            <span className="text-xs font-semibold text-ink-2 mr-1">Thêm thiết bị:</span>
+            {FIXTURE_TYPE_VALUES.map((type) => (
+              <Button key={type} type="button" variant="secondary" icon="plus" onClick={() => addFixture(type)}>
+                {FIXTURE_TYPES[type].short}
+              </Button>
+            ))}
+            <span aria-hidden="true" className="mx-1 text-line">|</span>
+            <Button type="button" variant={!twoOrMoreFloors ? 'primary' : 'secondary'} onClick={() => toggleFloorCount(false)}>1 tầng</Button>
+            <Button type="button" variant={twoOrMoreFloors ? 'primary' : 'secondary'} onClick={() => toggleFloorCount(true)}>2 tầng</Button>
+            <span className="flex-1" />
+            {isDirty && (
+              <>
+                <Button type="button" variant="ghost" onClick={() => { setDraftLayout(null); setSelectedFixtureId(null); }}>Hủy</Button>
+                <Button type="button" icon="check" onClick={() => void saveLayout('Đã lưu bố trí thiết bị & tầng!')}>Lưu bố trí</Button>
+              </>
+            )}
+          </div>
+        )}
+
+        <HallCinemaMap
+          hall={effectiveHall}
+          mode={mode}
+          activeFloor={activeFloor}
+          interactive={interactive}
+          occupantOf={occupantOf}
+          byId={byId}
+          activeBrush={activeBrush}
+          selectedFixtureId={selectedFixtureId}
+          onSeatClick={(code) => void handleSeatClick(code)}
+          onPaintSeats={paintSeats}
+          onClearPaint={clearAllPaint}
+          onSelectFixture={setSelectedFixtureId}
+          onMoveFixture={(id, x, y) => updateFixture(id, { x, y })}
+        />
       </div>
     </SectionCard>
   );
 
+  const sidebar = mode === 'paint' ? (
+    <SectionCard title="Tổng quan phân khu" icon="layers" subtitle="Bấm nhãn hàng/khối hoặc kéo chuột khoanh vùng trên sơ đồ để tô.">
+      <div className="space-y-3">
+        <ul className="space-y-1.5 text-sm">
+          {paintSummary.map(({ group, count }) => (
+            <li key={group} data-tone={GROUP_TONES[group]} className="flex items-center justify-between gap-2 rounded-control border border-line bg-surface-2 px-2.5 py-1.5">
+              <span className="inline-flex items-center gap-2 text-ink">
+                <span aria-hidden="true" className="size-2.5 rounded-full" style={{ background: 'var(--tone-solid)' }} />
+                {group === 'all' ? 'Chưa phân khu' : ZONE_GROUPS[group].short}
+              </span>
+              <span className="font-semibold tabular-nums text-ink-2">{formatCount(count)} ghế</span>
+            </li>
+          ))}
+        </ul>
+        <div className="flex flex-col gap-2">
+          {isDirty && (
+            <Button icon="check" onClick={() => void saveLayout('Đã lưu phân khu đại biểu!')}>Lưu phân khu</Button>
+          )}
+          <Button variant="secondary" onClick={() => setMode('seat')}>Chuyển sang Xếp đại biểu</Button>
+        </div>
+      </div>
+    </SectionCard>
+  ) : mode === 'fixtures' ? (
+    <SectionCard title="Tùy biến thiết bị" icon="layout-template" subtitle="Kéo thả thiết bị trực tiếp trên sơ đồ để chọn vị trí.">
+      <div className="space-y-3">
+        {selectedFixture ? (() => {
+          const fc = fixtureCoords(selectedFixture, { width: 1000, height: 780 });
+          const rot = selectedFixture.rotation ?? fc.rotation;
+          const wid = selectedFixture.width ?? fc.width;
+          return (
+            <div className="space-y-2.5 rounded-control border border-line bg-surface-2 p-2.5 text-xs">
+              <div className="flex items-center justify-between gap-2">
+                <Badge tone={FIXTURE_TYPES[selectedFixture.type].tone} icon={FIXTURE_TYPES[selectedFixture.type].icon}>
+                  {FIXTURE_TYPES[selectedFixture.type].label}
+                </Badge>
+                <IconButton icon="trash" tone="red" label="Xóa thiết bị" onClick={() => removeFixture(selectedFixture.id)} />
+              </div>
+              <div className="space-y-1">
+                <label htmlFor="fx-label" className="block font-medium text-ink-2">Tên thiết bị</label>
+                <input id="fx-label" type="text" className={inputCls} value={selectedFixture.label}
+                  onChange={(e) => updateFixture(selectedFixture.id, { label: e.target.value })} />
+              </div>
+              <div className="grid grid-cols-2 gap-2">
+                <div className="space-y-1">
+                  <label htmlFor="fx-type" className="block font-medium text-ink-2">Loại</label>
+                  <select id="fx-type" className={inputCls} value={selectedFixture.type}
+                    onChange={(e) => updateFixture(selectedFixture.id, { type: e.target.value as FixtureType })}>
+                    {FIXTURE_TYPE_VALUES.map((t) => <option key={t} value={t}>{FIXTURE_TYPES[t].label}</option>)}
+                  </select>
+                </div>
+                {twoOrMoreFloors && (
+                  <div className="space-y-1">
+                    <label htmlFor="fx-floor" className="block font-medium text-ink-2">Tầng</label>
+                    <select id="fx-floor" className={inputCls} value={selectedFixture.floor}
+                      onChange={(e) => updateFixture(selectedFixture.id, { floor: Number(e.target.value) })}>
+                      {currentLayout.floors.map((fl) => <option key={fl.level} value={fl.level}>Tầng {fl.level}</option>)}
+                    </select>
+                  </div>
+                )}
+              </div>
+              <div className="space-y-1">
+                <span className="block font-medium text-ink-2">Góc xoay ({rot}°)</span>
+                <div className="flex flex-wrap gap-1">
+                  {([-45, 0, 45, 90] as const).map((deg) => (
+                    <Button key={deg} type="button" variant={rot === deg ? 'primary' : 'secondary'} onClick={() => updateFixture(selectedFixture.id, { rotation: deg })}>
+                      {deg}°
+                    </Button>
+                  ))}
+                </div>
+                <input type="range" min={-180} max={180} value={rot} className="w-full"
+                  aria-label="Góc xoay chi tiết"
+                  onChange={(e) => updateFixture(selectedFixture.id, { rotation: Number(e.target.value) })} />
+              </div>
+              <div className="space-y-1">
+                <span className="block font-medium text-ink-2">Độ rộng ({wid})</span>
+                <input type="range" min={36} max={420} value={wid} className="w-full"
+                  aria-label="Độ rộng thiết bị"
+                  onChange={(e) => updateFixture(selectedFixture.id, { width: Number(e.target.value) })} />
+              </div>
+            </div>
+          );
+        })() : (
+          <p className="rounded-control border border-dashed border-line p-3 text-xs text-ink-muted">
+            Bấm vào một Backdrop, Màn LED, Màn phụ hoặc Standee trên sơ đồ để đổi tên, xoay góc hoặc kéo thả vị trí mới.
+          </p>
+        )}
+
+        <ul className="space-y-1 text-xs">
+          {currentLayout.fixtures.map((f) => (
+            <li key={f.id}>
+              <button
+                type="button"
+                onClick={() => setSelectedFixtureId(f.id)}
+                className="flex w-full items-center justify-between gap-2 rounded-control border border-line bg-surface px-2 py-1.5 text-left hover:bg-surface-2"
+              >
+                <span className="inline-flex min-w-0 items-center gap-1.5 truncate text-ink">
+                  <Icon name={FIXTURE_TYPES[f.type].icon} size={13} />
+                  <span className="truncate">{f.label}</span>
+                </span>
+                {twoOrMoreFloors && <span className="shrink-0 text-ink-muted">T{f.floor}</span>}
+              </button>
+            </li>
+          ))}
+        </ul>
+
+        {isDirty && (
+          <div className="flex flex-col">
+            <Button icon="check" onClick={() => void saveLayout('Đã lưu bố trí thiết bị & tầng!')}>Lưu bố trí</Button>
+          </div>
+        )}
+      </div>
+    </SectionCard>
+  ) : roster ? (
+    <GuestFinder
+      guests={roster}
+      hall={effectiveHall}
+      seatOf={seatOf}
+      interactive={interactive}
+      pickedGuestId={pickedGuest?.id ?? null}
+      onPick={(g) => setPickedGuest((prev) => (prev?.id === g.id ? null : g))}
+      onSeat={seatGuest}
+      onUnseat={unseat}
+    />
+  ) : null;
+
   return (
     <div className="space-y-4">
       {notReady}
-      {roster ? (
-        // Two panes on wide screens: the chart, and the finder beside it so a guest is placed without scrolling away.
-        <div className="space-y-4 xl:grid xl:grid-cols-3 xl:items-start xl:gap-4 xl:space-y-0">
-          <div className="min-w-0 xl:col-span-2">{chart}</div>
-          <div className="min-w-0 xl:sticky xl:top-16">
-            <GuestFinder guests={roster} hall={hall} seatOf={seatOf} interactive={interactive} onSeat={seatGuest} onUnseat={unseat} />
-          </div>
+      {sidebar ? (
+        <div className="space-y-4 xl:grid xl:grid-cols-12 xl:items-start xl:gap-4 xl:space-y-0">
+          <div className="min-w-0 xl:col-span-9">{chart}</div>
+          <div className="min-w-0 xl:col-span-3 xl:sticky xl:top-16">{sidebar}</div>
         </div>
       ) : chart}
 
@@ -227,65 +545,15 @@ export function SeatingView({ data }: { data: SeatingScreenData }) {
   );
 }
 
-function ZoneBlock({ zone, assigned, occupantOf, byId, interactive, onSeat }: {
-  zone: HallZone; assigned: number; occupantOf: ReadonlyMap<SeatCode, GuestId>; byId: ReadonlyMap<GuestId, SeatGuestView>; interactive: boolean; onSeat: (code: SeatCode) => void;
-}) {
-  const layout = resizeSeatLayout(zone.seatLayout, zone.seatCount);
-  const groupText = zone.assignedGroup === 'all' && !zone.vipZone
-    ? 'Chưa phân nhóm đại biểu'
-    : ZONE_GROUPS[zone.assignedGroup].short;
-
-  return (
-    <section aria-labelledby={`zone-${zone.key}`} className="space-y-2">
-      <div className="flex flex-wrap items-center gap-2">
-        <h3 id={`zone-${zone.key}`} className="sr-only">{zone.name}</h3>
-        <ZoneBadge zone={zone} />
-        {zone.vipZone && <Badge tone="amber" icon="star">Khu VIP</Badge>}
-        <span className="text-xs text-ink-muted">{groupText}</span>
-        <span className="ml-auto text-sm tabular-nums text-ink-2">{assigned}/{zone.seatCount} đã xếp</span>
-      </div>
-      <div className="overflow-x-auto pb-1">
-        <ul className="grid gap-1" style={{ gridTemplateColumns: `repeat(${layout.columns}, minmax(${layout.columns > 12 ? '1.85rem' : '0'}, 1fr))` }}>
-          {seatLayoutRows(zone).flatMap((row, rowIndex) => row.map((position, columnIndex) => {
-            if (!position) return <li key={`empty-${rowIndex}-${columnIndex}`} aria-hidden="true" />;
-            const code = seatCodes(zone)[position.seat - 1]!;
-            const guestId = occupantOf.get(code);
-            const guest = guestId ? byId.get(guestId) : undefined;
-            const label = guestId
-              ? `Ghế ${code}: ${guest ? `${guest.name}${guest.organization ? ` (${guest.organization})` : ''}` : 'đã xếp'}${interactive ? '. Bấm để thay đổi' : ''}`
-              : `Ghế trống ${code}${interactive ? '. Bấm để xếp đại biểu' : ''}`;
-            return (
-              <li key={code} className="min-w-0">
-                <button type="button" disabled={!interactive} aria-label={label} title={label} onClick={() => onSeat(code)}
-                  className={cn(
-                    'group flex aspect-square min-w-0 w-full flex-col items-center justify-center gap-0.5 overflow-hidden rounded-control border p-1 text-center text-xs leading-tight transition-colors disabled:cursor-default',
-                    guestId ? 'border-control-border bg-surface enabled:hover:bg-surface-2' : 'border-dashed border-control-border bg-surface-2 enabled:hover:bg-surface-3',
-                  )}>
-                  <span className="flex w-full items-center justify-center gap-1 font-semibold tabular-nums text-ink">
-                    {code.slice(zone.prefix.length)}
-                    {guestId && <span aria-hidden="true" className="size-1.5 shrink-0 rounded-full bg-success-ink" />}
-                  </span>
-                  {guestId && (
-                    <span className="w-full truncate text-xs text-ink-muted">{guest?.name ?? 'Đã xếp'}</span>
-                  )}
-                </button>
-              </li>
-            );
-          }))}
-        </ul>
-      </div>
-    </section>
-  );
-}
-
 type SeatFilter = 'unseated' | 'seated' | 'all';
 
 /**
  * Find a guest by name, organization, title or seat; seat an unseated one in a single step. Every count here is
  * counted from the same candidates the list shows (attending first, then not answered; declined never).
  */
-function GuestFinder({ guests, hall, seatOf, interactive, onSeat, onUnseat }: {
+function GuestFinder({ guests, hall, seatOf, interactive, pickedGuestId, onPick, onSeat, onUnseat }: {
   guests: ReadonlyArray<SeatGuestView>; hall: EventHall; seatOf: ReadonlyMap<GuestId, SeatCode>; interactive: boolean;
+  pickedGuestId: GuestId | null; onPick: (g: SeatGuestView) => void;
   onSeat: (g: SeatGuestView) => void; onUnseat: (g: SeatGuestView) => void;
 }) {
   const [q, setQ] = useState('');
@@ -335,7 +603,15 @@ function GuestFinder({ guests, hall, seatOf, interactive, onSeat, onUnseat }: {
             {
               id: 'seat', header: 'Ghế', align: 'right', width: '8rem', cell: (g) => {
                 const code = seatOf.get(g.id);
-                if (!code) return interactive ? <Button variant="secondary" icon="armchair" onClick={() => onSeat(g)}>Xếp chỗ</Button> : <span className="text-xs text-ink-muted">Chưa xếp</span>;
+                if (!code) {
+                  if (!interactive) return <span className="text-xs text-ink-muted">Chưa xếp</span>;
+                  return (
+                    <span className="inline-flex items-center gap-1">
+                      <Button variant={pickedGuestId === g.id ? 'primary' : 'secondary'} icon="armchair" onClick={() => onSeat(g)}>Xếp chỗ</Button>
+                      <IconButton icon="map-pin" label={`Chọn ghế trên sơ đồ cho ${g.name}`} onClick={() => onPick(g)} />
+                    </span>
+                  );
+                }
                 const zone = zoneOfSeat(hall, code);
                 return (
                   <span className="inline-flex items-center gap-1">

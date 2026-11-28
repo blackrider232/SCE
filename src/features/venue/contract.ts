@@ -12,6 +12,8 @@ import type { Sig } from '@/core/commands';
 
 export type ZoneColor = 'red' | 'blue' | 'emerald' | 'purple' | 'slate';
 
+export type HallArchitecture = 'ubnd' | 'ncc' | 'generic';
+
 export type FixtureType = 'backdrop' | 'led' | 'side_screen' | 'standee';
 
 export type FixturePosition =
@@ -36,11 +38,17 @@ export interface HallFixture {
   position: FixturePosition;
   floor: number;
   note?: string;
+  x?: number;
+  y?: number;
+  rotation?: number;
+  width?: number;
 }
 
 export interface HallLayoutConfig {
+  architecture?: HallArchitecture;
   floors: HallFloor[];
   fixtures: HallFixture[];
+  seatGroups?: Record<string, GuestGroup | 'VIP' | 'all'>;
 }
 
 export interface SeatPosition {

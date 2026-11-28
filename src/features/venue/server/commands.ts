@@ -259,7 +259,14 @@ const autoAssign: Spec<'venue.autoAssign'> = {
     }
     const current = await seatsOf(ctx, eventId);
     const random = seededRandom(seed ?? crypto.getRandomValues(new Uint32Array(1))[0]!);
-    const plan = planAutoAssign(hall.zones, attending.map((g) => ({ id: g.id, group: g.group, isVip: g.isVip })), current, mode, random);
+    const plan = planAutoAssign(
+      hall.zones,
+      attending.map((g) => ({ id: g.id, group: g.group, isVip: g.isVip })),
+      current,
+      mode,
+      random,
+      hall.layoutConfig?.seatGroups,
+    );
 
     const next = new Map<SeatCode, GuestId | null>(mode === 'reassign-all' ? current.map((s) => [s.seatCode, null]) : []);
     for (const p of plan.placed) next.set(p.seatCode, p.guestId);

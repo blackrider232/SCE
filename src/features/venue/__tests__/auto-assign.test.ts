@@ -62,4 +62,20 @@ describe('planAutoAssign', () => {
     expect(a.placed.find((p) => p.guestId === all[5]!.id)?.seatCode).not.toBe('A-01');
     expect(a.placed.length + a.unplaced.length).toBe(all.length);
   });
+
+  it('respects per-seat painted seatGroups and blocks non-VIP guests from painted VIP seats', () => {
+    const neutral = zone('N', 4);
+    const [vipGuest] = guests('DaiBieuTW', 1, true);
+    const dn = guests('DoanhNghiep', 2);
+    const r = planAutoAssign([neutral], [vipGuest!, ...dn], [], 'fill-empty', seededRandom(11), {
+      'N-01': 'VIP',
+      'N-02': 'VIP',
+      'N-03': 'DoanhNghiep',
+    });
+    const byGuest = new Map(r.placed.map((p) => [p.guestId, p.seatCode]));
+    expect(['N-01', 'N-02']).toContain(byGuest.get(vipGuest!.id));
+    for (const d of dn) {
+      expect(['N-03', 'N-04']).toContain(byGuest.get(d.id));
+    }
+  });
 });

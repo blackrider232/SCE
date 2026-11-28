@@ -61,13 +61,14 @@ export const DEFAULT_HALL_TEMPLATES: ReadonlyArray<DefaultHall> = [
     description:
       'Hội trường lớn Trung tâm Hội nghị Quốc gia (Phòng họp chính), gồm Khối Trước (hàng C–J) và Khối Sau (hàng K–BB) chia 3 cánh Trái – Giữa – Phải cùng khu kỹ thuật FOH.',
     layoutConfig: {
+      architecture: 'ncc',
       floors: [...DEFAULT_SINGLE_FLOOR],
       fixtures: [
-        { id: 'ncc-led-main', type: 'led', label: 'Màn LED / Backdrop sân khấu chính', position: 'stage_center', floor: 1, note: 'Trung tâm sân khấu' },
-        { id: 'ncc-screen-left', type: 'side_screen', label: 'Màn phụ cánh trái', position: 'stage_left', floor: 1, note: '' },
-        { id: 'ncc-screen-right', type: 'side_screen', label: 'Màn phụ cánh phải', position: 'stage_right', floor: 1, note: '' },
-        { id: 'ncc-standee-left', type: 'standee', label: 'Standee lối vào hành lang Tầng 2 (Trái)', position: 'wall_left', floor: 1, note: '' },
-        { id: 'ncc-standee-right', type: 'standee', label: 'Standee lối vào hành lang Tầng 2 (Phải)', position: 'wall_right', floor: 1, note: '' },
+        { id: 'ncc-led-main', type: 'led', label: 'Màn LED / Backdrop sân khấu chính', position: 'stage_center', floor: 1, note: 'Trung tâm sân khấu', x: 600, y: 40, rotation: 0, width: 360 },
+        { id: 'ncc-screen-left', type: 'side_screen', label: 'Màn phụ cánh trái', position: 'stage_left', floor: 1, note: '', x: 185, y: 68, rotation: -18, width: 120 },
+        { id: 'ncc-screen-right', type: 'side_screen', label: 'Màn phụ cánh phải', position: 'stage_right', floor: 1, note: '', x: 1015, y: 68, rotation: 18, width: 120 },
+        { id: 'ncc-standee-left', type: 'standee', label: 'Standee lối vào hành lang Tầng 2 (Trái)', position: 'wall_left', floor: 1, note: '', x: 64, y: 292, rotation: 0, width: 42 },
+        { id: 'ncc-standee-right', type: 'standee', label: 'Standee lối vào hành lang Tầng 2 (Phải)', position: 'wall_right', floor: 1, note: '', x: 1136, y: 292, rotation: 0, width: 42 },
       ],
     },
     zones: [
@@ -122,17 +123,18 @@ export const DEFAULT_HALL_TEMPLATES: ReadonlyArray<DefaultHall> = [
     description:
       'Hội trường giao ban và hội nghị UBND Thành phố Hà Nội gồm 2 tầng: Tầng 1 (Khu A–I, 3 dãy bàn) và Tầng 2 Ban công (Khu J–L), bố trí màn LED, màn phụ và standee.',
     layoutConfig: {
+      architecture: 'ubnd',
       floors: [...DEFAULT_TWO_FLOORS],
       fixtures: [
-        { id: 'ubnd-led-main', type: 'led', label: 'Màn LED chính (sau bàn Chủ tọa)', position: 'stage_center', floor: 1, note: '' },
-        { id: 'ubnd-screen-left', type: 'side_screen', label: 'Màn phụ cánh trái', position: 'stage_left', floor: 1, note: '' },
-        { id: 'ubnd-screen-right', type: 'side_screen', label: 'Màn phụ cánh phải', position: 'stage_right', floor: 1, note: '' },
-        { id: 'ubnd-standee-stage-l', type: 'standee', label: 'Standee góc trái sân khấu', position: 'stage_left', floor: 1, note: '' },
-        { id: 'ubnd-standee-stage-r', type: 'standee', label: 'Standee góc phải sân khấu', position: 'stage_right', floor: 1, note: '' },
-        { id: 'ubnd-standee-wall-l', type: 'standee', label: 'Standee dọc tường trái', position: 'wall_left', floor: 1, note: '2 vị trí' },
-        { id: 'ubnd-standee-wall-r', type: 'standee', label: 'Standee dọc tường phải', position: 'wall_right', floor: 1, note: '2 vị trí' },
-        { id: 'ubnd-screen-balcony', type: 'side_screen', label: 'Màn phụ lan can Tầng 2', position: 'balcony_front', floor: 2, note: 'Màn nhắc bài hướng sân khấu' },
-        { id: 'ubnd-standee-foyer', type: 'standee', label: 'Standee khu vực Tiệc trà / Sảnh', position: 'foyer', floor: 1, note: '4 vị trí' },
+        { id: 'ubnd-led-main', type: 'led', label: 'Màn LED chính (sau bàn Chủ tọa)', position: 'stage_center', floor: 1, note: '', x: 500, y: 46, rotation: 0, width: 340 },
+        { id: 'ubnd-screen-left', type: 'side_screen', label: 'Màn phụ cánh trái', position: 'stage_left', floor: 1, note: '', x: 122, y: 92, rotation: -43, width: 112 },
+        { id: 'ubnd-screen-right', type: 'side_screen', label: 'Màn phụ cánh phải', position: 'stage_right', floor: 1, note: '', x: 878, y: 92, rotation: 43, width: 112 },
+        { id: 'ubnd-standee-stage-l', type: 'standee', label: 'Standee góc trái sân khấu', position: 'stage_left', floor: 1, note: '', x: 205, y: 92, rotation: 0, width: 44 },
+        { id: 'ubnd-standee-stage-r', type: 'standee', label: 'Standee góc phải sân khấu', position: 'stage_right', floor: 1, note: '', x: 795, y: 92, rotation: 0, width: 44 },
+        { id: 'ubnd-standee-wall-l', type: 'standee', label: 'Standee dọc tường trái', position: 'wall_left', floor: 1, note: '2 vị trí', x: 92, y: 340, rotation: 0, width: 44 },
+        { id: 'ubnd-standee-wall-r', type: 'standee', label: 'Standee dọc tường phải', position: 'wall_right', floor: 1, note: '2 vị trí', x: 908, y: 340, rotation: 0, width: 44 },
+        { id: 'ubnd-screen-balcony', type: 'side_screen', label: 'Màn phụ lan can Tầng 2', position: 'balcony_front', floor: 2, note: 'Màn nhắc bài hướng sân khấu', x: 500, y: 506, rotation: 0, width: 136 },
+        { id: 'ubnd-standee-foyer', type: 'standee', label: 'Standee khu vực Tiệc trà / Sảnh', position: 'foyer', floor: 1, note: '4 vị trí', x: 500, y: 742, rotation: 0, width: 120 },
       ],
     },
     zones: [
