@@ -37,8 +37,8 @@ describe('/go/[nav]', () => {
 
   it('opens the segment of the entry asked for', async () => {
     events.list = [row('e1', 'Hội nghị', '2099-11-26')];
-    render(await go('booths'));
-    expect(screen.getByRole('option').getAttribute('href')).toBe('/events/e1/booths');
+    render(await go('live'));
+    expect(screen.getByRole('option').getAttribute('href')).toBe('/events/e1/live');
   });
 
   it('shows an empty state, not a 404, when there is no event', async () => {

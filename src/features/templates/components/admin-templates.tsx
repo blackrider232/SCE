@@ -32,16 +32,17 @@ export function AdminTemplates({ templates, editId }: AdminTemplatesProps) {
   const [query, setQuery] = useState('');
   const [level, setLevel] = useState('all');
   const [origin, setOrigin] = useState('all');
+  const visibleCatalog = useMemo(() => templates.filter((t) => t.id !== 'form_truc_gianhang'), [templates]);
   const [target, setTarget] = useState<EditorTarget | null>(() => {
-    const t = editId ? templates.find((x) => x.id === editId) : undefined;
+    const t = editId ? visibleCatalog.find((x) => x.id === editId) : undefined;
     return t ? { kind: 'edit', template: t } : null;
   });
-  const counts = useMemo(() => catalogCounts(templates), [templates]);
+  const counts = useMemo(() => catalogCounts(visibleCatalog), [visibleCatalog]);
   const rows = useMemo(
-    () => filterTemplates(templates, { level: level === 'all' ? 'all' : (level as DocumentTemplate['level']), query }).filter((t) => origin === 'all' || t.origin === origin),
-    [templates, level, query, origin],
+    () => filterTemplates(visibleCatalog, { level: level === 'all' ? 'all' : (level as DocumentTemplate['level']), query }).filter((t) => origin === 'all' || t.origin === origin),
+    [visibleCatalog, level, query, origin],
   );
-  const byOrigin: Record<Origin, number> = { builtin: templates.length - counts.overrides - counts.custom, override: counts.overrides, custom: counts.custom };
+  const byOrigin: Record<Origin, number> = { builtin: visibleCatalog.length - counts.overrides - counts.custom, override: counts.overrides, custom: counts.custom };
 
   const resetOne = async (t: DocumentTemplate) => {
     const ok = await dialogs.confirm({

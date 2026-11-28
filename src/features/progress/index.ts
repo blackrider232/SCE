@@ -8,5 +8,5 @@ export { NewEvent } from './components/new-event';
 export { PlanView } from './components/plan-view';
 export { EventOverview, type OverviewGuests } from './components/event-overview';
 export { PrintPlan, PrintSummary } from './components/print-plan';
-export type { PlanScreenData, EventPerms } from './components/plan-context';
+export type { EventHallOption, PlanScreenData, EventPerms } from './components/plan-context';
 export type { KpiPopup } from './components/kpi-dialogs';

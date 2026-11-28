@@ -38,10 +38,6 @@ function headline(data: ReportsScreenData, f: DashboardFigures): StatItem[] {
       ].filter(Boolean).join(' • '),
     },
     { id: 'media', label: 'Tin bài truyền thông', value: f.clippings, href: reportsHref(eventId, 'media'), caption: 'Báo chí và truyền hình' },
-    {
-      id: 'booths', label: 'Gian hàng đã chốt', value: f.boothsConfirmed, ofTotal: f.boothsTotal, href: `/events/${eventId}/booths`,
-      caption: f.boothsTotal === 0 ? 'Sự kiện chưa có gian hàng' : `Đang thẩm định: ${f.boothsReviewing}`,
-    },
   ];
 }
 

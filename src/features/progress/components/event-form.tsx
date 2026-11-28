@@ -1,5 +1,6 @@
 'use client';
 
+import { useEffect, useRef } from 'react';
 import { useWatch } from 'react-hook-form';
 import { z } from 'zod';
 import { Button, Checkbox, DateInput, Form, FormField, MoneyInput, NumberInput, Select, Textarea, TextInput, TimeInput, useToast, useZodForm } from '@/components/ui';
@@ -7,40 +8,43 @@ import { useAppContext, useCalendar } from '@/core/auth';
 import { newId, type EventId, type IsoDate, type Vnd } from '@/core/brand';
 import { useCommand } from '@/core/commands';
 import { addWorkdays, formatVNDate } from '@/core/dates';
-import { DEPARTMENTS, EVENT_TYPES, type DepartmentName } from '@/core/vocab';
+import { DEPARTMENTS, type DepartmentName } from '@/core/vocab';
 import type { EventDraft, SceEvent } from '../contract';
 import { templateStepCount } from '../domain/instantiate';
 import { CHAIR_DEPARTMENTS, eventFields } from '../domain/schemas';
+import type { EventHallOption } from './plan-context';
 
 /** m2 §1.7: the actor's own department, else this one. */
 const DEFAULT_LEAD_DEPARTMENT: DepartmentName = 'Phòng Xúc tiến đầu tư';
+const OTHER_VENUE = '__other__';
 
 const codeOf = (name: DepartmentName) => DEPARTMENTS.find((d) => d.name === name)!.code;
+const formatHallLocation = (h: EventHallOption): string => (h.location ? `${h.name} (${h.location})` : h.name);
 
 /** The command's event fields, with checkboxes per department and an optional money field as the form presents them. */
 const eventFormSchema = eventFields
-  .omit({ supportingDepartments: true, budget: true })
+  .omit({ supportingDepartments: true, budget: true, type: true })
   .extend({
+    type: eventFields.shape.type.optional(),
+    venueChoice: z.string().optional(),
     budget: z.number().int().min(0).optional(),
     supporting: z.record(z.string(), z.boolean().optional()),
     applyStandardTemplate: z.boolean(),
   })
-  .transform(({ supporting, budget, ...rest }): EventDraft => ({
+  .transform(({ supporting, budget, venueChoice: _vc, type, ...rest }): EventDraft => ({
     ...rest,
+    type: type ?? 'hoi_nghi',
     budget: budget === undefined ? null : (budget as Vnd),
     supportingDepartments: CHAIR_DEPARTMENTS.filter((d) => d !== rest.department && supporting[codeOf(d)]),
   }));
 
-const TYPE_OPTIONS = [
-  { value: 'hoi_nghi' as const, label: `${EVENT_TYPES.hoi_nghi.label} (Luồng 1)` },
-  { value: 'hoi_cho' as const, label: `${EVENT_TYPES.hoi_cho.label} (Luồng 2 - Phụ lục III)` },
-];
-
-export function EventForm({ event, departments, today, onDone, onCancel, cancelHref }: {
+export function EventForm({ event, departments, hallTemplates, today, onDone, onCancel, cancelHref }: {
   /** Absent: create. */
   event?: SceEvent;
   /** Departments the actor may chair an event for. */
   departments: ReadonlyArray<DepartmentName>;
+  /** Preset hall templates the actor may pick for the event venue. */
+  hallTemplates?: ReadonlyArray<EventHallOption>;
   today: IsoDate;
   onDone: (id: EventId) => void;
   /** In a dialog: close it. */
@@ -52,36 +56,81 @@ export function EventForm({ event, departments, today, onDone, onCancel, cancelH
   const cal = useCalendar();
   const run = useCommand();
   const toast = useToast();
+  const halls = hallTemplates ?? [];
   const lead = event?.department ?? [profile.department, DEFAULT_LEAD_DEPARTMENT].find((d) => d !== null && departments.includes(d)) ?? departments[0];
   const options = [...new Set([...(event ? [event.department] : []), ...departments])].map((d) => ({ value: d, label: d }));
+
+  const matchedHall = event
+    ? halls.find((h) => event.location === formatHallLocation(h) || event.location === h.name || event.location === h.location)
+    : undefined;
+  const initialVenueChoice = event ? (matchedHall ? matchedHall.id : OTHER_VENUE) : (halls[0]?.id ?? OTHER_VENUE);
+  const initialLocation = event ? event.location : (halls[0] ? formatHallLocation(halls[0]) : '');
+
+  const venueOptions = [
+    ...halls.map((h) => ({ value: h.id, label: formatHallLocation(h) })),
+    { value: OTHER_VENUE, label: 'Địa điểm khác (tự nhập)' },
+  ];
 
   const form = useZodForm(eventFormSchema, {
     defaultValues: event
       ? {
-          name: event.name, type: event.type, eventDate: event.eventDate, eventTime: event.eventTime, location: event.location,
+          name: event.name, type: event.type, eventDate: event.eventDate, eventTime: event.eventTime, venueChoice: initialVenueChoice, location: initialLocation,
           department: event.department, leadPerson: event.leadPerson, targetGuests: event.targetGuests, budget: event.budget ?? undefined,
           note: event.note, applyStandardTemplate: false,
           supporting: Object.fromEntries(event.supportingDepartments.map((d) => [codeOf(d), true])),
         }
       : {
-          name: '', type: 'hoi_nghi', eventDate: addWorkdays(cal, today, 15), eventTime: '08:30', location: '',
+          name: '', type: 'hoi_nghi', eventDate: addWorkdays(cal, today, 15), eventTime: '08:30', venueChoice: initialVenueChoice, location: initialLocation,
           department: lead, leadPerson: profile.fullname, targetGuests: 150, note: '', applyStandardTemplate: true, supporting: {},
         },
   });
   const chosenLead = useWatch({ control: form.control, name: 'department' });
-  const chosenType = useWatch({ control: form.control, name: 'type' });
+  const chosenVenue = useWatch({ control: form.control, name: 'venueChoice' }) ?? initialVenueChoice;
+  const chosenTemplate = halls.find((h) => h.id === chosenVenue);
+
+  const isFirstVenueRender = useRef(true);
+  useEffect(() => {
+    if (isFirstVenueRender.current) {
+      isFirstVenueRender.current = false;
+      return;
+    }
+    const tmpl = halls.find((h) => h.id === chosenVenue);
+    if (tmpl) {
+      form.setValue('location', formatHallLocation(tmpl), { shouldValidate: true });
+      form.clearErrors('location');
+      return;
+    }
+    const current = form.getValues('location');
+    if (halls.some((h) => current === formatHallLocation(h) || current === h.name)) {
+      form.setValue('location', '', { shouldValidate: false });
+    }
+  }, [chosenVenue, halls, form]);
 
   const submit = async (draft: EventDraft) => {
+    const template = halls.find((h) => h.id === form.getValues('venueChoice'));
+    if (!template && halls.length > 0 && !draft.location.trim()) {
+      form.setError('location', { type: 'manual', message: 'Vui lòng nhập địa điểm tổ chức' });
+      return;
+    }
+    const finalDraft: EventDraft = {
+      ...draft,
+      type: event?.type ?? 'hoi_nghi',
+      location: template ? formatHallLocation(template) : draft.location.trim(),
+    };
     if (!event) {
       const id = newId<'Event'>();
-      const created = await run('progress.createEvent', { id, draft }, {
-        success: draft.applyStandardTemplate ? 'Đã khởi tạo sự kiện và toàn bộ khung quy trình chuẩn SCE!' : 'Đã tạo sự kiện. Hãy thêm nhóm việc hoặc áp dụng quy trình chuẩn.',
+      const created = await run('progress.createEvent', { id, draft: finalDraft }, {
+        success: finalDraft.applyStandardTemplate ? 'Đã khởi tạo sự kiện và toàn bộ khung quy trình chuẩn SCE!' : 'Đã tạo sự kiện. Hãy thêm nhóm việc hoặc áp dụng quy trình chuẩn.',
       });
-      if (created) onDone(id);
+      if (!created) return;
+      if (template) {
+        await run('venue.setEventHall', { eventId: id, version: null, templateId: template.id, seats: 'release' });
+      }
+      onDone(id);
       return;
     }
     // The patch schema drops applyStandardTemplate, which only matters on create.
-    const saved = await run('progress.updateEvent', { id: event.id, version: event.version, patch: draft }, { success: `Đã cập nhật sự kiện "${draft.name}"` });
+    const saved = await run('progress.updateEvent', { id: event.id, version: event.version, patch: finalDraft }, { success: `Đã cập nhật sự kiện "${finalDraft.name}"` });
     if (!saved) return;
     if (saved.eventDate !== event.eventDate) toast.info(`Đã cập nhật lại hạn chót của các bước theo ngày tổ chức mới (${formatVNDate(saved.eventDate)}).`);
     onDone(event.id);
@@ -95,11 +144,6 @@ export function EventForm({ event, departments, today, onDone, onCancel, cancelH
           <TextInput name="name" placeholder="Ví dụ: Hội nghị Xúc tiến đầu tư Hà Nội - Hoa Kỳ 2026" />
         </FormField>
       </div>
-      <div className={full}>
-        <FormField label="Loại hình" name="type" required hint={event && chosenType !== event.type ? 'Đổi loại hình không đổi các bước việc đã có. Dùng "Áp dụng quy trình chuẩn SCE" nếu cần thêm nhóm việc của loại hình mới.' : undefined}>
-          <Select name="type" options={TYPE_OPTIONS} />
-        </FormField>
-      </div>
       <FormField label="Ngày tổ chức" name="eventDate" required hint="Hạn chót của mọi bước việc tính theo ngày này.">
         <DateInput name="eventDate" showHolidays />
       </FormField>
@@ -107,10 +151,25 @@ export function EventForm({ event, departments, today, onDone, onCancel, cancelH
         <TimeInput name="eventTime" />
       </FormField>
       <div className={full}>
-        <FormField label="Địa điểm" name="location">
-          <TextInput name="location" placeholder="Ví dụ: Trung tâm Hội nghị Quốc tế, 11 Lê Hồng Phong" />
+        <FormField
+          label="Địa điểm / Hội trường"
+          name="venueChoice"
+          hint={chosenTemplate
+            ? (!event
+                ? `Tự động gán sơ đồ hội trường "${chosenTemplate.name}" cho sự kiện sau khi tạo.`
+                : 'Chọn từ danh sách hội trường mẫu hoặc chọn "Địa điểm khác" để tự nhập.')
+            : undefined}
+        >
+          <Select name="venueChoice" options={venueOptions} />
         </FormField>
       </div>
+      {!chosenTemplate && (
+        <div className={full}>
+          <FormField label={halls.length > 0 ? 'Nhập địa điểm khác' : 'Địa điểm'} name="location" required={halls.length > 0}>
+            <TextInput name="location" placeholder="Ví dụ: Trung tâm Hội nghị Quốc tế, 11 Lê Hồng Phong" />
+          </FormField>
+        </div>
+      )}
       <div className={full}>
         <FormField label="Phòng chủ trì" name="department" required>
           <Select name="department" options={options} />
@@ -121,7 +180,7 @@ export function EventForm({ event, departments, today, onDone, onCancel, cancelH
           <Checkbox
             name="applyStandardTemplate"
             label="Áp dụng quy trình chuẩn SCE"
-            description={`Tạo sẵn 7 nhóm việc và ${templateStepCount(chosenType ?? 'hoi_nghi')} bước việc, hạn chót tính theo ngày tổ chức.`}
+            description={`Tạo sẵn 7 nhóm việc và ${templateStepCount('hoi_nghi')} bước việc, hạn chót tính theo ngày tổ chức.`}
           />
         </div>
       )}

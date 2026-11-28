@@ -4,9 +4,9 @@
 // link to the event's own page, /events/<id>/overview; the task tree is not expanded here. Long lists are paged.
 
 import Link from 'next/link';
-import { Badge, Button, ProgressBar, RowMenu, StatusBadge, cn, type RowMenuItem } from '@/components/ui';
+import { Badge, Button, ProgressBar, RowMenu, cn, type RowMenuItem } from '@/components/ui';
 import { formatCountdown, formatVNDate } from '@/core/dates';
-import { departmentByName, EVENT_TYPES } from '@/core/vocab';
+import { departmentByName } from '@/core/vocab';
 import type { VisiblePlan } from '../domain/dashboard';
 import { usePlan } from './plan-context';
 
@@ -21,7 +21,6 @@ export function EventList({ visible, page, onPage }: { visible: ReadonlyArray<Vi
     <div className="overflow-hidden rounded-card border border-line bg-surface shadow-card">
       <div aria-hidden="true" className="hidden items-center gap-4 border-b border-line bg-surface-2 py-2 pl-4 pr-14 text-xs font-medium text-ink-muted lg:flex">
         <span className="min-w-0 flex-1">Sự kiện</span>
-        <span className="hidden w-28 xl:block">Loại hình</span>
         <span className="w-40">Ngày tổ chức</span>
         <span className="hidden w-44 2xl:block">Địa điểm</span>
         <span className="hidden w-32 xl:block">Phòng chủ trì</span>
@@ -86,7 +85,6 @@ function EventRow({ row }: { row: VisiblePlan }) {
             </Link>
             <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-ink-muted">
               {/* What has no column at this width sits under the name. */}
-              <span className="xl:hidden"><StatusBadge registry={EVENT_TYPES} value={event.type} size="sm" /></span>
               {isToday && <Badge tone="emerald" pulse>Hôm nay diễn ra</Badge>}
               {summary.inDailyWindow && !isToday && <Badge tone="amber" icon="bell">Báo cáo hằng ngày</Badge>}
               {summary.complete && <Badge tone="emerald" icon="check">Đã hoàn thành</Badge>}
@@ -101,7 +99,6 @@ function EventRow({ row }: { row: VisiblePlan }) {
             <span className="tabular-nums">{done}/{total} bước việc</span>
             {overdue > 0 && <span className="font-medium text-danger-ink">{overdue} quá hạn</span>}
           </p>
-          <div className="hidden w-28 xl:block"><StatusBadge registry={EVENT_TYPES} value={event.type} size="sm" /></div>
           <div className="hidden w-40 text-sm lg:block">
             <p className="tabular-nums text-ink">{formatVNDate(event.eventDate, { weekday: true })}</p>
             <p className="text-xs">{countdown}</p>

@@ -6,10 +6,10 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useMemo, type ReactNode } from 'react';
-import { Badge, Button, MenuButton, ProgressBar, SectionCard, StatStrip, StatusBadge, type RowMenuItem } from '@/components/ui';
+import { Badge, Button, MenuButton, ProgressBar, SectionCard, StatStrip, type RowMenuItem } from '@/components/ui';
 import { useCalendar, useSettings } from '@/core/auth';
 import { formatCountdown, formatVNDate } from '@/core/dates';
-import { departmentByName, EVENT_TYPES } from '@/core/vocab';
+import { departmentByName } from '@/core/vocab';
 import { focusSteps, summarize } from '../domain/dashboard';
 import { groupProgress, shortDate } from '../domain/plan-filter';
 import { deadlineStatus, DUE_SOON_DAYS, stepState } from '../domain/schedule';
@@ -81,7 +81,6 @@ function Overview({ guests }: { guests: OverviewGuests | null }) {
         ]}
         trailing={
           <div className="flex flex-wrap items-center gap-2 text-xs text-ink-2">
-            <StatusBadge registry={EVENT_TYPES} value={event.type} size="sm" />
             {isToday && <Badge tone="emerald" pulse>Hôm nay diễn ra</Badge>}
             {summary.inDailyWindow && !isToday && <Badge tone="amber" icon="bell">Báo cáo hằng ngày</Badge>}
             {summary.complete && <Badge tone="emerald" icon="check">Đã hoàn thành</Badge>}

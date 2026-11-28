@@ -4,6 +4,7 @@ import { parseUuid } from '@/core/brand';
 import { PlanView } from '@/features/progress';
 import { readEventPlan, screenData } from '@/features/progress/server';
 import { listTemplates } from '@/features/templates/server';
+import { listHallTemplates } from '@/features/venue/server';
 
 export default async function PlanPage({ params, searchParams }: { params: Promise<{ eventId: string }>; searchParams: Promise<{ step?: string }> }) {
   const [{ eventId }, { step }] = await Promise.all([params, searchParams]);
@@ -11,6 +12,10 @@ export default async function PlanPage({ params, searchParams }: { params: Promi
   const ctx = await requestContext();
   const plan = id ? await readEventPlan(ctx, id) : null;
   if (!plan) notFound();
+  const [templates, halls] = await Promise.all([
+    listTemplates(ctx),
+    listHallTemplates(ctx).then((hs) => hs.map(({ id: hid, name, location }) => ({ id: hid, name, location })), () => []),
+  ]);
   // ?step=<id> (from the overdue list) opens that step's group and scrolls to it.
-  return <PlanView data={await screenData(ctx, [plan], await listTemplates(ctx))} focusStepId={parseUuid<'Step'>(step ?? '') ?? undefined} />;
+  return <PlanView data={await screenData(ctx, [plan], templates, halls)} focusStepId={parseUuid<'Step'>(step ?? '') ?? undefined} />;
 }

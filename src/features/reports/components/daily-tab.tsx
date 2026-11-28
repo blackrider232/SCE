@@ -92,7 +92,7 @@ function IssueForm({ data }: { data: ReportsScreenData }) {
   };
   return (
     <Form form={form} onSubmit={submit} className="grid gap-4">
-      <FormField label="Tình hình triển khai nổi bật trong ngày" name="keyHighlight" required hint="Số liệu tiến độ, khách mời, gian hàng và gói thầu do hệ thống tự tổng hợp, không cần nhập lại.">
+      <FormField label="Tình hình triển khai nổi bật trong ngày" name="keyHighlight" required hint="Số liệu tiến độ, khách mời và gói thầu do hệ thống tự tổng hợp, không cần nhập lại.">
         <Textarea name="keyHighlight" rows={4} placeholder="Ví dụ: Đã thống nhất kịch bản chương trình với Ban Tổ chức." />
       </FormField>
       <FormField label="Khó khăn, vướng mắc và kiến nghị" name="blockers">

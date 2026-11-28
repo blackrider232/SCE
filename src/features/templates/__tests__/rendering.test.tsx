@@ -179,11 +179,11 @@ describe('admin templates', () => {
 
   it('computes the level and status counts from the data, not from fixed text (m3 B26)', async () => {
     const { user } = admin();
-    expect(screen.getByRole('tab', { name: /^Tất cả/ })).toHaveTextContent('24');
+    expect(screen.getByRole('tab', { name: /^Tất cả/ })).toHaveTextContent('23');
     expect(screen.getByRole('tab', { name: /Cấp Sở Tài chính/ })).toHaveTextContent('3');
-    expect(screen.getByRole('tab', { name: /Cấp Trung tâm \(SCE\)/ })).toHaveTextContent('17');
+    expect(screen.getByRole('tab', { name: /Cấp Trung tâm \(SCE\)/ })).toHaveTextContent('16');
     // Built-in, edited and custom are counted apart, so "mẫu gốc" never includes a custom template.
-    expect(screen.getByRole('option', { name: 'Mẫu gốc (22)' })).toBeInTheDocument();
+    expect(screen.getByRole('option', { name: 'Mẫu gốc (21)' })).toBeInTheDocument();
     expect(screen.getByRole('option', { name: 'Đã sửa (1)' })).toBeInTheDocument();
     expect(screen.getByRole('option', { name: 'Tùy chỉnh (1)' })).toBeInTheDocument();
     await user.click(screen.getByRole('tab', { name: /Cấp Sở Tài chính/ }));

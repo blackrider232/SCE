@@ -8,9 +8,9 @@
 import { useRouter } from 'next/navigation';
 import { createContext, useContext, useMemo, useState, type ReactNode } from 'react';
 import { Dialog, useDialogs } from '@/components/ui';
-import type { EventId, GroupId, IsoDate, StepId, UserId } from '@/core/brand';
+import type { EventId, GroupId, HallTemplateId, IsoDate, StepId, UserId } from '@/core/brand';
 import { useCommand } from '@/core/commands';
-import { EVENT_TYPES, type DepartmentName } from '@/core/vocab';
+import { type DepartmentName } from '@/core/vocab';
 import type { DocumentTemplate } from '@/features/templates';
 import type { EventPlan, SceEvent, Step, TaskGroup } from '../contract';
 import { templateStepCount } from '../domain/instantiate';
@@ -35,6 +35,11 @@ export interface Officer {
   name: string;
   department: DepartmentName;
 }
+export interface EventHallOption {
+  id: HallTemplateId;
+  name: string;
+  location: string;
+}
 export interface PlanScreenData {
   plans: ReadonlyArray<EventPlan>;
   perms: Readonly<Record<string, EventPerms>>;
@@ -45,6 +50,8 @@ export interface PlanScreenData {
   createDepartments: ReadonlyArray<DepartmentName>;
   /** The templates the actor can read (listTemplates), for the step's form picker and for links to deleted custom ones. */
   templates: ReadonlyArray<Pick<DocumentTemplate, 'id' | 'code' | 'title' | 'origin'>>;
+  /** Hall templates available for selection on event creation/edit. */
+  hallTemplates?: ReadonlyArray<EventHallOption>;
 }
 
 type Target =
@@ -106,10 +113,10 @@ export function PlanProvider({ data, children, afterDelete }: { data: PlanScreen
     async applyTemplate(event) {
       const ok = await dialogs.confirm({
         title: 'Áp dụng quy trình chuẩn SCE?',
-        text: `Thêm 7 nhóm việc và ${templateStepCount(event.type)} bước việc của quy trình chuẩn ${EVENT_TYPES[event.type].short} vào "${event.name}".`,
+        text: `Thêm 7 nhóm việc và ${templateStepCount('hoi_nghi')} bước việc của quy trình chuẩn SCE vào "${event.name}".`,
         confirmLabel: 'Áp dụng', cancelLabel: 'Hủy',
       });
-      if (ok) await run('progress.applyTemplate', { eventId: event.id, type: event.type }, { success: 'Đã áp dụng quy trình chuẩn SCE' });
+      if (ok) await run('progress.applyTemplate', { eventId: event.id, type: 'hoi_nghi' }, { success: 'Đã áp dụng quy trình chuẩn SCE' });
     },
     openStep: (eventId, groupId, stepId) => setTarget({ kind: 'step', eventId, groupId, stepId: stepId ?? null }),
     openSubTasks: (eventId, stepId) => setTarget({ kind: 'subtasks', eventId, stepId }),
@@ -151,7 +158,7 @@ export function PlanProvider({ data, children, afterDelete }: { data: PlanScreen
       case 'event':
         dialog = (
           <Dialog open onClose={close} title="Sửa thông tin sự kiện" subtitle={event.name} icon="calendar-check" accent="blue" size="xl">
-            <EventForm event={event} departments={data.createDepartments} today={today} onCancel={close} onDone={() => { close(); router.refresh(); }} />
+            <EventForm event={event} departments={data.createDepartments} hallTemplates={data.hallTemplates} today={today} onCancel={close} onDone={() => { close(); router.refresh(); }} />
           </Dialog>
         );
         break;

@@ -21,8 +21,8 @@ describe('events CSV export (m2 §4.4, BUG-41)', () => {
   it('has the legacy columns and neutralises formula prefixes', async () => {
     const text = await eventsCsv(rows(plan('=HYPERLINK("http://evil","x")'), plan('+cmd|calc', 'Phòng Phát triển doanh nghiệp'))).text();
     const [header, first, second] = text.replace(/^﻿/, '').split('\r\n');
-    expect(header).toBe('STT,Tên sự kiện,Loại hình,Ngày tổ chức T0,Địa điểm,Phòng chủ trì,Người phụ trách,Tổng bước việc,Đã hoàn thành,Việc quá hạn,Tỷ lệ %,Trạng thái');
-    expect(first).toBe(`1,"'=HYPERLINK(""http://evil"",""x"")",Hội chợ,2026-12-15,'@Hà Nội,Phòng Xúc tiến đầu tư,'-Lead,0,0,0,0%,Đang chuẩn bị`);
+    expect(header).toBe('STT,Tên sự kiện,Ngày tổ chức T0,Địa điểm,Phòng chủ trì,Người phụ trách,Tổng bước việc,Đã hoàn thành,Việc quá hạn,Tỷ lệ %,Trạng thái');
+    expect(first).toBe(`1,"'=HYPERLINK(""http://evil"",""x"")",2026-12-15,'@Hà Nội,Phòng Xúc tiến đầu tư,'-Lead,0,0,0,0%,Đang chuẩn bị`);
     expect(second!.startsWith("2,'+cmd|calc,")).toBe(true);
   });
 

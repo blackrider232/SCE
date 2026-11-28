@@ -32,12 +32,12 @@ describe('registry', () => {
     expect(registry.legacyRedirect('tab-module1')).toEqual({ kind: 'static', path: '/admin/settings' });
     expect(registry.legacyRedirect('tab-admin-guests')).toEqual({ kind: 'static', path: '/admin/directory' });
     expect(registry.legacyRedirect('tab-nope')).toBeNull();
-    const legacy = ['tab-events', 'tab-module2', 'tab-templates', 'tab-module3', 'tab-guests', 'tab-module4', 'tab-booths', 'tab-live', 'tab-module5', 'tab-reports', 'tab-module6', 'tab-admin', 'tab-settings', 'tab-module1', 'tab-users', 'tab-admin-templates', 'tab-admin-halls', 'tab-admin-guests'];
+    const legacy = ['tab-events', 'tab-module2', 'tab-templates', 'tab-module3', 'tab-guests', 'tab-module4', 'tab-live', 'tab-module5', 'tab-reports', 'tab-module6', 'tab-admin', 'tab-settings', 'tab-module1', 'tab-users', 'tab-admin-templates', 'tab-admin-halls', 'tab-admin-guests'];
     expect(legacy.filter((id) => registry.legacyRedirect(id) === null)).toEqual([]);
   });
 
   it('orders the sidebar like the legacy app', () => {
-    expect(registry.navFor('main').map((n) => n.label)).toEqual(['Sự kiện & tiến độ', 'Tổng quan', 'Kế hoạch', 'Biểu mẫu', 'Khách mời', 'Gian hàng hội chợ', 'Điều hành ngày sự kiện', 'Báo cáo & tổng kết', 'Nhiệm vụ & gói thầu', 'Quy trình mẫu', 'Văn bản pháp lý']);
+    expect(registry.navFor('main').map((n) => n.label)).toEqual(['Sự kiện & tiến độ', 'Tổng quan', 'Kế hoạch', 'Biểu mẫu', 'Khách mời', 'Điều hành ngày sự kiện', 'Báo cáo & tổng kết', 'Nhiệm vụ & gói thầu', 'Quy trình mẫu', 'Văn bản pháp lý']);
     expect(registry.navFor('admin').map((n) => n.id)).toEqual(['admin', 'admin-quotas', 'admin-holidays', 'admin-integrations', 'admin-backups', 'admin-audit', 'users', 'admin-templates', 'admin-halls', 'admin-guests', 'profile']);
   });
 

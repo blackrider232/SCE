@@ -7,6 +7,7 @@ import { readRoster } from '@/features/guests/server';
 import { EventOverview, type OverviewGuests } from '@/features/progress';
 import { readEventPlan, screenData } from '@/features/progress/server';
 import { listTemplates } from '@/features/templates/server';
+import { listHallTemplates } from '@/features/venue/server';
 
 // An event's own page: progress and what is late from the plan, guest and seat figures from the guest roster. The roster
 // is read only for an actor who may read guests; without it the overview shows the plan alone.
@@ -21,5 +22,9 @@ export default async function EventOverviewPage({ params }: { params: Promise<{ 
     const k = guestKpis(await readRoster(ctx, plan.event.id), plan.event.targetGuests);
     guests = { total: k.total, target: k.target, attending: k.attending, pending: k.pending, seated: k.seated };
   }
-  return <EventOverview data={await screenData(ctx, [plan], await listTemplates(ctx))} guests={guests} />;
+  const [templates, halls] = await Promise.all([
+    listTemplates(ctx),
+    listHallTemplates(ctx).then((hs) => hs.map(({ id: hid, name, location }) => ({ id: hid, name, location })), () => []),
+  ]);
+  return <EventOverview data={await screenData(ctx, [plan], templates, halls)} guests={guests} />;
 }

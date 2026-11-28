@@ -4,7 +4,7 @@ import { useRouter } from 'next/navigation';
 import { useMemo, useState } from 'react';
 import { Button, EmptyState, FilterBar, MenuButton, StatStrip, Tabs, downloadBlob, downloadXlsx, useToast, xlsxSheet } from '@/components/ui';
 import { useCalendar, useSettings } from '@/core/auth';
-import { DEPARTMENTS, EVENT_TYPES, enumOptions, type DepartmentName, type EventType } from '@/core/vocab';
+import { DEPARTMENTS, type DepartmentName } from '@/core/vocab';
 import { dashboardStats, filterSummaries, NO_FILTER, sortSummaries, summarize, type PlanFilter, type StatusFilter } from '../domain/dashboard';
 import { eventsCsv, EXPORT_COLUMNS, exportFileStem } from '../domain/export';
 import { EventList } from './event-list';
@@ -20,7 +20,6 @@ const STATUS_VIEWS: ReadonlyArray<{ value: StatusFilter; label: string }> = [
   { value: 'has_overdue', label: 'Có việc quá hạn' },
   { value: 'completed', label: 'Đã hoàn thành' },
 ];
-const TYPE_OPTIONS = [{ value: 'all', label: 'Loại: Tất cả' }, ...enumOptions(EVENT_TYPES).map((o) => ({ value: o.value, label: o.short }))];
 const DEPT_OPTIONS = [{ value: 'all', label: 'Phòng: Tất cả' }, ...DEPARTMENTS.filter((d) => d.canChairEvents).map((d) => ({ value: d.name, label: d.shortName }))];
 
 export function EventsDashboard({ data, initialPopup }: { data: PlanScreenData; initialPopup: KpiPopup | null }) {
@@ -65,7 +64,7 @@ function Dashboard({ initialPopup }: { initialPopup: KpiPopup | null }) {
     if (visible.length === 0) return toast.info('Chưa có dữ liệu sự kiện để xuất.');
     downloadBlob(eventsCsv(visible.map((v) => v.summary)), `${exportFileStem()}.csv`);
   };
-  const filtered = filter.q.trim() !== '' || filter.type !== 'all' || filter.department !== 'all' || filter.status !== 'all';
+  const filtered = filter.q.trim() !== '' || filter.department !== 'all' || filter.status !== 'all';
   const canCreate = data.createDepartments.length > 0;
 
   return (
@@ -104,7 +103,6 @@ function Dashboard({ initialPopup }: { initialPopup: KpiPopup | null }) {
         compact
         search={{ value: filter.q, onChange: (q) => changeFilter({ q }), placeholder: 'Tìm sự kiện, công việc, cán bộ...' }}
         filters={[
-          { id: 'type', label: 'Loại hình', value: filter.type, options: TYPE_OPTIONS, onChange: (v) => changeFilter({ type: v as 'all' | EventType }) },
           { id: 'dept', label: 'Phòng chủ trì', value: filter.department, options: DEPT_OPTIONS, onChange: (v) => changeFilter({ department: v as 'all' | DepartmentName }) },
         ]}
         trailing={

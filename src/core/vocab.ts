@@ -50,7 +50,7 @@ export interface Department {
 /** Mirrors the seed of sce_tcsk_departments in 0001_foundation.sql, in its sort order. */
 export const DEPARTMENTS: ReadonlyArray<Department> = [
   { name: 'Phòng Hành chính - Tổ chức', code: 'HCTC', shortName: 'P. Hành chính - Tổ chức', duty: 'Hậu cần, xe VIP, tài liệu & con dấu', selfRegisterable: true, canChairEvents: true },
-  { name: 'Phòng Phát triển doanh nghiệp', code: 'PTDN', shortName: 'P. Phát triển doanh nghiệp', duty: 'Mời DN, kết nối giao thương & gian hàng', selfRegisterable: true, canChairEvents: true },
+  { name: 'Phòng Phát triển doanh nghiệp', code: 'PTDN', shortName: 'P. Phát triển doanh nghiệp', duty: 'Mời DN, kết nối giao thương & hỗ trợ doanh nghiệp', selfRegisterable: true, canChairEvents: true },
   { name: 'Phòng Xúc tiến đầu tư', code: 'XTDT', shortName: 'P. Xúc tiến đầu tư', duty: 'Chủ trì sự kiện đầu tư, đón tiếp VIP, MOU', selfRegisterable: true, canChairEvents: true },
   { name: 'Phòng Tư vấn doanh nghiệp', code: 'TVDN', shortName: 'P. Tư vấn doanh nghiệp', duty: 'Tọa đàm, hỗ trợ pháp lý & đối thoại', selfRegisterable: true, canChairEvents: true },
   { name: 'Ban Giám đốc', code: 'BGD', shortName: 'Ban Giám đốc', duty: 'Xem và chỉ đạo toàn bộ các sự kiện', selfRegisterable: false, canChairEvents: false },

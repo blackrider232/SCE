@@ -68,7 +68,7 @@ export const PLATFORM_APPS: ReadonlyArray<PlatformApp> = [
     ],
     eventGroups: [
       { title: 'Sự kiện', navIds: ['event-overview', 'event-plan'] },
-      { title: 'Khách và chỗ ngồi', navIds: ['guests', 'booths'] },
+      { title: 'Khách và chỗ ngồi', navIds: ['guests'] },
       { title: 'Ngày diễn ra', navIds: ['live', 'reports'] },
     ],
   },

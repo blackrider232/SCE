@@ -27,6 +27,7 @@ import type { LiveScreenData, LiveTab } from '@/features/live';
 import { liveScreen } from '@/features/live/server';
 import {
   isInDailyReportWindow,
+  type EventHallOption,
   type EventPlan,
   type KpiPopup as EventKpiPopup,
   type OverviewGuests,
@@ -36,8 +37,8 @@ import { eventScope, homeDigest, listEventPlans, listEvents, readEvent, readEven
 import type { ReportsTab } from '@/features/reports';
 import { printableReport, reportsScreen } from '@/features/reports/server';
 import { listTemplates } from '@/features/templates/server';
-import type { BoothTab, HallTemplate } from '@/features/venue';
-import { boothsScreen, hallTemplateUsage, listHallTemplates, seatingScreen } from '@/features/venue/server';
+import type { HallTemplate } from '@/features/venue';
+import { hallTemplateUsage, listHallTemplates, seatingScreen } from '@/features/venue/server';
 
 export interface PickableEvent {
   id: EventId;
@@ -72,7 +73,6 @@ export interface BootstrapPayload {
 
 type ProgressScreenData = Awaited<ReturnType<typeof screenData>>;
 type SeatingData = Awaited<ReturnType<typeof seatingScreen>>;
-type BoothsData = Awaited<ReturnType<typeof boothsScreen>>;
 type ReportsData = Awaited<ReturnType<typeof reportsScreen>>;
 type EventsList = Awaited<ReturnType<typeof listEvents>>;
 type DocTemplate = Awaited<ReturnType<typeof listTemplates>>[number];
@@ -102,13 +102,12 @@ export type RoutePayload =
   | { kind: 'admin-directory'; contacts: ReadonlyArray<Contact>; canAdmin: boolean; events: Array<{ id: EventId; name: string }> }
   | { kind: 'admin-halls'; templates: ReadonlyArray<HallTemplate>; usage: Record<string, number> }
   | { kind: 'events'; data: ProgressScreenData; initialPopup: EventKpiPopup | null }
-  | { kind: 'events-new'; departments: ProgressScreenData['createDepartments']; today: string }
+  | { kind: 'events-new'; departments: ProgressScreenData['createDepartments']; hallTemplates: ReadonlyArray<EventHallOption>; today: string }
   | { kind: 'event-overview'; eventChrome: EventChromePayload; data: ProgressScreenData; guests: OverviewGuests | null }
   | { kind: 'event-plan'; eventChrome: EventChromePayload; data: ProgressScreenData; focusStepId?: StepId }
   | { kind: 'event-guests'; eventChrome: EventChromePayload; data: GuestScreenData; importing: boolean; initialPopup: GuestKpiPopup | null }
   | { kind: 'event-namecards'; eventChrome: EventChromePayload; data: GuestScreenData }
   | { kind: 'event-seating'; eventChrome: EventChromePayload; data: SeatingData }
-  | { kind: 'event-booths'; eventChrome: EventChromePayload; data: BoothsData; tab: BoothTab }
   | { kind: 'event-invitations'; eventChrome: EventChromePayload; data: InvitationScreenData; preselect: string[] }
   | { kind: 'event-invitations-form'; eventChrome: EventChromePayload; data: FormScreenData }
   | { kind: 'event-invitations-log'; eventChrome: EventChromePayload; data: DeliveryLogData }
@@ -120,7 +119,6 @@ export type RoutePayload =
   | { kind: 'print-plan'; plan: EventPlan; today: string }
   | { kind: 'print-guests'; printKind: PrintKind; themeId: string; eventId: EventId; eventName: string; org: OrgIdentity; guests: ReturnType<typeof onlyGuest>; guestId: ReturnType<typeof parseUuid<'Guest'>> }
   | { kind: 'print-seating'; data: SeatingData }
-  | { kind: 'print-booths'; data: BoothsData }
   | { kind: 'print-car-pass'; data: LiveScreenData }
   | { kind: 'print-reports'; printable: NonNullable<Awaited<ReturnType<typeof printableReport>>> };
 
@@ -204,7 +202,6 @@ export async function loadBootstrapPayload(
 }
 
 const EVENT_POPUPS: ReadonlyArray<EventKpiPopup> = ['daily', 'all', 'completed', 'overdue'];
-const BOOTH_TABS: Readonly<Record<string, BoothTab>> = { booths: 'floorplan', 'booths/list': 'list', 'booths/schedule': 'schedule' };
 const LIVE_TABS: Readonly<Record<string, LiveTab>> = { live: 'checkin', 'live/duty': 'duty', 'live/incidents': 'incidents', 'live/monitor': 'monitor' };
 const REPORT_TABS: Readonly<Record<string, ReportsTab>> = { reports: 'daily', 'reports/bidding': 'bidding', 'reports/dashboard': 'dashboard', 'reports/media': 'media', 'reports/official': 'official' };
 
@@ -356,18 +353,22 @@ export async function loadRouteData(
     return { kind: 'admin-halls', templates, usage: Object.fromEntries(usage) };
   }
 
+  const loadHallOptions = (): Promise<ReadonlyArray<EventHallOption>> =>
+    listHallTemplates(ctx).then((hs) => hs.map(({ id: hid, name, location }) => ({ id: hid, name, location })), () => []);
+
   if (path === '/events') {
     if (!can(actor, 'progress.read')) return denyToHome();
-    const [plans, templates] = await Promise.all([listEventPlans(ctx), listTemplates(ctx)]);
-    const data = await screenData(ctx, plans, templates);
+    const [plans, templates, halls] = await Promise.all([listEventPlans(ctx), listTemplates(ctx), loadHallOptions()]);
+    const data = await screenData(ctx, plans, templates, halls);
     const initialPopup = EVENT_POPUPS.find((p) => p === sp.popup) ?? null;
     return { kind: 'events', data, initialPopup };
   }
   if (path === '/events/new') {
     if (!can(actor, 'progress.create')) return { kind: 'redirect', to: '/events?denied=1' };
-    const { createDepartments, today } = await screenData(ctx, [], []);
+    const halls = await loadHallOptions();
+    const { createDepartments, today, hallTemplates } = await screenData(ctx, [], [], halls);
     if (createDepartments.length === 0) return { kind: 'redirect', to: '/events?denied=1' };
-    return { kind: 'events-new', departments: createDepartments, today };
+    return { kind: 'events-new', departments: createDepartments, hallTemplates: hallTemplates ?? halls, today };
   }
   if (path === '/events/summary') {
     if (!can(actor, 'progress.read')) return denyToHome();
@@ -393,6 +394,9 @@ export async function loadRouteData(
       pickable: await pickableEventsFor(ctx),
     };
 
+    const loadHallOptions = (): Promise<ReadonlyArray<EventHallOption>> =>
+      listHallTemplates(ctx).then((hs) => hs.map(({ id: hid, name, location }) => ({ id: hid, name, location })), () => []);
+
     if (subPath === 'overview') {
       const plan = await readEventPlan(ctx, id);
       if (!plan) return { kind: 'not_found' };
@@ -401,12 +405,14 @@ export async function loadRouteData(
         const k = guestKpis(await readRoster(ctx, plan.event.id), plan.event.targetGuests);
         guests = { total: k.total, target: k.target, attending: k.attending, pending: k.pending, seated: k.seated };
       }
-      return { kind: 'event-overview', eventChrome, data: await screenData(ctx, [plan], await listTemplates(ctx)), guests };
+      const [templates, halls] = await Promise.all([listTemplates(ctx), loadHallOptions()]);
+      return { kind: 'event-overview', eventChrome, data: await screenData(ctx, [plan], templates, halls), guests };
     }
     if (subPath === 'plan') {
       const plan = await readEventPlan(ctx, id);
       if (!plan) return { kind: 'not_found' };
-      return { kind: 'event-plan', eventChrome, data: await screenData(ctx, [plan], await listTemplates(ctx)), focusStepId: parseUuid<'Step'>(sp.step ?? '') ?? undefined };
+      const [templates, halls] = await Promise.all([listTemplates(ctx), loadHallOptions()]);
+      return { kind: 'event-plan', eventChrome, data: await screenData(ctx, [plan], templates, halls), focusStepId: parseUuid<'Step'>(sp.step ?? '') ?? undefined };
     }
     if (subPath === 'plan/print') {
       const plan = await readEventPlan(ctx, id);
@@ -457,14 +463,8 @@ export async function loadRouteData(
       if (!can(actor, 'venue.seating.read', scope)) return denyToHome();
       return { kind: 'print-seating', data: await seatingScreen(ctx, event) };
     }
-    const boothTab = BOOTH_TABS[subPath];
-    if (boothTab) {
-      if (!can(actor, 'venue.booths.read', scope)) return denyToHome();
-      return { kind: 'event-booths', eventChrome, data: await boothsScreen(ctx, event), tab: boothTab };
-    }
-    if (subPath === 'booths/print') {
-      if (!can(actor, 'venue.booths.read', scope)) return denyToHome();
-      return { kind: 'print-booths', data: await boothsScreen(ctx, event) };
+    if (subPath === 'booths' || subPath.startsWith('booths/')) {
+      return { kind: 'redirect', to: `/events/${id}/overview` };
     }
     if (subPath === 'invitations') {
       const preselect = typeof sp.guests === 'string' ? sp.guests.split(',').filter(Boolean) : [];

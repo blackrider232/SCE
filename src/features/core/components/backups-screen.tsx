@@ -38,7 +38,7 @@ export function BackupsScreen({ backups, canRestore }: { backups: ReadonlyArray<
     const ok = await dialogs.confirm({
       title: `Khôi phục bản #${b.id} (${when(b)})?`,
       text:
-        `Toàn bộ sự kiện, tiến độ, khách mời, chỗ ngồi, gian hàng, hiện trường, báo cáo, biểu mẫu, hội trường, tham số và ngày nghỉ sẽ trở về như lúc ${when(b)}. ` +
+        `Toàn bộ sự kiện, tiến độ, khách mời, chỗ ngồi, hiện trường, báo cáo, biểu mẫu, hội trường, tham số và ngày nghỉ sẽ trở về như lúc ${when(b)}. ` +
         'Thay đổi sau thời điểm đó sẽ mất khỏi màn hình. Tài khoản, phân quyền và nhật ký kiểm toán giữ nguyên. ' +
         'Trước khi khôi phục, hệ thống tự tạo một bản sao lưu dữ liệu hiện tại, nên có thể khôi phục ngược lại.',
       confirmLabel: 'Khôi phục',

@@ -73,14 +73,12 @@ function guestLines(f: DashboardFigures): string[] {
 }
 
 function boothAndBiddingLines(f: DashboardFigures): string[] {
-  const booths = f.boothsTotal === 0 ? '- Sự kiện chưa có gian hàng.' : `- Gian hàng đã chốt: ${f.boothsConfirmed}/${f.boothsTotal}; đang thẩm định: ${f.boothsReviewing}.`;
-  if (f.packages === 0) return [booths, '- Chưa có gói thầu nào được nhập cho sự kiện.'];
+  if (f.packages === 0) return ['- Chưa có gói thầu nào được nhập cho sự kiện.'];
   const head = `- Gói thầu (số liệu nhập tay): ${f.packages} gói, tổng dự toán ${money(f.biddingBudget)}.`;
-  if (f.packagesAwarded === 0) return [booths, head, '- Chưa có gói thầu nào có giá trúng thầu.'];
+  if (f.packagesAwarded === 0) return [head, '- Chưa có gói thầu nào có giá trúng thầu.'];
   const rate = f.biddingSavingsPercent;
   const result = rate === null ? '' : rate >= 0 ? `, tiết kiệm ${formatPercent2(rate)}` : `, vượt dự toán ${formatPercent2(-rate)}`;
   return [
-    booths,
     head,
     `- ${f.packagesAwarded} gói đã có giá trúng thầu: tổng giá trúng thầu ${money(f.biddingWinning)} trên dự toán ${money(f.biddingAwardedBudget)}${result}.`,
   ];
@@ -104,7 +102,7 @@ export function dailyReportDocument(r: Pick<IssuedReport, 'reportDate' | 'eventD
         ],
       },
       { heading: 'II. Công tác mời đại biểu và xác nhận tham dự', paragraphs: guestLines(f) },
-      { heading: 'III. Gian hàng, gói thầu và kinh phí', paragraphs: boothAndBiddingLines(f) },
+      { heading: 'III. Gói thầu và kinh phí', paragraphs: boothAndBiddingLines(f) },
       {
         heading: 'IV. Khó khăn, vướng mắc và kiến nghị',
         paragraphs: r.blockers.trim() ? r.blockers.split(/\n+/).map((p) => p.trim()).filter(Boolean) : ['Không có.'],

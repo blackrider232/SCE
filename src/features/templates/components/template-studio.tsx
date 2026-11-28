@@ -30,9 +30,10 @@ export function TemplateStudio({ templates, events, today, isAdmin, params }: St
   const toast = useToast();
   const [state, setState] = useState<StudioState>(() => initialState(params, events, today));
   const preview = useRef<HTMLDivElement>(null);
-  const counts = useMemo(() => catalogCounts(templates), [templates]);
-  const selected = pickTemplate(templates, state.templateId);
-  const visible = useMemo(() => filterTemplates(templates, { level: state.level, query: state.query }), [templates, state.level, state.query]);
+  const visibleCatalog = useMemo(() => templates.filter((t) => t.id !== 'form_truc_gianhang'), [templates]);
+  const counts = useMemo(() => catalogCounts(visibleCatalog), [visibleCatalog]);
+  const selected = pickTemplate(visibleCatalog, state.templateId);
+  const visible = useMemo(() => filterTemplates(visibleCatalog, { level: state.level, query: state.query }), [visibleCatalog, state.level, state.query]);
   const event = events.find((e) => e.id === state.eventId) ?? null;
   const change = (patch: Partial<StudioState>) => setState((s) => ({ ...s, ...patch }));
 

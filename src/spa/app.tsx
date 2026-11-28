@@ -32,7 +32,7 @@ import { CarPassPrint, LiveScreen } from '@/features/live';
 import { EventOverview, EventsDashboard, NewEvent, PlanView, PrintPlan, PrintSummary } from '@/features/progress';
 import { PrintDailyReport, ReportsScreen } from '@/features/reports';
 import { AdminTemplates, PrintTemplate, TemplateStudio } from '@/features/templates';
-import { AdminHalls, BoothsView, PrintBooths, PrintSeating, SeatingView } from '@/features/venue';
+import { AdminHalls, PrintSeating, SeatingView } from '@/features/venue';
 import { stripBasePath, withBasePath } from './base-path';
 import { demoBootstrap, demoLoadPage, resetDemoDatabase } from './demo-runtime';
 import { SpaRouterProvider, type SpaRouterState } from './next-navigation';
@@ -367,7 +367,7 @@ function renderRouteContent(payload: RoutePayload, actor: Actor): { isPrint: boo
     case 'events':
       return { isPrint: false, node: <EventsDashboard key={payload.initialPopup ?? ''} data={payload.data} initialPopup={payload.initialPopup} /> };
     case 'events-new':
-      return { isPrint: false, node: <NewEvent departments={payload.departments} today={payload.today as never} /> };
+      return { isPrint: false, node: <NewEvent departments={payload.departments} hallTemplates={payload.hallTemplates} today={payload.today as never} /> };
     case 'event-overview':
       return {
         isPrint: false,
@@ -410,15 +410,6 @@ function renderRouteContent(payload: RoutePayload, actor: Actor): { isPrint: boo
         node: (
           <EventScopedFrame chrome={payload.eventChrome} actor={actor}>
             <SeatingView data={payload.data} />
-          </EventScopedFrame>
-        ),
-      };
-    case 'event-booths':
-      return {
-        isPrint: false,
-        node: (
-          <EventScopedFrame chrome={payload.eventChrome} actor={actor}>
-            <BoothsView data={payload.data} tab={payload.tab} />
           </EventScopedFrame>
         ),
       };
@@ -492,8 +483,6 @@ function renderRouteContent(payload: RoutePayload, actor: Actor): { isPrint: boo
       };
     case 'print-seating':
       return { isPrint: true, node: <PrintSeating data={payload.data} /> };
-    case 'print-booths':
-      return { isPrint: true, node: <PrintBooths data={payload.data} /> };
     case 'print-car-pass':
       return { isPrint: true, node: <CarPassPrint data={payload.data} /> };
     case 'print-reports':

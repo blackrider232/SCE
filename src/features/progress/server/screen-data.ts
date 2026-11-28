@@ -10,7 +10,12 @@ import type { PlanScreenData } from '../components/plan-context';
 import { canAssignSteps, canCompleteStep, eventScope } from '../domain/access';
 import { CHAIR_DEPARTMENTS } from '../domain/schemas';
 
-export async function screenData(ctx: RequestContext, plans: ReadonlyArray<EventPlan>, templates: PlanScreenData['templates']): Promise<PlanScreenData> {
+export async function screenData(
+  ctx: RequestContext,
+  plans: ReadonlyArray<EventPlan>,
+  templates: PlanScreenData['templates'],
+  hallTemplates: PlanScreenData['hallTemplates'] = [],
+): Promise<PlanScreenData> {
   const { actor } = ctx;
   const perms = Object.fromEntries(plans.map(({ event, groups }) => {
     const lead = { departments: [event.department], members: event.members };
@@ -32,5 +37,6 @@ export async function screenData(ctx: RequestContext, plans: ReadonlyArray<Event
     // The creator becomes a member, which is all an `assigned` grant adds to the department rule.
     createDepartments: CHAIR_DEPARTMENTS.filter((d) => can(actor, 'progress.create', { departments: [d], members: [actor.profile.id] })),
     templates,
+    hallTemplates,
   };
 }

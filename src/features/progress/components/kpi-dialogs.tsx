@@ -2,10 +2,10 @@
 
 import Link from 'next/link';
 import type { ReactNode } from 'react';
-import { Badge, Button, Dialog, EmptyState, ProgressBar, StatusBadge } from '@/components/ui';
+import { Badge, Button, Dialog, EmptyState, ProgressBar } from '@/components/ui';
 import { useCalendar, useSettings } from '@/core/auth';
 import { formatCountdown, formatVNDate } from '@/core/dates';
-import { departmentByName, EVENT_TYPES } from '@/core/vocab';
+import { departmentByName } from '@/core/vocab';
 import { completedSteps, focusSteps, isUpcoming, overdueSteps, type PlanSummary, type StepRef } from '../domain/dashboard';
 import { shortDate } from '../domain/plan-filter';
 import { UNASSIGNED } from './plan-board';
@@ -117,7 +117,6 @@ export function KpiDialog({ popup, summaries, onClose, onOpen }: {
                     <span className="min-w-0 flex-1 basis-64">
                       <span className="flex flex-wrap items-center gap-1.5">
                         <span className="font-semibold text-ink">{event.name}</span>
-                        <StatusBadge registry={EVENT_TYPES} value={event.type} size="sm" />
                       </span>
                       <span className="block text-xs text-ink-muted">{formatVNDate(event.eventDate)} · {formatCountdown(s.countdown)} · {event.location || 'Chưa chốt địa điểm'}</span>
                     </span>
