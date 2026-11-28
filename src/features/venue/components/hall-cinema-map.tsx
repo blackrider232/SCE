@@ -348,8 +348,13 @@ export function HallCinemaMap({
             aspectRatio: `${cinema.width} / ${cinema.height}`,
           }}
         >
-          {/* Pure White Architectural Rectangular Border */}
-          <ArchitecturalSvg cinema={cinema} />
+          {/* Pure White Architectural Rectangular Border & 2-Floor Divider */}
+          <ArchitecturalSvg
+            cinema={cinema}
+            twoFloors={layoutConfig.floors.length >= 2}
+            activeFloor={activeFloor}
+            floorNames={layoutConfig.floors}
+          />
 
           {/* Custom Background Shapes (Rect, Circle, Text Box) behind seats and fixtures */}
           {visibleShapes.map((shape) => (
@@ -791,7 +796,7 @@ function FixtureOverlay({
       role={editable ? 'button' : undefined}
       tabIndex={editable ? 0 : undefined}
       aria-label={`${meta.label}: ${fixture.label} (${FIXTURE_POSITIONS[fixture.position].short})`}
-      title={`${meta.label}: ${fixture.label}${fixture.note ? ` · ${fixture.note}` : ''}${editable ? ' (Bấm chọn hoặc kéo thả để di chuyển)' : ''}`}
+      title={fixture.label}
       onClick={onClick}
       onPointerDown={onPointerDown}
       onKeyDown={(e) => {
@@ -901,8 +906,26 @@ function ShapeOverlay({
   );
 }
 
-function ArchitecturalSvg({ cinema }: { cinema: CinemaLayout }) {
+function ArchitecturalSvg({
+  cinema,
+  twoFloors,
+  activeFloor,
+  floorNames,
+}: {
+  cinema: CinemaLayout;
+  twoFloors: boolean;
+  activeFloor: 'all' | number;
+  floorNames: ReadonlyArray<{ level: number; name: string }>;
+}) {
   const { width, height } = cinema;
+  const f1Name = floorNames.find((f) => f.level === 1)?.name ?? 'Tầng 1 (Sàn chính)';
+  const f2Name = floorNames.find((f) => f.level === 2)?.name ?? 'Tầng 2 (Ban công)';
+  const dividerY = cinema.floorBounds[2]
+    ? Math.max(120, cinema.floorBounds[2].yMin - 18)
+    : cinema.floorBounds[1]
+      ? Math.min(height - 96, cinema.floorBounds[1].yMax + 24)
+      : Math.round(height * 0.65);
+
   return (
     <svg
       viewBox={`0 0 ${width} ${height}`}
@@ -911,6 +934,31 @@ function ArchitecturalSvg({ cinema }: { cinema: CinemaLayout }) {
     >
       <rect x="0" y="0" width={width} height={height} fill="var(--surface)" />
       <rect x="24" y="16" width={width - 48} height={height - 32} rx="10" fill="var(--surface)" stroke="var(--line-strong)" strokeWidth="2.5" />
+      {twoFloors && activeFloor === 'all' && (
+        <g>
+          <text x="40" y="38" fill="var(--ink-muted)" fontSize="11" fontWeight="700">
+            {f1Name.toUpperCase()}
+          </text>
+          <line
+            data-floor-divider="true"
+            x1="24"
+            y1={dividerY}
+            x2={width - 24}
+            y2={dividerY}
+            stroke="var(--line-strong)"
+            strokeWidth="2"
+            strokeDasharray="8 5"
+          />
+          <text x="40" y={dividerY + 20} fill="var(--ink-muted)" fontSize="11" fontWeight="700">
+            {f2Name.toUpperCase()}
+          </text>
+        </g>
+      )}
+      {twoFloors && activeFloor !== 'all' && (
+        <text x="40" y="38" fill="var(--ink-muted)" fontSize="11" fontWeight="700">
+          {(activeFloor === 2 ? f2Name : f1Name).toUpperCase()}
+        </text>
+      )}
     </svg>
   );
 }

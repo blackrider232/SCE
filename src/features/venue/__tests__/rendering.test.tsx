@@ -115,11 +115,15 @@ describe('seating chart', () => {
         { id: 'f2', type: 'standee' as const, label: 'Standee chào mừng', position: 'foyer' as const, floor: 1 },
       ],
     };
-    const { user } = renderUi(withAppContext(<SeatingView data={seating({ hall: { eventId: E, templateId: T, zones: twoFloorZones, layoutConfig, version: v1 }, seats: [] })} />));
+    const { container, user } = renderUi(withAppContext(<SeatingView data={seating({ hall: { eventId: E, templateId: T, zones: twoFloorZones, layoutConfig, version: v1 }, seats: [] })} />));
     expect(screen.getByText('Chưa phân chia khu vực đại biểu')).toBeInTheDocument();
     expect(screen.getByText('Màn LED chính')).toBeInTheDocument();
     expect(screen.getByText('Standee chào mừng')).toBeInTheDocument();
+    expect(container.querySelector('[data-floor-divider="true"]')).not.toBeNull();
+    expect(screen.getByTitle('Màn LED chính')).toBeInTheDocument();
+    expect(container.querySelector('[title*="kéo thả"]')).toBeNull();
     await user.click(screen.getByRole('button', { name: 'Tầng 2 (Ban công) (4)' }));
+    expect(container.querySelector('[data-floor-divider="true"]')).toBeNull();
     expect(screen.queryByRole('heading', { name: 'Khu A T1' })).toBeNull();
     expect(screen.getByRole('heading', { name: 'Khu J T2' })).toBeInTheDocument();
   });
