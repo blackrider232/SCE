@@ -247,6 +247,21 @@ describe('migrate-from-v2', () => {
                     deadline: '16/04/2026',
                     originalDays: 1,
                     originalDayType: 'workday',
+                    completed: false,
+                    links: [],
+                    templateForm: {
+                      name: 'Custom_V2.docx',
+                      url: 'https://v2-tunnel.trycloudflare.com/api/storage/files/Custom_V2.docx',
+                      type: 'file',
+                      updatedAt: '2026-04-16T00:00:00Z',
+                      updatedBy: 'Vũ Xuân Hoàng',
+                    },
+                  },
+                  {
+                    name: 'Kế hoạch và dự toán (Giám đốc Trung tâm)',
+                    deadline: '17/04/2026',
+                    originalDays: 1,
+                    originalDayType: 'workday',
                     completed: true,
                     completedBy: 'Vũ Xuân Hoàng',
                     completedAt: '16/04/2026 10:15',
@@ -257,8 +272,8 @@ describe('migrate-from-v2', () => {
                       },
                     ],
                     templateForm: {
-                      name: 'BM01A.docx',
-                      url: './bieu_mau_goc/01_Ke_hoach_va_Du_toan_Nhiem_vu/BM01A.docx',
+                      name: 'BM01B.docx',
+                      url: './bieu_mau_goc/01_Ke_hoach_va_Du_toan_Nhiem_vu/BM01B.docx',
                     },
                   },
                 ],
@@ -277,7 +292,7 @@ describe('migrate-from-v2', () => {
       profiles: 4,
       missions: 1,
       packages: 1,
-      steps: 1,
+      steps: 2,
       activity: 1,
       files: 0,
     });
@@ -307,9 +322,15 @@ describe('migrate-from-v2', () => {
       owner_name: 'Vũ Xuân Hoàng',
     });
 
-    const stepRes = await pglite.query<{ links: Array<{ name: string; url: string }> }>(
-      `select links from public.sce_tcsk_bid_steps`,
-    );
-    expect(stepRes.rows[0]?.links[0]?.url).toBe('/api/storage/files/dauthau/To_trinh.pdf');
+    const stepRes = await pglite.query<{
+      completed: boolean;
+      links: Array<{ name: string; url: string }>;
+      template_form: { name: string; url: string } | null;
+    }>(`select completed, links, template_form from public.sce_tcsk_bid_steps order by sort asc`);
+    expect(stepRes.rows).toHaveLength(2);
+    expect(stepRes.rows[0]?.completed).toBe(false);
+    expect(stepRes.rows[0]?.template_form?.url).toBe('/api/storage/files/dauthau/Custom_V2.docx');
+    expect(stepRes.rows[1]?.completed).toBe(true);
+    expect(stepRes.rows[1]?.links[0]?.url).toBe('/api/storage/files/dauthau/To_trinh.pdf');
   });
 });

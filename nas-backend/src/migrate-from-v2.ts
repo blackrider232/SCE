@@ -546,46 +546,51 @@ export async function importV2Bundle(
     }
 
     let importedSteps = 0;
-    for (let i = 0; i < bundle.steps.length; i += 1) {
-      const s = bundle.steps[i]!;
-      const oldPkgId = String(s.sub_task_id ?? s.package_id ?? s.packageId ?? '');
-      const packageId = packageIdMap.get(oldPkgId);
-      if (!packageId) continue;
-      const oldStepId = String(s.id ?? `${oldPkgId}:${i}`);
-      const id = stableUuid('step', oldStepId);
-      const links = rewriteUploadLinks(s.links, uploadMap);
-      const subTasks = Array.isArray(s.sub_tasks ?? s.subTasks) ? (s.sub_tasks ?? s.subTasks) : [];
-      const templateForm = rewriteTemplateForm(s.template_form ?? s.templateForm ?? null, uploadMap);
-      const stepName = String(s.name ?? '').trim() || `Bước ${i + 1}`;
-      const days = Math.max(0, Math.round(Number(s.days ?? s.originalDays ?? 0) || 0));
+    await conn.query("set local session_replication_role = 'replica'");
+    try {
+      for (let i = 0; i < bundle.steps.length; i += 1) {
+        const s = bundle.steps[i]!;
+        const oldPkgId = String(s.sub_task_id ?? s.package_id ?? s.packageId ?? '');
+        const packageId = packageIdMap.get(oldPkgId);
+        if (!packageId) continue;
+        const oldStepId = String(s.id ?? `${oldPkgId}:${i}`);
+        const id = stableUuid('step', oldStepId);
+        const links = rewriteUploadLinks(s.links, uploadMap);
+        const subTasks = Array.isArray(s.sub_tasks ?? s.subTasks) ? (s.sub_tasks ?? s.subTasks) : [];
+        const templateForm = rewriteTemplateForm(s.template_form ?? s.templateForm ?? null, uploadMap);
+        const stepName = String(s.name ?? '').trim() || `Bước ${i + 1}`;
+        const days = Math.max(0, Math.round(Number(s.days ?? s.originalDays ?? 0) || 0));
 
-      await conn.query(
-        `insert into public.sce_tcsk_bid_steps (
-           id, package_id, sort, name, deadline, days, day_type, completed,
-           completed_by_name, completed_at, links, sub_tasks, template_form, template_step_uid, is_custom
-         ) values (
-           $1::uuid, $2::uuid, $3::integer, $4, $5::date, $6::integer, $7, $8,
-           $9, $10::timestamptz, $11::jsonb, $12::jsonb, $13::jsonb, $14, $15
-         ) on conflict (id) do nothing`,
-        [
-          id,
-          packageId,
-          Number(s.sort ?? (i + 1) * 10),
-          stepName,
-          parseIso(s.deadline, '2026-01-01'),
-          days,
-          String(s.day_type ?? s.dayType ?? s.originalDayType ?? 'workday') === 'calendar' ? 'calendar' : 'workday',
-          Boolean(s.completed),
-          String(s.completed_by_name ?? s.completedByName ?? s.completedBy ?? ''),
-          parseTimestamptz(s.completed_at ?? s.completedAt, null),
-          JSON.stringify(links),
-          JSON.stringify(subTasks),
-          templateForm ? JSON.stringify(templateForm) : null,
-          s.template_step_uid ?? s.templateStepUid ?? null,
-          Boolean(s.is_custom ?? s.isCustom),
-        ],
-      );
-      importedSteps += 1;
+        await conn.query(
+          `insert into public.sce_tcsk_bid_steps (
+             id, package_id, sort, name, deadline, days, day_type, completed,
+             completed_by_name, completed_at, links, sub_tasks, template_form, template_step_uid, is_custom
+           ) values (
+             $1::uuid, $2::uuid, $3::integer, $4, $5::date, $6::integer, $7, $8,
+             $9, $10::timestamptz, $11::jsonb, $12::jsonb, $13::jsonb, $14, $15
+           ) on conflict (id) do nothing`,
+          [
+            id,
+            packageId,
+            Number(s.sort ?? (i + 1) * 10),
+            stepName,
+            parseIso(s.deadline, '2026-01-01'),
+            days,
+            String(s.day_type ?? s.dayType ?? s.originalDayType ?? 'workday') === 'calendar' ? 'calendar' : 'workday',
+            Boolean(s.completed),
+            String(s.completed_by_name ?? s.completedByName ?? s.completedBy ?? ''),
+            parseTimestamptz(s.completed_at ?? s.completedAt, null),
+            JSON.stringify(links),
+            JSON.stringify(subTasks),
+            templateForm ? JSON.stringify(templateForm) : null,
+            s.template_step_uid ?? s.templateStepUid ?? null,
+            Boolean(s.is_custom ?? s.isCustom),
+          ],
+        );
+        importedSteps += 1;
+      }
+    } finally {
+      await conn.query("set local session_replication_role = 'origin'").catch(() => {});
     }
 
     let importedActivity = 0;
