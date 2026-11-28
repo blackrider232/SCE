@@ -1,7 +1,9 @@
 'use client';
 
-import { useId, useState, type ChangeEvent, type FocusEventHandler, type Ref } from 'react';
+import { useEffect, useId, useRef, useState, type ChangeEvent, type FocusEventHandler, type Ref } from 'react';
 import { useController, useWatch } from 'react-hook-form';
+import type { IsoDate } from '@/core/brand';
+import { formatVNDate, parseIsoDate, parseVNDate } from '@/core/dates';
 import type {
   CheckboxProps, DateInputProps, MoneyInputProps, NumberInputProps, RadioGroupProps, SelectProps, SwitchProps, TextareaProps,
   TextInputProps, TimeInputProps,
@@ -121,24 +123,202 @@ function MoneyBox({ id, name, digits, aria, inputRef, onBlur, onDigits }: {
   );
 }
 
-export function DateInput({ name, min, max, showHolidays }: DateInputProps) {
-  const { id, form, register, aria } = useControl(name);
+/** Always displays and accepts dd/mm/yyyy while storing canonical 'YYYY-MM-DD' in the form/state. */
+export function DateInput(props: DateInputProps) {
+  const { id: metaId, form, aria } = useControlMeta(props.name);
+  const id = props.id ?? metaId;
   const noteId = useId();
-  const note = showHolidays && form ? <HolidayNote name={name} id={noteId} /> : null;
+  const note = props.showHolidays && form ? <HolidayNote name={props.name} id={noteId} /> : null;
+  const describedBy = [aria['aria-describedby'], note ? noteId : null].filter(Boolean).join(' ') || undefined;
+  const inputAria = { ...aria, 'aria-describedby': describedBy };
   return (
     <>
-      <input
-        id={id}
-        type="date"
-        min={min}
-        max={max}
-        className={controlClass}
-        {...register}
-        {...aria}
-        aria-describedby={[aria['aria-describedby'], note ? noteId : null].filter(Boolean).join(' ') || undefined}
-      />
+      {form && props.value === undefined
+        ? <DateInBound id={id} {...props} aria={inputAria} />
+        : <DateInControlled id={id} {...props} aria={inputAria} />}
       {note}
     </>
+  );
+}
+
+function DateInBound({ id, name, min, max, label, disabled, aria }: DateInputProps & { id: string; aria: object }) {
+  const { field } = useController({ name });
+  const value = typeof field.value === 'string' ? field.value : '';
+  return (
+    <DateBox
+      id={id}
+      name={name}
+      min={min}
+      max={max}
+      label={label}
+      disabled={disabled}
+      value={value}
+      aria={aria}
+      bound
+      inputRef={field.ref}
+      onBlur={field.onBlur}
+      onValue={(next) => field.onChange(next)}
+    />
+  );
+}
+
+function DateInControlled({ id, name, min, max, label, disabled, value, onChange, aria }: DateInputProps & { id: string; aria: object }) {
+  const [local, setLocal] = useState<IsoDate | ''>('');
+  const current = value !== undefined ? value : local;
+  return (
+    <DateBox
+      id={id}
+      name={name}
+      min={min}
+      max={max}
+      label={label}
+      disabled={disabled}
+      value={current}
+      aria={aria}
+      bound={false}
+      onValue={(next) => {
+        const clean = (parseIsoDate(next) ?? '') as IsoDate | '';
+        if (value === undefined) setLocal(clean);
+        onChange?.(clean);
+      }}
+    />
+  );
+}
+
+function formatTypedVNDate(raw: string, prev: string): string {
+  if (raw.length <= prev.length) return raw;
+  if (!/^[\d/]+$/.test(raw)) return raw;
+  const digits = raw.replace(/\D/g, '').slice(0, 8);
+  if (digits.length < 2) return digits;
+  if (digits.length === 2) return `${digits}/`;
+  if (digits.length < 4) return `${digits.slice(0, 2)}/${digits.slice(2)}`;
+  if (digits.length === 4) return `${digits.slice(0, 2)}/${digits.slice(2)}/`;
+  return `${digits.slice(0, 2)}/${digits.slice(2, 4)}/${digits.slice(4)}`;
+}
+
+function DateBox({ id, name, min, max, label, disabled, value, aria, bound, inputRef, onBlur, onValue }: {
+  id: string; name: string; min?: IsoDate; max?: IsoDate; label?: string; disabled?: boolean;
+  value: string; aria: object; bound: boolean; inputRef?: Ref<HTMLInputElement>;
+  onBlur?: () => void; onValue: (next: string) => void;
+}) {
+  const pickerRef = useRef<HTMLInputElement>(null);
+  const lastEmitted = useRef(value);
+  const initialIso = parseIsoDate(value);
+  const [text, setText] = useState(() => (initialIso ? formatVNDate(initialIso) : value));
+
+  useEffect(() => {
+    if (value === lastEmitted.current) return;
+    lastEmitted.current = value;
+    const parsed = value ? parseIsoDate(value) : null;
+    setText(parsed ? formatVNDate(parsed) : value);
+  }, [value]);
+
+  const emit = (next: string) => {
+    lastEmitted.current = next;
+    onValue(next);
+  };
+
+  const validIso = parseIsoDate(value) ?? '';
+
+  const handleChange = (e: ChangeEvent<HTMLInputElement>) => {
+    const formatted = formatTypedVNDate(e.target.value, text);
+    setText(formatted);
+    const trimmed = formatted.trim();
+    if (trimmed === '') {
+      emit('');
+      return;
+    }
+    const parsed = parseVNDate(trimmed);
+    if (parsed) emit(parsed);
+  };
+
+  const handleBlur = () => {
+    const trimmed = text.trim();
+    if (trimmed === '') {
+      setText('');
+      emit('');
+      onBlur?.();
+      return;
+    }
+    const parsed = parseVNDate(trimmed);
+    if (parsed) {
+      setText(formatVNDate(parsed));
+      emit(parsed);
+      onBlur?.();
+      return;
+    }
+    if (bound) {
+      emit(trimmed);
+    } else {
+      setText(validIso ? formatVNDate(validIso) : '');
+    }
+    onBlur?.();
+  };
+
+  const openPicker = () => {
+    const picker = pickerRef.current as (HTMLInputElement & { showPicker?: () => void }) | null;
+    if (!picker || disabled) return;
+    try {
+      if (typeof picker.showPicker === 'function') picker.showPicker();
+      else picker.click();
+    } catch {
+      picker.click();
+    }
+  };
+
+  return (
+    <div className="relative">
+      <input
+        id={id}
+        name={name}
+        ref={inputRef}
+        type="text"
+        inputMode="numeric"
+        autoComplete="off"
+        autoCorrect="off"
+        autoCapitalize="none"
+        spellCheck={false}
+        placeholder="dd/mm/yyyy"
+        maxLength={10}
+        disabled={disabled}
+        aria-label={label}
+        value={text}
+        onChange={handleChange}
+        onBlur={handleBlur}
+        className={mergeClass(controlClass, 'pr-10 tabular-nums')}
+        {...aria}
+      />
+      <input
+        ref={pickerRef}
+        type="date"
+        tabIndex={-1}
+        aria-hidden="true"
+        min={min}
+        max={max}
+        disabled={disabled}
+        value={validIso}
+        onChange={(e) => {
+          const picked = parseIsoDate(e.target.value);
+          if (!picked) {
+            setText('');
+            emit('');
+            return;
+          }
+          setText(formatVNDate(picked));
+          emit(picked);
+        }}
+        className="pointer-events-none absolute right-2 top-1/2 size-0 opacity-0"
+      />
+      <button
+        type="button"
+        disabled={disabled}
+        aria-label="Chọn ngày trên lịch"
+        onClick={openPicker}
+        className="absolute right-1.5 top-1/2 flex size-8 -translate-y-1/2 items-center justify-center rounded-control text-ink-muted transition-colors hover:bg-surface-3 hover:text-ink disabled:pointer-events-none disabled:opacity-50"
+      >
+        <Icon name="calendar" size={16} />
+      </button>
+    </div>
   );
 }
 

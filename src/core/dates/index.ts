@@ -59,6 +59,22 @@ export function parseIsoDate(raw: unknown): IsoDate | null {
   return raw.trim() as IsoDate;
 }
 
+const VN_DATE = /^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})$/;
+
+/** Accepts 'dd/mm/yyyy', 'd/m/yyyy', '-' or '.' separators, plus canonical 'YYYY-MM-DD'. */
+export function parseVNDate(raw: unknown): IsoDate | null {
+  if (typeof raw !== 'string') return null;
+  const trimmed = raw.trim();
+  const m = VN_DATE.exec(trimmed);
+  if (m) {
+    const [d, mo, y] = [Number(m[1]), Number(m[2]), Number(m[3])];
+    const back = new Date(Date.UTC(y, mo - 1, d));
+    if (back.getUTCFullYear() !== y || back.getUTCMonth() !== mo - 1 || back.getUTCDate() !== d) return null;
+    return `${m[3]}-${pad2(mo)}-${pad2(d)}` as IsoDate;
+  }
+  return parseIsoDate(trimmed);
+}
+
 /** Accepts 'H:mm', 'HH:mm' and Postgres 'HH:mm:ss'. */
 export function parseHHmm(raw: unknown): HHmm | null {
   if (typeof raw !== 'string') return null;

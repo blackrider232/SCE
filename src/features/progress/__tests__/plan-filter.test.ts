@@ -57,8 +57,8 @@ describe('deadline words', () => {
     expect(deadlineStatus('due_soon', 2)).toEqual({ text: 'còn 2 ngày', tone: 'warning' });
     expect(deadlineStatus('upcoming', 7)).toEqual({ text: 'còn 7 ngày', tone: 'muted' });
   });
-  it('drops the year only when it is this year', () => {
-    expect(shortDate('2026-11-13' as IsoDate, today)).toBe('13/11');
+  it('always formats as dd/mm/yyyy regardless of year', () => {
+    expect(shortDate('2026-11-13' as IsoDate, today)).toBe('13/11/2026');
     expect(shortDate('2027-01-05' as IsoDate, today)).toBe('05/01/2027');
   });
 });

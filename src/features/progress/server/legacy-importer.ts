@@ -3,7 +3,7 @@
 // deterministic: every id is a uuid v5 of the legacy coordinates, scoped by
 // event, because legacy group and template step ids repeat across events (m2 BUG-01).
 
-import { combineVN, parseHHmm, parseInstant, parseIsoDate, todayVN } from '@/core/dates';
+import { combineVN, formatVNDate, parseHHmm, parseInstant, parseIsoDate, todayVN } from '@/core/dates';
 import { isDemoLegacyEvent, type ImportIssue, type LegacyImporter } from '@/core/legacy';
 import { parseSafeUrl, parseVnd } from '@/core/text';
 import { isDepartmentName, type DepartmentName } from '@/core/vocab';
@@ -56,7 +56,7 @@ export const legacyImporter: LegacyImporter = {
       let eventDate = parseIsoDate(raw.eventDate) ?? parseIsoDate(raw.date);
       if (!eventDate && createdAt) {
         eventDate = todayVN(createdAt);
-        issue('coerced', legacyId, `Sự kiện "${name}" không có ngày tổ chức; tạm lấy ngày tạo ${eventDate}.`);
+        issue('coerced', legacyId, `Sự kiện "${name}" không có ngày tổ chức; tạm lấy ngày tạo ${formatVNDate(eventDate)}.`);
       }
       if (!eventDate) return issue('dropped_invalid', legacyId, `Sự kiện "${name}" không có ngày tổ chức hợp lệ.`);
 

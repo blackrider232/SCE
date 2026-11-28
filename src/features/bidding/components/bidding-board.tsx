@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useMemo, useState } from 'react';
 import {
-  Badge, Button, Checkbox, EmptyState, FilterBar, Icon, IconButton, MenuButton, ProgressBar, RowMenu, StatStrip, cn, downloadXlsx, useDialogs, xlsxSheet,
+  Badge, Button, Checkbox, DateInput, EmptyState, FilterBar, Icon, IconButton, MenuButton, ProgressBar, RowMenu, StatStrip, cn, downloadXlsx, useDialogs, xlsxSheet,
   type RowMenuItem,
 } from '@/components/ui';
 import { newId, type IsoDate, type UserId } from '@/core/brand';
@@ -161,21 +161,13 @@ export function BiddingBoard({ data, today, me, perms, officers }: BiddingBoardP
         </div>
         <div className="flex flex-wrap items-center gap-2 text-xs text-ink-muted">
           <label htmlFor="bid-filter-from" className="font-medium">Hạn bước từ</label>
-          <input
-            id="bid-filter-from"
-            type="date"
-            value={filter.fromDate ?? ''}
-            onChange={(e) => set({ fromDate: (e.target.value || '') as IsoDate | '' })}
-            className="h-9 rounded-control border border-control-border bg-surface px-2.5 text-sm text-ink"
-          />
+          <div className="w-36">
+            <DateInput id="bid-filter-from" name="fromDate" value={filter.fromDate ?? ''} onChange={(fromDate) => set({ fromDate })} />
+          </div>
           <label htmlFor="bid-filter-to" className="font-medium">đến</label>
-          <input
-            id="bid-filter-to"
-            type="date"
-            value={filter.toDate ?? ''}
-            onChange={(e) => set({ toDate: (e.target.value || '') as IsoDate | '' })}
-            className="h-9 rounded-control border border-control-border bg-surface px-2.5 text-sm text-ink"
-          />
+          <div className="w-36">
+            <DateInput id="bid-filter-to" name="toDate" value={filter.toDate ?? ''} onChange={(toDate) => set({ toDate })} />
+          </div>
           {(filter.fromDate || filter.toDate) && (
             <Button type="button" variant="ghost" onClick={() => set({ fromDate: '', toDate: '' })}>Xóa ngày</Button>
           )}

@@ -16,6 +16,7 @@ import {
   parseHHmm,
   parseInstant,
   parseIsoDate,
+  parseVNDate,
   todayVN,
   workdaysBetween,
   type Holiday,
@@ -155,6 +156,20 @@ describe('parsers', () => {
     expect(parseIsoDate('15/12/2026')).toBeNull();
     expect(parseIsoDate('')).toBeNull();
     expect(parseIsoDate(null)).toBeNull();
+  });
+
+  it('parses dd/mm/yyyy (and d/m/yyyy, -, ., ISO) dates into canonical IsoDate', () => {
+    expect(parseVNDate('29/11/2026')).toBe('2026-11-29');
+    expect(parseVNDate('5/1/2026')).toBe('2026-01-05');
+    expect(parseVNDate('29-11-2026')).toBe('2026-11-29');
+    expect(parseVNDate('29.11.2026')).toBe('2026-11-29');
+    expect(parseVNDate('29/02/2028')).toBe('2028-02-29');
+    expect(parseVNDate('2026-11-29')).toBe('2026-11-29');
+    expect(parseVNDate('29/02/2026')).toBeNull();
+    expect(parseVNDate('31/04/2026')).toBeNull();
+    expect(parseVNDate('13/13/2026')).toBeNull();
+    expect(parseVNDate('')).toBeNull();
+    expect(parseVNDate('abc')).toBeNull();
   });
 
   it('parses wall-clock times, including Postgres seconds', () => {

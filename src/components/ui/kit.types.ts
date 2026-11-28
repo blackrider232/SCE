@@ -325,10 +325,17 @@ export interface NumberInputProps { name: string; min?: number; max?: number; st
 export interface MoneyInputProps { name: string }
 export interface DateInputProps {
   name: string;
+  id?: string;
   min?: IsoDate;
   max?: IsoDate;
   /** Marks holidays from AppContext and shows 'Ngày nghỉ lễ' under the field. */
   showHolidays?: boolean;
+  /** Controlled use outside a Form (e.g. filters): pass value and onChange together. */
+  value?: IsoDate | '';
+  onChange?: (next: IsoDate | '') => void;
+  /** Accessible name for a DateInput outside a FormField. */
+  label?: string;
+  disabled?: boolean;
 }
 export interface TimeInputProps { name: string; defaultValue?: HHmm }
 export interface SelectProps<K extends string> {

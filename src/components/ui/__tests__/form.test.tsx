@@ -92,17 +92,43 @@ describe('forms', () => {
     expect(onValid.mock.calls[0]![0]).toEqual({ days: 5 });
   });
 
-  it('date input names the holiday under the field', async () => {
+  it('date input displays dd/mm/yyyy, parses typed dates and names holidays under the field', async () => {
+    const onValid = vi.fn();
     function DateForm() {
       const form = useZodForm(z.object({ day: z.string() }), { defaultValues: { day: '2026-09-02' } });
       return (
-        <Form form={form} onSubmit={() => {}}>
+        <Form form={form} onSubmit={onValid}>
           <FormField label="Ngày" name="day"><DateInput name="day" showHolidays /></FormField>
+          <button type="submit">Lưu</button>
         </Form>
       );
     }
-    renderUi(withAppContext(<DateForm />, testAppContext([{ date: '2026-09-02' as IsoDate, name: 'Quốc khánh', kind: 'holiday' }])));
+    const { user } = renderUi(withAppContext(<DateForm />, testAppContext([{ date: '2026-09-02' as IsoDate, name: 'Quốc khánh', kind: 'holiday' }])));
+    const input = screen.getByLabelText('Ngày');
+    expect(input).toHaveValue('02/09/2026');
     expect(await screen.findByText('Ngày nghỉ lễ: Quốc khánh')).toBeInTheDocument();
+    await user.clear(input);
+    await user.type(input, '25122026');
+    expect(input).toHaveValue('25/12/2026');
+    await user.click(screen.getByRole('button', { name: 'Lưu' }));
+    await waitFor(() => expect(onValid).toHaveBeenCalled());
+    expect(onValid.mock.calls[0]![0]).toEqual({ day: '2026-12-25' });
+  });
+
+  it('controlled DateInput outside a Form displays dd/mm/yyyy and emits IsoDate or empty string', async () => {
+    const seen: string[] = [];
+    function Controlled() {
+      const [val, setVal] = useState<IsoDate | ''>('2026-11-29' as IsoDate);
+      return <DateInput name="d" label="Từ ngày" value={val} onChange={(next) => { seen.push(next); setVal(next); }} />;
+    }
+    const { user } = renderUi(<Controlled />);
+    const input = screen.getByLabelText('Từ ngày');
+    expect(input).toHaveValue('29/11/2026');
+    await user.clear(input);
+    expect(seen.at(-1)).toBe('');
+    await user.type(input, '05/01/2027');
+    expect(seen.at(-1)).toBe('2027-01-05');
+    expect(input).toHaveValue('05/01/2027');
   });
 });
 

@@ -9,7 +9,7 @@ import {
 } from '@/components/ui';
 import { newId, type IsoDate, type SafeUrl, type UserId } from '@/core/brand';
 import { useCommand } from '@/core/commands';
-import { formatVNTime } from '@/core/dates';
+import { formatVNDate, formatVNTime } from '@/core/dates';
 import { uploadNasFile } from '@/core/nas/connector';
 import { fileNameStem } from '@/core/text';
 import type { Activity, BidPackage, BidStep, EventSummaryRef, Mission, MissionId, PackageId, ProcessTemplate, StepId, SubTask } from '../contract';
@@ -37,7 +37,7 @@ const ownerOptions = (officers: ReadonlyArray<Officer>, current: { id: UserId | 
 
 const eventOptions = (events: ReadonlyArray<EventSummaryRef>) => [
   { value: '', label: 'Không gắn sự kiện' },
-  ...events.map((e) => ({ value: e.id as string, label: `${e.name} (${e.eventDate})` })),
+  ...events.map((e) => ({ value: e.id as string, label: `${e.name} (${formatVNDate(e.eventDate)})` })),
 ];
 
 const footer = (onClose: () => void, label: string, submit: () => void, busy: boolean) => (

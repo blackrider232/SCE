@@ -3,7 +3,7 @@
 // share it so a step reads the same on both.
 
 import type { IsoDate } from '@/core/brand';
-import { calendarDaysBetween, type WorkCalendar } from '@/core/dates';
+import { calendarDaysBetween, formatVNDate, type WorkCalendar } from '@/core/dates';
 import type { EventPlan, Step } from '../contract';
 import { deadlineOf, stepState } from './schedule';
 
@@ -55,8 +55,7 @@ export function defaultOpenGroups(cal: WorkCalendar, eventDate: IsoDate, groups:
   return firstOpen ? [firstOpen.id] : [];
 }
 
-/** '13/11', or '13/11/2027' when the year is not this one. */
-export function shortDate(date: IsoDate, today: IsoDate): string {
-  const [y, m, d] = date.split('-');
-  return date.slice(0, 4) === today.slice(0, 4) ? `${d}/${m}` : `${d}/${m}/${y}`;
+/** Always formatted as 'dd/mm/yyyy'. */
+export function shortDate(date: IsoDate, _today?: IsoDate): string {
+  return formatVNDate(date);
 }

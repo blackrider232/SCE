@@ -8,6 +8,7 @@
 import { z } from 'zod';
 import { newId, type BoothId, type BoothShiftId, type EventId, type GuestId, type HallTemplateId, type SeatCode, type Version } from '@/core/brand';
 import { CommandError, defineCommands, type AuditEntry, type CommandContext, type CommandSpec, type InputOf, type Inverse, type OutputOf, type Sig } from '@/core/commands';
+import { formatVNDate } from '@/core/dates';
 import { DbError, type Schema } from '@/core/db';
 import type { RosterEntry } from '@/features/guests';
 import type { Booth, BoothShift, EventHall, HallTemplate, HallZone, SeatAssignment } from '../contract';
@@ -568,7 +569,7 @@ async function shiftOf(ctx: CommandContext, eventId: EventId, id: BoothShiftId):
   return row;
 }
 const shiftDraftOf = (s: BoothShift): ShiftDraft => ({ shiftDate: s.shiftDate, shiftLabel: s.shiftLabel, officerName: s.officerName, department: s.department, phone: s.phone, zone: s.zone });
-const shiftText = (s: Pick<BoothShift, 'officerName' | 'shiftDate' | 'shiftLabel'>) => `${s.officerName}, ${s.shiftLabel} ngày ${s.shiftDate.split('-').reverse().join('/')}`;
+const shiftText = (s: Pick<BoothShift, 'officerName' | 'shiftDate' | 'shiftLabel'>) => `${s.officerName}, ${s.shiftLabel} ngày ${formatVNDate(s.shiftDate)}`;
 
 const createShift: Spec<'venue.createShift'> = {
   kind: 'mutation',

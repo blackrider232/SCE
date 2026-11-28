@@ -56,7 +56,6 @@ function Empty({ text }: { text: string }) {
 }
 
 const weekday = (d: IsoDate) => formatVNDate(d, { weekday: true }).split(',')[0];
-const dayMonth = (d: IsoDate) => formatVNDate(d).slice(0, 5);
 
 function Agenda({ items }: { items: HomeWidgets['upcoming'] }) {
   if (items.length === 0) return <Empty text="Không có sự kiện sắp diễn ra." />;
@@ -64,9 +63,9 @@ function Agenda({ items }: { items: HomeWidgets['upcoming'] }) {
     <ul className="divide-y divide-line px-5">
       {items.map((e) => (
         <li key={e.id} className="flex items-start gap-4 py-3.5">
-          <div className={cn('w-16 shrink-0 overflow-hidden rounded-control border text-center', e.days === 0 ? 'border-danger' : 'border-line')}>
+          <div className={cn('w-24 shrink-0 overflow-hidden rounded-control border text-center', e.days === 0 ? 'border-danger' : 'border-line')}>
             <p className={cn('px-1 py-0.5 text-xs font-medium', e.days === 0 ? 'bg-danger text-on-solid' : 'bg-surface-3 text-ink-2')}>{weekday(e.date)}</p>
-            <p className="py-1 text-sm font-semibold tabular-nums text-ink">{dayMonth(e.date)}</p>
+            <p className="px-1 py-1 text-xs font-semibold whitespace-nowrap tabular-nums text-ink">{formatVNDate(e.date)}</p>
           </div>
           <div className="min-w-0 flex-1 border-l-2 border-link-alt pl-3">
             <p className="text-xs tabular-nums text-ink-muted">{e.time}{e.days === 0 ? ' · Hôm nay' : ` · Còn ${e.days} ngày`}</p>
@@ -96,7 +95,7 @@ function Tasks({ items }: { items: HomeWidgets['tasks'] }) {
               <Icon name="flag" size={14} />
               {late ? `Quá hạn ${-t.days} ngày` : t.days === 0 ? 'Hôm nay' : `Còn ${t.days} ngày`}
             </span>
-            <span className="w-12 shrink-0 text-right text-sm tabular-nums text-ink-2">{dayMonth(t.deadline)}</span>
+            <span className="w-24 shrink-0 text-right text-sm whitespace-nowrap tabular-nums text-ink-2">{formatVNDate(t.deadline)}</span>
           </li>
         );
       })}
@@ -143,7 +142,7 @@ function BiddingWidgetBody({ bidding }: { bidding: HomeBiddingDigest }) {
                   <Icon name="clock" size={14} />
                   {late ? `Trễ ${-s.daysLeft} ngày` : s.daysLeft === 0 ? 'Hôm nay' : `Còn ${s.daysLeft} ngày`}
                 </span>
-                <span className="w-12 shrink-0 text-right text-sm tabular-nums text-ink-2">{dayMonth(s.deadline)}</span>
+                <span className="w-24 shrink-0 text-right text-sm whitespace-nowrap tabular-nums text-ink-2">{formatVNDate(s.deadline)}</span>
               </li>
             );
           })}

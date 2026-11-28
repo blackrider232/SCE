@@ -199,10 +199,10 @@ function DateRange({ from, to, onApply }: { from?: IsoDate; to?: IsoDate; onAppl
   }, [form, from, to, onApply]);
   return (
     <Form form={form} onSubmit={() => undefined} className="flex flex-wrap items-start gap-3">
-      <div className="w-40">
+      <div className="w-44">
         <FormField label="Từ ngày" name="from"><DateInput name="from" /></FormField>
       </div>
-      <div className="w-40">
+      <div className="w-44">
         <FormField label="Đến ngày" name="to"><DateInput name="to" /></FormField>
       </div>
     </Form>
