@@ -4,10 +4,10 @@ import { useMemo, useState } from 'react';
 import { Badge, Button, EmptyState, RowMenu, SectionCard, useDialogs, useToast } from '@/components/ui';
 import { newId, type HallTemplateId, type SeatCode, type Version } from '@/core/brand';
 import { useCommand } from '@/core/commands';
-import type { FixturePosition, FixtureType, HallFixture, HallTemplate, HallZone } from '../contract';
+import type { FixturePosition, FixtureType, HallFixture, HallShape, HallShapeKind, HallTemplate, HallZone } from '../contract';
 import { computeCinemaLayout, fixtureCoords } from '../domain/cinema-geometry';
 import {
-  addSeatAtPoint, addSeatRowToHall, alignSeatCodes, DEFAULT_SINGLE_FLOOR, DEFAULT_TWO_FLOORS,
+  addSeatAtPoint, addSeatRowToHall, alignSeatCodes, createHallShape, DEFAULT_SINGLE_FLOOR, DEFAULT_TWO_FLOORS,
   formatCount, hallCapacity, normalizeHallLayoutConfig, removeSeatCodes,
   resizeSeatLayout, setSeatCoordinates,
 } from '../domain/halls';
@@ -69,6 +69,7 @@ export function AdminHalls({ templates, usage }: { templates: ReadonlyArray<Hall
   const [floorFilter, setFloorFilter] = useState<'all' | number>('all');
   const [designTool, setDesignTool] = useState<'select' | 'add_seat'>('select');
   const [selectedFixtureId, setSelectedFixtureId] = useState<string | null>(null);
+  const [selectedShapeId, setSelectedShapeId] = useState<string | null>(null);
   const [selectedSeatCodes, setSelectedSeatCodes] = useState<ReadonlySet<SeatCode>>(() => new Set());
   const [saving, setSaving] = useState(false);
 
@@ -101,6 +102,7 @@ export function AdminHalls({ templates, usage }: { templates: ReadonlyArray<Hall
   const resetStudioSelection = () => {
     setDesignTool('select');
     setSelectedFixtureId(null);
+    setSelectedShapeId(null);
     setSelectedSeatCodes(new Set());
   };
 
@@ -222,7 +224,8 @@ export function AdminHalls({ templates, usage }: { templates: ReadonlyArray<Hall
         : [cfg.floors[0] ?? { ...DEFAULT_SINGLE_FLOOR[0]! }];
       const nextZones = prev.zones.map((z) => ({ ...z, floor: twoFloors ? (z.floor ?? 1) : 1 }));
       const nextFixtures = cfg.fixtures.map((f) => ({ ...f, floor: twoFloors ? f.floor : 1 }));
-      return { ...prev, zones: nextZones, layoutConfig: { ...cfg, floors: nextFloors, fixtures: nextFixtures } };
+      const nextShapes = (cfg.shapes ?? []).map((s) => ({ ...s, floor: twoFloors ? s.floor : 1 }));
+      return { ...prev, zones: nextZones, layoutConfig: { ...cfg, floors: nextFloors, fixtures: nextFixtures, shapes: nextShapes } };
     });
     if (!twoFloors && floorFilter === 2) setFloorFilter('all');
   };
@@ -248,8 +251,58 @@ export function AdminHalls({ templates, usage }: { templates: ReadonlyArray<Hall
       return { ...prev, layoutConfig: { ...cfg, fixtures: [...cfg.fixtures, next] } };
     });
     setSelectedSeatCodes(new Set());
+    setSelectedShapeId(null);
     setSelectedFixtureId(next.id);
     setDesignTool('select');
+  };
+
+  const handleAddShape = (kind: HallShapeKind) => {
+    if (!session) return;
+    const nextFloor = floorFilter === 'all' ? 1 : floorFilter;
+    const next = createHallShape(kind, nextFloor, cinema?.height ?? 600);
+    updateDraft((prev) => {
+      const cfg = normalizeHallLayoutConfig(prev.layoutConfig, prev.zones);
+      return { ...prev, layoutConfig: { ...cfg, shapes: [...(cfg.shapes ?? []), next] } };
+    });
+    setSelectedSeatCodes(new Set());
+    setSelectedFixtureId(null);
+    setSelectedShapeId(next.id);
+    setDesignTool('select');
+  };
+
+  const handleUpdateShape = (id: string, patch: Partial<HallShape>) => {
+    updateDraft((prev) => {
+      const cfg = normalizeHallLayoutConfig(prev.layoutConfig, prev.zones);
+      return {
+        ...prev,
+        layoutConfig: { ...cfg, shapes: (cfg.shapes ?? []).map((s) => (s.id === id ? { ...s, ...patch } : s)) },
+      };
+    });
+  };
+
+  const handleDuplicateShape = (id: string) => {
+    if (!session || !layoutConfig || !cinema) return;
+    const src = (layoutConfig.shapes ?? []).find((s) => s.id === id);
+    if (!src) return;
+    const copy: HallShape = {
+      ...src,
+      id: `sh-${makeFixtureId().slice(3)}`,
+      x: Math.min(cinema.width - 36, Math.round(src.x + 28)),
+      y: Math.min(cinema.height - 28, Math.round(src.y + 24)),
+    };
+    updateDraft((prev) => {
+      const cfg = normalizeHallLayoutConfig(prev.layoutConfig, prev.zones);
+      return { ...prev, layoutConfig: { ...cfg, shapes: [...(cfg.shapes ?? []), copy] } };
+    });
+    setSelectedShapeId(copy.id);
+  };
+
+  const handleRemoveShape = (id: string) => {
+    updateDraft((prev) => {
+      const cfg = normalizeHallLayoutConfig(prev.layoutConfig, prev.zones);
+      return { ...prev, layoutConfig: { ...cfg, shapes: (cfg.shapes ?? []).filter((s) => s.id !== id) } };
+    });
+    if (selectedShapeId === id) setSelectedShapeId(null);
   };
 
   const handleDuplicateFixture = (id: string) => {
@@ -434,10 +487,14 @@ export function AdminHalls({ templates, usage }: { templates: ReadonlyArray<Hall
           interactive={Boolean(session)}
           designTool={designTool}
           selectedFixtureId={selectedFixtureId}
+          selectedShapeId={selectedShapeId}
           selectedSeatCodes={selectedSeatCodes}
           onSelectFixture={(id) => {
             setSelectedFixtureId(id);
-            if (id) setSelectedSeatCodes(new Set());
+            if (id) {
+              setSelectedShapeId(null);
+              setSelectedSeatCodes(new Set());
+            }
           }}
           onMoveFixture={(id, x, y) => {
             updateDraft((prev) => {
@@ -445,9 +502,21 @@ export function AdminHalls({ templates, usage }: { templates: ReadonlyArray<Hall
               return { ...prev, layoutConfig: { ...cfg, fixtures: cfg.fixtures.map((f) => (f.id === id ? { ...f, x, y } : f)) } };
             });
           }}
+          onSelectShape={(id) => {
+            setSelectedShapeId(id);
+            if (id) {
+              setSelectedFixtureId(null);
+              setSelectedSeatCodes(new Set());
+            }
+          }}
+          onMoveShape={(id, x, y) => handleUpdateShape(id, { x, y })}
+          onResizeShape={(id, width, height) => handleUpdateShape(id, { width, height })}
           onSelectSeats={(codes) => {
             setSelectedSeatCodes(new Set(codes));
-            if (codes.length > 0) setSelectedFixtureId(null);
+            if (codes.length > 0) {
+              setSelectedFixtureId(null);
+              setSelectedShapeId(null);
+            }
           }}
           onMoveSeats={(moves) => {
             updateDraft((prev) => ({ ...prev, zones: setSeatCoordinates(prev.zones, moves) }));
@@ -532,19 +601,25 @@ export function AdminHalls({ templates, usage }: { templates: ReadonlyArray<Hall
               renderedSeats={cinema.seats}
               designTool={designTool}
               selectedFixtureId={selectedFixtureId}
+              selectedShapeId={selectedShapeId}
               selectedSeatCodes={selectedSeatCodes}
               onChangeTool={setDesignTool}
               onUpdateMeta={(patch) => updateDraft((prev) => ({ ...prev, ...patch }))}
               onToggleFloors={handleToggleFloors}
               onAddSingleSeat={(floor) => {
                 const maxY = cinema.seats.filter((s) => s.floor === floor).reduce((m, s) => Math.max(m, s.y), 140);
+                setSelectedShapeId(null);
                 handlePlaceSeatAt(Math.round(cinema.width / 2), Math.min(cinema.height - 48, maxY + 30), floor);
               }}
               onAddRow={handleAddRow}
               onAddFixture={handleAddFixture}
+              onAddShape={handleAddShape}
               onSelectFixture={(id) => {
                 setSelectedFixtureId(id);
-                if (id) setSelectedSeatCodes(new Set());
+                if (id) {
+                  setSelectedShapeId(null);
+                  setSelectedSeatCodes(new Set());
+                }
               }}
               onUpdateFixture={(id, patch) => {
                 updateDraft((prev) => {
@@ -563,6 +638,16 @@ export function AdminHalls({ templates, usage }: { templates: ReadonlyArray<Hall
                 });
                 if (selectedFixtureId === id) setSelectedFixtureId(null);
               }}
+              onSelectShape={(id) => {
+                setSelectedShapeId(id);
+                if (id) {
+                  setSelectedFixtureId(null);
+                  setSelectedSeatCodes(new Set());
+                }
+              }}
+              onUpdateShape={handleUpdateShape}
+              onDuplicateShape={handleDuplicateShape}
+              onRemoveShape={handleRemoveShape}
               onMoveSelectedSeats={handleMoveSelectedSeats}
               onAlignSelectedSeats={handleAlignSelectedSeats}
               onRemoveSelectedSeats={() => void handleRemoveSelectedSeats()}

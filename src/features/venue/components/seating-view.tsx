@@ -8,15 +8,16 @@ import type { GuestId, SeatCode } from '@/core/brand';
 import { useCommand } from '@/core/commands';
 import { matchesQuery } from '@/core/text';
 import { GUEST_GROUPS, isAttending, RSVP } from '@/core/vocab';
-import type { EventHall, FixtureType, HallFixture, HallLayoutConfig, HallTemplate } from '../contract';
+import type { EventHall, FixtureType, HallFixture, HallLayoutConfig, HallShape, HallShapeKind, HallTemplate } from '../contract';
 import { fixtureCoords } from '../domain/cinema-geometry';
 import {
-  DEFAULT_SINGLE_FLOOR, DEFAULT_TWO_FLOORS, FIXTURE_TYPE_VALUES, FIXTURE_TYPES, formatCount, GROUP_TONES,
-  hallCapacity, normalizeHallLayoutConfig, orphanSeats, seatCodes, seatGroupOf, suggestSeat,
+  createHallShape, DEFAULT_SINGLE_FLOOR, DEFAULT_TWO_FLOORS, FIXTURE_TYPE_VALUES, FIXTURE_TYPES, formatCount, GROUP_TONES,
+  hallCapacity, normalizeHallLayoutConfig, orphanSeats, seatCodes, seatGroupOf, SHAPE_KIND_VALUES, SHAPE_KINDS, suggestSeat,
   ZONE_COLORS, ZONE_GROUP_VALUES, ZONE_GROUPS, zoneOccupancy, zoneOfSeat, type ZoneGroup,
 } from '../domain/halls';
 import { HallCinemaMap, type CinemaMapMode } from './hall-cinema-map';
 import { AutoAssignDialog, ChangeHallDialog, ZonesDialog } from './hall-dialogs';
+import { HallShapeInspector } from './hall-shape-inspector';
 import type { SeatGuestView, SeatingScreenData } from './screen-types';
 import { SeatDialog, seatCandidates } from './seat-dialog';
 
@@ -62,6 +63,7 @@ export function SeatingView({ data }: { data: SeatingScreenData }) {
   const [activeBrush, setActiveBrush] = useState<ZoneGroup>('VIP');
   const [draftLayout, setDraftLayout] = useState<HallLayoutConfig | null>(null);
   const [selectedFixtureId, setSelectedFixtureId] = useState<string | null>(null);
+  const [selectedShapeId, setSelectedShapeId] = useState<string | null>(null);
 
   const roster = guests.ready ? guests.value : null;
   const byId = useMemo(() => new Map((roster ?? []).map((g) => [g.id, g])), [roster]);
@@ -123,6 +125,10 @@ export function SeatingView({ data }: { data: SeatingScreenData }) {
   const selectedFixture = selectedFixtureId
     ? currentLayout.fixtures.find((f) => f.id === selectedFixtureId) ?? null
     : null;
+  const currentShapes = currentLayout.shapes ?? [];
+  const selectedShape = selectedShapeId
+    ? currentShapes.find((s) => s.id === selectedShapeId) ?? null
+    : null;
 
   const saveLayout = async (successMessage: string) => {
     if (!draftLayout) return;
@@ -163,6 +169,7 @@ export function SeatingView({ data }: { data: SeatingScreenData }) {
       width: preset.width,
     };
     setDraftLayout({ ...currentLayout, fixtures: [...currentLayout.fixtures, next] });
+    setSelectedShapeId(null);
     setSelectedFixtureId(next.id);
   };
 
@@ -181,6 +188,41 @@ export function SeatingView({ data }: { data: SeatingScreenData }) {
     if (selectedFixtureId === id) setSelectedFixtureId(null);
   };
 
+  const addShape = (kind: HallShapeKind) => {
+    const next = createHallShape(kind, activeFloor === 'all' ? 1 : activeFloor, 760);
+    setDraftLayout({ ...currentLayout, shapes: [...currentShapes, next] });
+    setSelectedFixtureId(null);
+    setSelectedShapeId(next.id);
+  };
+
+  const updateShape = (id: string, patch: Partial<HallShape>) => {
+    setDraftLayout({
+      ...currentLayout,
+      shapes: currentShapes.map((s) => (s.id === id ? { ...s, ...patch } : s)),
+    });
+  };
+
+  const duplicateShape = (id: string) => {
+    const src = currentShapes.find((s) => s.id === id);
+    if (!src) return;
+    const copy: HallShape = {
+      ...src,
+      id: `sh-${makeFixtureId().slice(3)}`,
+      x: Math.min(960, Math.round(src.x + 28)),
+      y: Math.min(720, Math.round(src.y + 24)),
+    };
+    setDraftLayout({ ...currentLayout, shapes: [...currentShapes, copy] });
+    setSelectedShapeId(copy.id);
+  };
+
+  const removeShape = (id: string) => {
+    setDraftLayout({
+      ...currentLayout,
+      shapes: currentShapes.filter((s) => s.id !== id),
+    });
+    if (selectedShapeId === id) setSelectedShapeId(null);
+  };
+
   const toggleFloorCount = (nextTwoFloors: boolean) => {
     const nextFloors = nextTwoFloors
       ? [currentLayout.floors[0] ?? DEFAULT_TWO_FLOORS[0]!, currentLayout.floors[1] ?? DEFAULT_TWO_FLOORS[1]!]
@@ -189,7 +231,11 @@ export function SeatingView({ data }: { data: SeatingScreenData }) {
       ...f,
       floor: nextTwoFloors ? f.floor : 1,
     }));
-    setDraftLayout({ ...currentLayout, floors: nextFloors, fixtures: nextFixtures });
+    const nextShapes = currentShapes.map((s) => ({
+      ...s,
+      floor: nextTwoFloors ? s.floor : 1,
+    }));
+    setDraftLayout({ ...currentLayout, floors: nextFloors, fixtures: nextFixtures, shapes: nextShapes });
     if (!nextTwoFloors && activeFloor === 2) setFloorFilter('all');
   };
 
@@ -371,12 +417,19 @@ export function SeatingView({ data }: { data: SeatingScreenData }) {
               </Button>
             ))}
             <span aria-hidden="true" className="mx-1 text-line">|</span>
+            <span className="text-xs font-semibold text-ink-2 mr-1">Vẽ nền:</span>
+            {SHAPE_KIND_VALUES.map((kind) => (
+              <Button key={kind} type="button" variant="secondary" icon={SHAPE_KINDS[kind].icon} onClick={() => addShape(kind)}>
+                {SHAPE_KINDS[kind].short}
+              </Button>
+            ))}
+            <span aria-hidden="true" className="mx-1 text-line">|</span>
             <Button type="button" variant={!twoOrMoreFloors ? 'primary' : 'secondary'} onClick={() => toggleFloorCount(false)}>1 tầng</Button>
             <Button type="button" variant={twoOrMoreFloors ? 'primary' : 'secondary'} onClick={() => toggleFloorCount(true)}>2 tầng</Button>
             <span className="flex-1" />
             {isDirty && (
               <>
-                <Button type="button" variant="ghost" onClick={() => { setDraftLayout(null); setSelectedFixtureId(null); }}>Hủy</Button>
+                <Button type="button" variant="ghost" onClick={() => { setDraftLayout(null); setSelectedFixtureId(null); setSelectedShapeId(null); }}>Hủy</Button>
                 <Button type="button" icon="check" onClick={() => void saveLayout('Đã lưu bố trí thiết bị & tầng!')}>Lưu bố trí</Button>
               </>
             )}
@@ -392,11 +445,21 @@ export function SeatingView({ data }: { data: SeatingScreenData }) {
           byId={byId}
           activeBrush={activeBrush}
           selectedFixtureId={selectedFixtureId}
+          selectedShapeId={selectedShapeId}
           onSeatClick={(code) => void handleSeatClick(code)}
           onPaintSeats={paintSeats}
           onClearPaint={clearAllPaint}
-          onSelectFixture={setSelectedFixtureId}
+          onSelectFixture={(id) => {
+            setSelectedFixtureId(id);
+            if (id) setSelectedShapeId(null);
+          }}
           onMoveFixture={(id, x, y) => updateFixture(id, { x, y })}
+          onSelectShape={(id) => {
+            setSelectedShapeId(id);
+            if (id) setSelectedFixtureId(null);
+          }}
+          onMoveShape={(id, x, y) => updateShape(id, { x, y })}
+          onResizeShape={(id, width, height) => updateShape(id, { width, height })}
         />
       </div>
     </SectionCard>
@@ -500,10 +563,43 @@ export function SeatingView({ data }: { data: SeatingScreenData }) {
               </div>
             </div>
           );
-        })() : (
+        })() : selectedShape ? (
+          <HallShapeInspector
+            shape={selectedShape}
+            floors={currentLayout.floors}
+            cinemaWidth={1000}
+            cinemaHeight={780}
+            onUpdate={(patch) => updateShape(selectedShape.id, patch)}
+            onDuplicate={() => duplicateShape(selectedShape.id)}
+            onRemove={() => removeShape(selectedShape.id)}
+          />
+        ) : (
           <p className="rounded-control border border-dashed border-line p-3 text-xs text-ink-muted">
-            Bấm vào một Backdrop, Màn LED, Màn phụ hoặc Standee trên sơ đồ để đổi tên, xoay góc hoặc kéo thả vị trí mới.
+            Bấm vào thiết bị hoặc khối nền (hình chữ nhật, hình tròn, text box) trên sơ đồ để đổi tên, xoay góc, đổi kích thước hoặc kéo thả vị trí mới.
           </p>
+        )}
+
+        {currentShapes.length > 0 && (
+          <div className="space-y-1">
+            <span className="block text-2xs font-semibold uppercase tracking-wide text-ink-muted">Khối nền ({currentShapes.length})</span>
+            <ul className="space-y-1 text-xs">
+              {currentShapes.map((s) => (
+                <li key={s.id}>
+                  <button
+                    type="button"
+                    onClick={() => { setSelectedShapeId(s.id); setSelectedFixtureId(null); }}
+                    className="flex w-full items-center justify-between gap-2 rounded-control border border-line bg-surface px-2 py-1.5 text-left hover:bg-surface-2"
+                  >
+                    <span className="inline-flex min-w-0 items-center gap-1.5 truncate text-ink">
+                      <Icon name={SHAPE_KINDS[s.kind].icon} size={13} />
+                      <span className="truncate">{s.text || SHAPE_KINDS[s.kind].label}</span>
+                    </span>
+                    {twoOrMoreFloors && <span className="shrink-0 text-ink-muted">T{s.floor}</span>}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </div>
         )}
 
         <ul className="space-y-1 text-xs">

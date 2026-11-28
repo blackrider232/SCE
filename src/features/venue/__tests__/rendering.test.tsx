@@ -199,9 +199,11 @@ describe('booths', () => {
 });
 
 describe('admin halls', () => {
-  it('renders template text as text on cinema view and computes capacity and usage (m4b BUG-14, BUG-15)', () => {
+  it('renders pure white cinema background cleanly and computes capacity and usage (m4b BUG-14, BUG-15)', () => {
     const { container } = renderUi(withAppContext(<AdminHalls templates={[template]} usage={{ [T]: 2 }} />));
     assertInert(container);
+    expect(container.querySelector('#hall-dot-grid')).toBeNull();
+    expect(screen.queryByText('SÂN KHẤU CHÍNH')).toBeNull();
     expect(screen.getByText('7 ghế')).toBeInTheDocument();
     expect(screen.getByText('2 sự kiện')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Chỉnh sửa' })).toBeInTheDocument();
@@ -237,6 +239,45 @@ describe('admin halls', () => {
                 rotation: 90,
                 x: 222,
               }),
+            ]),
+          }),
+        }),
+      }),
+    );
+  });
+
+  it('supports drawing and customizing background rect, circle, and text box shapes on pure white canvas', async () => {
+    dispatch.mockClear();
+    const { user } = renderUi(withAppContext(<AdminHalls templates={[template]} usage={{ [T]: 0 }} />));
+
+    await user.click(screen.getByRole('button', { name: 'Chỉnh sửa' }));
+    expect(screen.getByRole('button', { name: 'Hình chữ nhật' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Hình tròn' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Text box' })).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Hình tròn' }));
+    const textInput = screen.getByLabelText('Nội dung chữ');
+    await user.clear(textInput);
+    await user.type(textInput, 'Bàn đón tiếp');
+    await user.click(screen.getByRole('button', { name: 'Vàng cam' }));
+    await user.click(screen.getByRole('checkbox', { name: 'Viền nét đứt' }));
+    await user.click(screen.getByRole('button', { name: '+45°' }));
+
+    await user.click(screen.getByRole('button', { name: 'Text box' }));
+    const tbInput = screen.getByLabelText('Nội dung chữ');
+    await user.clear(tbInput);
+    await user.type(tbInput, 'Khu vực Lãnh đạo');
+
+    await user.click(screen.getByRole('button', { name: 'Lưu hội trường' }));
+    expect(dispatch).toHaveBeenCalledWith(
+      'venue.updateHallTemplate',
+      expect.objectContaining({
+        id: T,
+        draft: expect.objectContaining({
+          layoutConfig: expect.objectContaining({
+            shapes: expect.arrayContaining([
+              expect.objectContaining({ kind: 'circle', text: 'Bàn đón tiếp', tone: 'amber', dashed: true, rotation: 45 }),
+              expect.objectContaining({ kind: 'text', text: 'Khu vực Lãnh đạo', tone: 'none' }),
             ]),
           }),
         }),

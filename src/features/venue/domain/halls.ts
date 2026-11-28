@@ -6,8 +6,8 @@ import type { GuestId, SeatCode } from '@/core/brand';
 import type { GuestGroup, Tone } from '@/core/vocab';
 import type { IconName } from '@/components/ui';
 import type {
-  EventHall, FixturePosition, FixtureType, HallArchitecture, HallFixture, HallFloor, HallLayoutConfig, HallZone,
-  SeatAssignment, SeatLayout, SeatPosition, ZoneColor, ZoneOccupancy, ZoneProblem,
+  EventHall, FixturePosition, FixtureType, HallArchitecture, HallFixture, HallFloor, HallLayoutConfig, HallShape, HallShapeKind, HallZone,
+  SeatAssignment, SeatLayout, SeatPosition, ShapeTone, ZoneColor, ZoneOccupancy, ZoneProblem,
 } from '../contract';
 
 export const MAX_SEATS_PER_ZONE = 500;
@@ -87,6 +87,38 @@ export const FIXTURE_POSITIONS: { readonly [P in FixturePosition]: { label: stri
 };
 export const FIXTURE_POSITION_VALUES = Object.keys(FIXTURE_POSITIONS) as [FixturePosition, ...FixturePosition[]];
 
+export const SHAPE_KINDS: { readonly [K in HallShapeKind]: { label: string; short: string; icon: IconName } } = {
+  rect: { label: 'Hình chữ nhật', short: 'Hình chữ nhật', icon: 'square' },
+  circle: { label: 'Hình tròn', short: 'Hình tròn', icon: 'circle' },
+  text: { label: 'Text box', short: 'Text box', icon: 'type' },
+};
+export const SHAPE_KIND_VALUES = Object.keys(SHAPE_KINDS) as [HallShapeKind, ...HallShapeKind[]];
+
+export const SHAPE_TONES: { readonly [T in ShapeTone]: { label: string; tone?: Tone } } = {
+  none: { label: 'Trong suốt' },
+  slate: { label: 'Xám', tone: 'slate' },
+  red: { label: 'Đỏ', tone: 'red' },
+  blue: { label: 'Xanh dương', tone: 'blue' },
+  emerald: { label: 'Xanh lục', tone: 'emerald' },
+  amber: { label: 'Vàng cam', tone: 'amber' },
+  purple: { label: 'Tím', tone: 'purple' },
+};
+export const SHAPE_TONE_VALUES = Object.keys(SHAPE_TONES) as [ShapeTone, ...ShapeTone[]];
+
+/** Builds a new customizable background shape (rect, circle, or text box) at a clean default spot. */
+export function createHallShape(kind: HallShapeKind, floor = 1, hallHeight = 600): HallShape {
+  const id = typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+    ? `sh-${crypto.randomUUID().slice(0, 8)}`
+    : `sh-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
+  if (kind === 'circle') {
+    return { id, kind, floor, x: 500, y: Math.min(hallHeight - 90, 260), width: 120, height: 120, rotation: 0, text: 'Khu vực', fontSize: 13, tone: 'blue' };
+  }
+  if (kind === 'text') {
+    return { id, kind, floor, x: 500, y: 74, rotation: 0, width: 220, height: 42, text: 'SÂN KHẤU CHÍNH', fontSize: 15, tone: 'none' };
+  }
+  return { id, kind, floor, x: 500, y: 80, rotation: 0, width: 420, height: 84, text: 'SÂN KHẤU', fontSize: 14, tone: 'slate' };
+}
+
 export const DEFAULT_SINGLE_FLOOR: ReadonlyArray<HallFloor> = [{ level: 1, name: 'Tầng 1 (Sàn chính)' }];
 export const DEFAULT_TWO_FLOORS: ReadonlyArray<HallFloor> = [
   { level: 1, name: 'Tầng 1 (Sàn chính)' },
@@ -104,6 +136,7 @@ export function normalizeHallLayoutConfig(
     architecture?: HallArchitecture;
     floors?: ReadonlyArray<HallFloor>;
     fixtures?: ReadonlyArray<Omit<HallFixture, 'floor'> & { floor?: number }>;
+    shapes?: ReadonlyArray<Omit<HallShape, 'floor'> & { floor?: number }>;
     seatGroups?: Readonly<Record<string, ZoneGroup>>;
   } | undefined,
   zones?: ReadonlyArray<Pick<HallZone, 'floor'>>,
@@ -134,11 +167,29 @@ export function normalizeHallLayoutConfig(
       label: f.label,
       position: f.position,
       floor: validLevels.has(level) ? level : fallbackLevel,
-      note: f.note?.trim() ?? '',
+      note: typeof f.note === 'string' ? f.note : '',
       ...(typeof f.x === 'number' && Number.isFinite(f.x) ? { x: f.x } : {}),
       ...(typeof f.y === 'number' && Number.isFinite(f.y) ? { y: f.y } : {}),
       ...(typeof f.rotation === 'number' && Number.isFinite(f.rotation) ? { rotation: f.rotation } : {}),
       ...(typeof f.width === 'number' && Number.isFinite(f.width) ? { width: f.width } : {}),
+    };
+  });
+  const shapes: HallShape[] = (raw?.shapes ?? []).map((s) => {
+    const level = Math.max(1, Math.min(4, Math.trunc(s.floor ?? 1)));
+    const tone: ShapeTone = s.tone && s.tone in SHAPE_TONES ? s.tone : 'slate';
+    return {
+      id: s.id,
+      kind: s.kind,
+      floor: validLevels.has(level) ? level : fallbackLevel,
+      x: Number.isFinite(s.x) ? s.x : 500,
+      y: Number.isFinite(s.y) ? s.y : 200,
+      width: Number.isFinite(s.width) ? Math.max(16, Math.min(1400, s.width)) : 160,
+      height: Number.isFinite(s.height) ? Math.max(16, Math.min(1400, s.height)) : 80,
+      ...(typeof s.rotation === 'number' && Number.isFinite(s.rotation) ? { rotation: s.rotation } : {}),
+      ...(typeof s.text === 'string' && s.text !== '' ? { text: s.text } : {}),
+      ...(typeof s.fontSize === 'number' && Number.isFinite(s.fontSize) ? { fontSize: Math.max(8, Math.min(48, s.fontSize)) } : {}),
+      tone,
+      ...(s.dashed ? { dashed: true } : {}),
     };
   });
   const seatGroups: Record<string, ZoneGroup> = {};
@@ -151,6 +202,7 @@ export function normalizeHallLayoutConfig(
     architecture: raw?.architecture ?? 'generic',
     floors,
     fixtures,
+    ...(shapes.length > 0 ? { shapes } : {}),
     ...(Object.keys(seatGroups).length > 0 ? { seatGroups } : {}),
   };
 }

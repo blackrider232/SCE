@@ -44,10 +44,30 @@ export interface HallFixture {
   width?: number;
 }
 
+export type HallShapeKind = 'rect' | 'circle' | 'text';
+
+export type ShapeTone = 'none' | 'slate' | 'red' | 'blue' | 'emerald' | 'amber' | 'purple';
+
+export interface HallShape {
+  id: string;
+  kind: HallShapeKind;
+  floor: number;
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  rotation?: number;
+  text?: string;
+  fontSize?: number;
+  tone?: ShapeTone;
+  dashed?: boolean;
+}
+
 export interface HallLayoutConfig {
   architecture?: HallArchitecture;
   floors: HallFloor[];
   fixtures: HallFixture[];
+  shapes?: HallShape[];
   seatGroups?: Record<string, GuestGroup | 'VIP' | 'all'>;
 }
 

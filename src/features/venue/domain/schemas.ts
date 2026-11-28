@@ -9,7 +9,8 @@ import type { HallLayoutConfig, HallZone, SeatLayout } from '../contract';
 import { BOOTH_CODE_PATTERN, BOOTH_STATUS_VALUES, DEFAULT_BOOTH_SIZE, SUBSIDY_VALUES } from './booths';
 import {
   FIXTURE_POSITION_VALUES, FIXTURE_TYPE_VALUES, MAX_SEATS_PER_ROW, MAX_SEATS_PER_ZONE, MAX_ZONES,
-  PREFIX_PATTERN, ZONE_COLOR_VALUES, ZONE_GROUP_VALUES, normalizeHallLayoutConfig, parseSeatCode, resizeSeatLayout,
+  PREFIX_PATTERN, SHAPE_KIND_VALUES, SHAPE_TONE_VALUES, ZONE_COLOR_VALUES, ZONE_GROUP_VALUES,
+  normalizeHallLayoutConfig, parseSeatCode, resizeSeatLayout,
 } from './halls';
 
 const uuidOf = <E extends string>() =>
@@ -107,11 +108,27 @@ export const hallFixtureSchema = z.object({
   width: z.number().min(20).max(600).optional(),
 });
 
+export const hallShapeSchema = z.object({
+  id: required(80, 'Thiếu mã khối nền'),
+  kind: z.enum(SHAPE_KIND_VALUES),
+  floor: z.number().int().min(1).max(4),
+  x: z.number().min(0).max(2000),
+  y: z.number().min(0).max(2000),
+  width: z.number().min(16).max(1400),
+  height: z.number().min(16).max(1400),
+  rotation: z.number().min(-180).max(180).optional(),
+  text: text(200).optional(),
+  fontSize: z.number().min(8).max(48).optional(),
+  tone: z.enum(SHAPE_TONE_VALUES).optional(),
+  dashed: z.boolean().optional(),
+});
+
 export const hallLayoutConfigSchema = z
   .object({
     architecture: z.enum(['ubnd', 'ncc', 'generic']).optional(),
     floors: z.array(hallFloorSchema).max(4).optional(),
     fixtures: z.array(hallFixtureSchema).max(60).optional(),
+    shapes: z.array(hallShapeSchema).max(80).optional(),
     seatGroups: z.record(z.string(), z.enum(ZONE_GROUP_VALUES)).optional(),
   })
   .optional()

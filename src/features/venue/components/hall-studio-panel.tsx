@@ -3,10 +3,11 @@
 import { useState } from 'react';
 import { Badge, Button, Icon, IconButton, SectionCard } from '@/components/ui';
 import type { SeatCode } from '@/core/brand';
-import type { FixtureType, HallFixture, HallLayoutConfig } from '../contract';
+import type { FixtureType, HallFixture, HallLayoutConfig, HallShape, HallShapeKind } from '../contract';
 import { fixtureCoords, type ComputedSeat } from '../domain/cinema-geometry';
-import { FIXTURE_TYPE_VALUES, FIXTURE_TYPES, formatCount } from '../domain/halls';
+import { FIXTURE_TYPE_VALUES, FIXTURE_TYPES, formatCount, SHAPE_KIND_VALUES, SHAPE_KINDS } from '../domain/halls';
 import type { HallTemplateDraft } from '../domain/schemas';
+import { HallShapeInspector } from './hall-shape-inspector';
 
 const inputCls =
   'h-8 w-full rounded-control border border-control-border bg-surface px-2 text-xs text-ink placeholder:text-ink-muted focus:border-focus focus:outline-none';
@@ -21,6 +22,7 @@ export function HallStudioPanel({
   renderedSeats,
   designTool,
   selectedFixtureId,
+  selectedShapeId,
   selectedSeatCodes,
   onChangeTool,
   onUpdateMeta,
@@ -28,10 +30,15 @@ export function HallStudioPanel({
   onAddSingleSeat,
   onAddRow,
   onAddFixture,
+  onAddShape,
   onSelectFixture,
   onUpdateFixture,
   onDuplicateFixture,
   onRemoveFixture,
+  onSelectShape,
+  onUpdateShape,
+  onDuplicateShape,
+  onRemoveShape,
   onMoveSelectedSeats,
   onAlignSelectedSeats,
   onRemoveSelectedSeats,
@@ -44,6 +51,7 @@ export function HallStudioPanel({
   renderedSeats: ReadonlyArray<ComputedSeat>;
   designTool: 'select' | 'add_seat';
   selectedFixtureId: string | null;
+  selectedShapeId: string | null;
   selectedSeatCodes: ReadonlySet<SeatCode>;
   onChangeTool: (tool: 'select' | 'add_seat') => void;
   onUpdateMeta: (patch: Partial<Pick<HallTemplateDraft, 'name' | 'location' | 'description'>>) => void;
@@ -51,10 +59,15 @@ export function HallStudioPanel({
   onAddSingleSeat: (floor: number) => void;
   onAddRow: (count: number, floor: number) => void;
   onAddFixture: (type: FixtureType) => void;
+  onAddShape: (kind: HallShapeKind) => void;
   onSelectFixture: (id: string | null) => void;
   onUpdateFixture: (id: string, patch: Partial<HallFixture>) => void;
   onDuplicateFixture: (id: string) => void;
   onRemoveFixture: (id: string) => void;
+  onSelectShape: (id: string | null) => void;
+  onUpdateShape: (id: string, patch: Partial<HallShape>) => void;
+  onDuplicateShape: (id: string) => void;
+  onRemoveShape: (id: string) => void;
   onMoveSelectedSeats: (dx: number, dy: number) => void;
   onAlignSelectedSeats: (mode: 'align-y' | 'distribute-x') => void;
   onRemoveSelectedSeats: () => void;
@@ -67,6 +80,10 @@ export function HallStudioPanel({
   const activeNewFloor = twoFloors ? newRowFloor : 1;
   const selectedFixture = selectedFixtureId
     ? layoutConfig.fixtures.find((f) => f.id === selectedFixtureId) ?? null
+    : null;
+  const shapes = layoutConfig.shapes ?? [];
+  const selectedShape = selectedShapeId
+    ? shapes.find((s) => s.id === selectedShapeId) ?? null
     : null;
   const selectedSeatPreview = renderedSeats
     .filter((s) => selectedSeatCodes.has(s.code))
@@ -172,6 +189,17 @@ export function HallStudioPanel({
               {FIXTURE_TYPE_VALUES.map((type) => (
                 <Button key={type} type="button" variant="secondary" icon={FIXTURE_TYPES[type].icon} onClick={() => onAddFixture(type)}>
                   {FIXTURE_TYPES[type].short}
+                </Button>
+              ))}
+            </div>
+          </div>
+
+          <div className="space-y-1">
+            <span className="block text-xs font-medium text-ink-2">Vẽ khối nền (Background):</span>
+            <div className="flex flex-wrap gap-1.5">
+              {SHAPE_KIND_VALUES.map((kind) => (
+                <Button key={kind} type="button" variant="secondary" icon={SHAPE_KINDS[kind].icon} onClick={() => onAddShape(kind)}>
+                  {SHAPE_KINDS[kind].short}
                 </Button>
               ))}
             </div>
@@ -322,7 +350,17 @@ export function HallStudioPanel({
                 </div>
               </div>
             );
-          })() : selectedSeatCodes.size > 0 ? (
+          })() : selectedShape ? (
+            <HallShapeInspector
+              shape={selectedShape}
+              floors={layoutConfig.floors}
+              cinemaWidth={cinemaWidth}
+              cinemaHeight={cinemaHeight}
+              onUpdate={(patch) => onUpdateShape(selectedShape.id, patch)}
+              onDuplicate={() => onDuplicateShape(selectedShape.id)}
+              onRemove={() => onRemoveShape(selectedShape.id)}
+            />
+          ) : selectedSeatCodes.size > 0 ? (
             <div className="space-y-2.5 rounded-control border border-line bg-surface-2 p-2.5 text-xs">
               <div className="flex items-center justify-between gap-2">
                 <span className="font-semibold text-ink">
@@ -365,26 +403,51 @@ export function HallStudioPanel({
           ) : (
             <div className="space-y-2">
               <p className="rounded-control border border-dashed border-line p-2.5 text-xs text-ink-muted">
-                Bấm vào ghế hoặc nhãn hàng (hoặc khoanh chuột) để di chuyển/xóa ghế; bấm vào thiết bị để đổi tên, xoay góc hoặc kéo thả vị trí.
+                Bấm vào ghế, thiết bị hoặc khối nền (hình chữ nhật, hình tròn, text box) để kéo thả, đổi tên, xoay góc hoặc chỉnh kích thước.
               </p>
+              {shapes.length > 0 && (
+                <div className="space-y-1">
+                  <span className="block text-2xs font-semibold uppercase tracking-wide text-ink-muted">Khối nền ({shapes.length})</span>
+                  <ul className="space-y-1 text-xs" aria-label="Danh sách khối nền trên sơ đồ">
+                    {shapes.map((s) => (
+                      <li key={s.id}>
+                        <button
+                          type="button"
+                          onClick={() => onSelectShape(s.id)}
+                          className="flex w-full items-center justify-between gap-2 rounded-control border border-line bg-surface px-2 py-1.5 text-left hover:bg-surface-2"
+                        >
+                          <span className="inline-flex min-w-0 items-center gap-1.5 truncate text-ink">
+                            <Icon name={SHAPE_KINDS[s.kind].icon} size={13} />
+                            <span className="truncate">{s.text || SHAPE_KINDS[s.kind].label}</span>
+                          </span>
+                          {twoFloors && <span className="shrink-0 text-ink-muted">T{s.floor}</span>}
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
               {layoutConfig.fixtures.length > 0 && (
-                <ul className="space-y-1 text-xs" aria-label="Danh sách thiết bị trên sơ đồ">
-                  {layoutConfig.fixtures.map((f) => (
-                    <li key={f.id}>
-                      <button
-                        type="button"
-                        onClick={() => onSelectFixture(f.id)}
-                        className="flex w-full items-center justify-between gap-2 rounded-control border border-line bg-surface px-2 py-1.5 text-left hover:bg-surface-2"
-                      >
-                        <span className="inline-flex min-w-0 items-center gap-1.5 truncate text-ink">
-                          <Icon name={FIXTURE_TYPES[f.type].icon} size={13} />
-                          <span className="truncate">{f.label}</span>
-                        </span>
-                        {twoFloors && <span className="shrink-0 text-ink-muted">T{f.floor}</span>}
-                      </button>
-                    </li>
-                  ))}
-                </ul>
+                <div className="space-y-1">
+                  <span className="block text-2xs font-semibold uppercase tracking-wide text-ink-muted">Thiết bị ({layoutConfig.fixtures.length})</span>
+                  <ul className="space-y-1 text-xs" aria-label="Danh sách thiết bị trên sơ đồ">
+                    {layoutConfig.fixtures.map((f) => (
+                      <li key={f.id}>
+                        <button
+                          type="button"
+                          onClick={() => onSelectFixture(f.id)}
+                          className="flex w-full items-center justify-between gap-2 rounded-control border border-line bg-surface px-2 py-1.5 text-left hover:bg-surface-2"
+                        >
+                          <span className="inline-flex min-w-0 items-center gap-1.5 truncate text-ink">
+                            <Icon name={FIXTURE_TYPES[f.type].icon} size={13} />
+                            <span className="truncate">{f.label}</span>
+                          </span>
+                          {twoFloors && <span className="shrink-0 text-ink-muted">T{f.floor}</span>}
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
               )}
             </div>
           )}

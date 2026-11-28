@@ -3,8 +3,8 @@ import type { SeatCode } from '@/core/brand';
 import { computeCinemaLayout } from '../domain/cinema-geometry';
 import { DEFAULT_GENERATOR_SPEC, generateHallDraft } from '../domain/hall-generator';
 import {
-  addSeatAtPoint, addSeatRowToHall, alignSeatCodes, hallCapacity,
-  removeSeatCodes, setSeatCoordinates,
+  addSeatAtPoint, addSeatRowToHall, alignSeatCodes, createHallShape, hallCapacity,
+  normalizeHallLayoutConfig, removeSeatCodes, setSeatCoordinates,
 } from '../domain/halls';
 import { hallTemplateDraftSchema, zonesSchema } from '../domain/schemas';
 
@@ -120,5 +120,33 @@ describe('studio free-canvas seat manipulation helpers', () => {
     expect(removed).not.toBeNull();
     expect(hallCapacity(removed!)).toBe(7);
     expect(() => zonesSchema.parse(removed!)).not.toThrow();
+  });
+
+  it('validates and normalizes customizable background shapes (rect, circle, text box)', () => {
+    const base = generateHallDraft({
+      ...DEFAULT_GENERATOR_SPEC,
+      name: 'Hội trường nền trắng tùy biến',
+      seatCount: 12,
+      seatsPerRow: 6,
+    });
+    const rect = { ...createHallShape('rect', 1, 500), text: 'Khu vực Chủ tọa', tone: 'red' as const, dashed: true };
+    const circle = { ...createHallShape('circle', 1, 500), text: 'Bàn tròn VIP', tone: 'blue' as const, rotation: 45 };
+    const textBox = { ...createHallShape('text', 1, 500), text: 'LỐI VÀO CHÍNH', fontSize: 18, tone: 'none' as const };
+
+    const parsed = hallTemplateDraftSchema.parse({
+      ...base,
+      layoutConfig: {
+        ...base.layoutConfig,
+        shapes: [rect, circle, textBox],
+      },
+    });
+
+    expect(parsed.layoutConfig?.shapes).toHaveLength(3);
+    expect(parsed.layoutConfig?.shapes?.[0]).toMatchObject({ kind: 'rect', text: 'Khu vực Chủ tọa', tone: 'red', dashed: true });
+    expect(parsed.layoutConfig?.shapes?.[1]).toMatchObject({ kind: 'circle', text: 'Bàn tròn VIP', tone: 'blue', rotation: 45 });
+    expect(parsed.layoutConfig?.shapes?.[2]).toMatchObject({ kind: 'text', text: 'LỐI VÀO CHÍNH', fontSize: 18, tone: 'none' });
+
+    const withoutShapes = normalizeHallLayoutConfig({ fixtures: [] });
+    expect(withoutShapes.shapes).toBeUndefined();
   });
 });

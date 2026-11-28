@@ -32,7 +32,7 @@ export type IconName =
   // Platform chrome: app launcher, home, sidebar collapse, account, and the icons of the platform apps.
   | 'layout-grid' | 'house' | 'panel-left-close' | 'panel-left-open' | 'arrow-right' | 'user'
   | 'wallet' | 'package' | 'folder-open' | 'id-card' | 'handshake' | 'flag'
-  | 'volume-2' | 'mic' | 'box';
+  | 'volume-2' | 'mic' | 'box' | 'square' | 'circle' | 'type';
 
 // ---------- actions ----------
 // Three colour vocabularies, on purpose: `accent` is a module colour (Accent), `tone` is a status colour (Tone, from
