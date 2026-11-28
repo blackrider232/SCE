@@ -6,6 +6,7 @@ import { PTDN, testActor, XTDT } from '@/core/testing/actors';
 import type { HallZone } from '../contract';
 import { commands } from '../server/commands';
 import { defaultHallId } from '../server/default-hall-ids';
+import { readEventHall } from '../server/reads';
 import { ROSTER_NOT_READY } from '../server/upstream';
 import { rosterReady } from './guest-fixture';
 import { harness } from './harness';
@@ -549,6 +550,58 @@ describe('permissions on every event command (design RBAC: venue.seating.*, venu
     await h.ok(admin, 'progress.updateEvent', { id: eventId, version: event.version as Version, patch: { supportingDepartments: [PTDN] } });
     expect((await h.run(ptdnUser, 'venue.setEventHall', { eventId, version: null, templateId: ubnd, seats: 'remap' })).ok).toBe(true);
     expect((await h.run(ptdnUser, 'venue.createBooth', { eventId, id: newId<'Booth'>(), draft: { code: 'C01', size: '', company: 'Z', products: '', subsidyPercent: 100, status: 'reviewing', contact: '', staff: '' } })).ok).toBe(true);
+  });
+
+  it('lets an officer customize delegate seatGroups, fixtures, and background shapes per event without modifying the master template or other events', async () => {
+    const h = harness();
+    await h.ok(admin, 'venue.restoreDefaultHallTemplates', {});
+    const eventA = await h.createEvent();
+    const eventB = await h.createEvent();
+    const hallA = (await h.ok(xtdtUser, 'venue.setEventHall', { eventId: eventA, version: null, templateId: ubnd, seats: 'release' })).value;
+    await h.ok(xtdtUser, 'venue.setEventHall', { eventId: eventB, version: null, templateId: ubnd, seats: 'release' });
+    const templateBefore = h.rows('sce_tcsk_hall_templates').find((t) => t.id === ubnd)!;
+
+    await h.ok(xtdtUser, 'venue.updateEventZones', {
+      eventId: eventA,
+      version: hallA.version,
+      zones: hallA.zones,
+      releaseOrphans: false,
+      layoutConfig: {
+        ...hallA.layoutConfig,
+        floors: hallA.layoutConfig?.floors ?? [{ level: 1, name: 'Tầng 1 (Sàn chính)' }],
+        fixtures: [
+          ...(hallA.layoutConfig?.fixtures ?? []),
+          { id: 'fx-ev-speaker', type: 'speaker', label: 'Loa sự kiện A', position: 'stage_left', floor: 1, x: 180, y: 90, rotation: -15, width: 52 },
+        ],
+        shapes: [
+          { id: 'sh-ev-stage', kind: 'rect', floor: 1, x: 500, y: 80, width: 420, height: 80, text: 'SÂN KHẤU RIÊNG A', tone: 'red', dashed: false },
+          { id: 'sh-ev-note', kind: 'text', floor: 1, x: 500, y: 200, width: 200, height: 40, text: 'Khu vực VIP A', fontSize: 16, tone: 'none' },
+        ],
+        seatGroups: { 'A-01': 'VIP', 'A-02': 'DaiBieuTW' },
+      },
+    });
+
+    const userCtx = h.ctx(xtdtUser);
+    const savedA = await readEventHall(userCtx, eventA);
+    const savedB = await readEventHall(userCtx, eventB);
+    const templateAfter = h.rows('sce_tcsk_hall_templates').find((t) => t.id === ubnd)!;
+
+    expect(savedA?.layoutConfig?.seatGroups).toEqual({ 'A-01': 'VIP', 'A-02': 'DaiBieuTW' });
+    expect(savedA?.layoutConfig?.fixtures.some((f) => f.id === 'fx-ev-speaker' && f.label === 'Loa sự kiện A')).toBe(true);
+    expect(savedA?.layoutConfig?.shapes).toHaveLength(2);
+
+    // Master template and second event remain untouched
+    expect(templateAfter).toEqual(templateBefore);
+    expect(savedB?.layoutConfig?.seatGroups).toBeUndefined();
+    expect(savedB?.layoutConfig?.shapes).toBeUndefined();
+    expect(savedB?.layoutConfig?.fixtures.some((f) => f.id === 'fx-ev-speaker')).toBe(false);
+
+    // Regular event officer cannot mutate master templates
+    expect(await h.run(xtdtUser, 'venue.updateHallTemplate', {
+      id: ubnd,
+      version: templateBefore.version as Version,
+      draft: { name: 'Hacked', location: '', description: '', zones: [...hallA.zones] },
+    })).toMatchObject({ ok: false, kind: 'forbidden' });
   });
 });
 

@@ -128,18 +128,53 @@ describe('seating chart', () => {
     expect(screen.getByRole('heading', { name: 'Khu J T2' })).toBeInTheDocument();
   });
 
-  it('switches cleanly between Xếp đại biểu, Tô phân khu and Đặt thiết bị modes', async () => {
+  it('switches cleanly between Xếp đại biểu, Tô phân khu and Thiết bị & Vẽ nền modes', async () => {
     const { user } = renderUi(withAppContext(<SeatingView data={seating({ seats: [] })} />));
     await user.click(screen.getByRole('tab', { name: 'Tô phân khu' }));
     expect(screen.getByRole('heading', { name: 'Tổng quan phân khu' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Xóa phân khu' })).toBeInTheDocument();
 
-    await user.click(screen.getByRole('tab', { name: 'Đặt thiết bị' }));
-    expect(screen.getByRole('heading', { name: 'Tùy biến thiết bị' })).toBeInTheDocument();
+    await user.click(screen.getByRole('tab', { name: 'Thiết bị & Vẽ nền' }));
+    expect(screen.getByRole('heading', { name: 'Thiết bị & Vẽ nền sự kiện' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Backdrop' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Màn LED' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Màn phụ' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Loa' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Standee' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Hình chữ nhật' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Hình tròn' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Text box' })).toBeInTheDocument();
+  });
+
+  it('lets an officer partition delegate zones, add fixtures and draw background shapes saved strictly to this event via updateEventZones', async () => {
+    dispatch.mockClear();
+    const { user } = renderUi(withAppContext(<SeatingView data={seating({ seats: [] })} />));
+
+    await user.click(screen.getByRole('tab', { name: 'Tô phân khu' }));
+    const paintSidebar = screen.getByRole('heading', { name: 'Tổng quan phân khu' }).closest('section')!;
+    await user.click(within(paintSidebar).getByRole('button', { name: 'Khu B' }));
+
+    await user.click(screen.getByRole('tab', { name: 'Thiết bị & Vẽ nền' }));
+    await user.click(screen.getByRole('button', { name: 'Loa' }));
+    await user.click(screen.getByRole('button', { name: 'Hình chữ nhật' }));
+    const textInput = screen.getByLabelText('Nội dung chữ');
+    await user.clear(textInput);
+    await user.type(textInput, 'Sân khấu riêng');
+
+    await user.click(screen.getAllByRole('button', { name: 'Lưu sơ đồ sự kiện' })[0]!);
+    expect(dispatch).toHaveBeenCalledTimes(1);
+    expect(dispatch).toHaveBeenCalledWith(
+      'venue.updateEventZones',
+      expect.objectContaining({
+        eventId: E,
+        releaseOrphans: false,
+        layoutConfig: expect.objectContaining({
+          seatGroups: { 'B-01': 'VIP', 'B-02': 'VIP', 'B-03': 'VIP', 'B-04': 'VIP' },
+          fixtures: expect.arrayContaining([expect.objectContaining({ type: 'speaker' })]),
+          shapes: expect.arrayContaining([expect.objectContaining({ kind: 'rect', text: 'Sân khấu riêng' })]),
+        }),
+      }),
+    );
   });
 });
 
