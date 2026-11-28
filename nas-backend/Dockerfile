@@ -5,8 +5,8 @@ WORKDIR /workspace
 
 RUN corepack enable && corepack prepare pnpm@10.33.4 --activate
 
-COPY .npmrc package.json pnpm-lock.yaml tsconfig.json ./
-RUN pnpm install --frozen-lockfile --ignore-scripts
+COPY .npmrc package.json pnpm-lock.yaml pnpm-workspace.yaml tsconfig.json ./
+RUN pnpm install --frozen-lockfile
 
 COPY scripts/build-nas.mjs ./scripts/build-nas.mjs
 COPY src/ ./src/
