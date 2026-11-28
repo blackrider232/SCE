@@ -12,6 +12,15 @@ import { Pool } from 'pg';
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
+const SPECIALIST_DEPARTMENTS = [
+  'Phòng Hành chính - Tổ chức',
+  'Phòng Phát triển doanh nghiệp',
+  'Phòng Xúc tiến đầu tư',
+  'Phòng Tư vấn doanh nghiệp',
+] as const;
+
+const BOARD_DEPARTMENT = 'Ban Giám đốc';
+
 function safeDecodeUriComponent(raw: string): string {
   try {
     return decodeURIComponent(raw);
@@ -52,6 +61,31 @@ export function parseIso(raw: unknown, fallback = '2026-01-01'): string {
   return fallback;
 }
 
+export function parseTimestamptz(raw: unknown, fallback: string | null = null): string | null {
+  if (raw === null || raw === undefined || raw === '') return fallback;
+  if (raw instanceof Date && !Number.isNaN(raw.getTime())) {
+    return raw.toISOString();
+  }
+  if (typeof raw === 'string') {
+    const trimmed = raw.trim();
+    if (!trimmed) return fallback;
+    const vnMatch = /^(\d{1,2})\/(\d{1,2})\/(\d{4})(?:[\sT]+(\d{1,2}):(\d{2})(?::(\d{2}))?)?/.exec(trimmed);
+    if (vnMatch) {
+      const day = vnMatch[1]!.padStart(2, '0');
+      const month = vnMatch[2]!.padStart(2, '0');
+      const hour = (vnMatch[4] ?? '00').padStart(2, '0');
+      const min = (vnMatch[5] ?? '00').padStart(2, '0');
+      const sec = (vnMatch[6] ?? '00').padStart(2, '0');
+      return `${vnMatch[3]!}-${month}-${day}T${hour}:${min}:${sec}+07:00`;
+    }
+    const parsed = Date.parse(trimmed);
+    if (!Number.isNaN(parsed)) {
+      return new Date(parsed).toISOString();
+    }
+  }
+  return fallback;
+}
+
 export function parseMoneyOrNull(raw: unknown): number | null {
   if (raw === null || raw === undefined || raw === '') return null;
   if (typeof raw === 'number') {
@@ -79,6 +113,47 @@ function mapRole(rawRole: unknown, rawDept: unknown): 'admin' | 'leader' | 'dept
   if (r === 'leader' || (r === 'lanhdao' && d.includes('giám đốc'))) return 'leader';
   if (r === 'dept_leader' || r === 'lanhdao' || r === 'truongphong') return 'dept_leader';
   return 'user';
+}
+
+export function normalizeDepartment(rawDept: unknown): string | null {
+  if (typeof rawDept !== 'string') return null;
+  const trimmed = rawDept.trim();
+  if (!trimmed) return null;
+  const exact = [...SPECIALIST_DEPARTMENTS, BOARD_DEPARTMENT].find(
+    (dept) => dept.toLowerCase() === trimmed.toLowerCase(),
+  );
+  if (exact) return exact;
+  const folded = trimmed.toLowerCase();
+  if (folded.includes('hành chính') || folded.includes('hctc') || folded.includes('tổ chức')) {
+    return 'Phòng Hành chính - Tổ chức';
+  }
+  if (folded.includes('phát triển') || folded.includes('ptdn')) {
+    return 'Phòng Phát triển doanh nghiệp';
+  }
+  if (folded.includes('xúc tiến') || folded.includes('xtdt')) {
+    return 'Phòng Xúc tiến đầu tư';
+  }
+  if (folded.includes('tư vấn') || folded.includes('tvdn')) {
+    return 'Phòng Tư vấn doanh nghiệp';
+  }
+  if (folded.includes('giám đốc') || folded.includes('bgd')) {
+    return BOARD_DEPARTMENT;
+  }
+  return null;
+}
+
+export function resolveProfileDepartment(
+  role: 'admin' | 'leader' | 'dept_leader' | 'user',
+  rawDept: unknown,
+  status: 'pending' | 'active' | 'locked',
+): string | null {
+  if (role === 'admin') return null;
+  if (role === 'leader') return BOARD_DEPARTMENT;
+  const normalized = normalizeDepartment(rawDept);
+  if (normalized && (SPECIALIST_DEPARTMENTS as readonly string[]).includes(normalized)) {
+    return normalized;
+  }
+  return status === 'active' ? 'Phòng Xúc tiến đầu tư' : null;
 }
 
 export function rewriteAttachmentUrl(rawUrl: string, uploadMap: Map<string, string> = new Map()): string {
@@ -167,6 +242,10 @@ export interface V2Bundle {
   steps: Array<Record<string, unknown>>;
   activity: Array<Record<string, unknown>>;
   holidays: Array<Record<string, unknown>>;
+}
+
+export interface SqlExecutor {
+  query: <T = Record<string, unknown>>(sql: string, params?: unknown[]) => Promise<{ rows: T[] }>;
 }
 
 export function flattenAppData(
@@ -340,31 +419,13 @@ function readFromJson(filePath: string): V2Bundle {
   return extractV2Bundle(raw);
 }
 
-async function main(): Promise<void> {
-  const args = process.argv.slice(2);
-  const fromJsonIdx = args.indexOf('--from-json');
-  const copyIdx = args.indexOf('--copy-uploads');
-
-  const targetUrl = process.env.DATABASE_URL;
-  if (!targetUrl) throw new Error('DATABASE_URL is required for target NAS PostgreSQL.');
-
-  const uploadMap = copyIdx !== -1 && args[copyIdx + 1]
-    ? copyUploadsRecursive(path.resolve(args[copyIdx + 1]!), path.resolve(args[copyIdx + 2] || './uploads'))
-    : new Map<string, string>();
-
-  let bundle: V2Bundle;
-  if (fromJsonIdx !== -1 && args[fromJsonIdx + 1]) {
-    bundle = readFromJson(path.resolve(args[fromJsonIdx + 1]!));
-  } else if (process.env.OLD_DATABASE_URL) {
-    bundle = await readFromPostgres(process.env.OLD_DATABASE_URL);
-  } else {
-    throw new Error('Provide OLD_DATABASE_URL env var or --from-json <path>.');
-  }
-
-  const targetPool = new Pool({ connectionString: targetUrl, max: 6 });
-  const conn = await targetPool.connect();
+export async function importV2Bundle(
+  conn: SqlExecutor,
+  bundle: V2Bundle,
+  uploadMap: Map<string, string> = new Map(),
+): Promise<{ profiles: number; missions: number; packages: number; steps: number; activity: number; files: number }> {
+  await conn.query('begin');
   try {
-    await conn.query('begin');
     const userIdByOld = new Map<string, string>();
     const userIdByName = new Map<string, { id: string; department: string | null }>();
 
@@ -372,24 +433,25 @@ async function main(): Promise<void> {
       const oldId = String(p.id ?? p.email ?? randomUUID());
       const newUid = stableUuid('user', oldId);
       const email = String(p.email ?? `${oldId}@sce.vn`).trim().toLowerCase();
-      const fullname = String(p.fullname ?? p.full_name ?? email).trim();
-      const department = p.department && String(p.department).trim() ? String(p.department).trim() : null;
-      const role = mapRole(p.role, department);
+      const fullname = String(p.fullname ?? p.full_name ?? email).trim() || email;
+      const rawDepartment = normalizeDepartment(p.department);
+      const role = mapRole(p.role, rawDepartment);
       const passwordHash = String(p.password_hash ?? p.passwordHash ?? '');
-      const status =
+      const status: 'active' | 'locked' =
         typeof p.is_active === 'boolean'
           ? (p.is_active ? 'active' : 'locked')
           : (String(p.status ?? 'active') === 'locked' ? 'locked' : 'active');
+      const profileDepartment = resolveProfileDepartment(role, rawDepartment, status);
 
       const existing = await conn.query<{ id: string }>(`select id from auth.users where lower(email) = $1 limit 1`, [email]);
       const uid = existing.rows[0]?.id ?? newUid;
       userIdByOld.set(oldId, uid);
-      userIdByName.set(fullname.toLowerCase(), { id: uid, department });
+      userIdByName.set(fullname.toLowerCase(), { id: uid, department: rawDepartment ?? profileDepartment });
 
       if (!existing.rows[0]) {
         await conn.query(
           `insert into auth.users (id, email, password_hash, raw_user_meta_data) values ($1::uuid, $2, $3, $4::jsonb)`,
-          [uid, email, passwordHash, JSON.stringify({ fullname, department })],
+          [uid, email, passwordHash, JSON.stringify({ fullname, department: profileDepartment })],
         );
       } else if (passwordHash) {
         await conn.query(`update auth.users set password_hash = $1 where id = $2::uuid and password_hash = ''`, [passwordHash, uid]);
@@ -399,7 +461,7 @@ async function main(): Promise<void> {
         `insert into public.sce_tcsk_profiles (id, email, fullname, role, department, status)
          values ($1::uuid, $2, $3, $4, $5, $6)
          on conflict (id) do update set fullname = excluded.fullname, role = excluded.role, department = excluded.department, status = excluded.status`,
-        [uid, email, fullname, role, department, status],
+        [uid, email, fullname, role, profileDepartment, status],
       );
     }
 
@@ -422,7 +484,7 @@ async function main(): Promise<void> {
       const ownerName = String(m.owner_name ?? m.ownerName ?? m.owner ?? '').trim();
       const matched = userIdByName.get(ownerName.toLowerCase());
       const ownerUserId = m.owner_user_id ? (userIdByOld.get(String(m.owner_user_id)) ?? stableUuid('user', String(m.owner_user_id))) : (matched?.id ?? null);
-      const dept = (m.department && String(m.department).trim() ? String(m.department).trim() : matched?.department) ?? null;
+      const dept = normalizeDepartment(m.department) ?? matched?.department ?? null;
       const missionName = String(m.name ?? '').trim() || 'Nhiệm vụ V2';
 
       await conn.query(
@@ -445,7 +507,7 @@ async function main(): Promise<void> {
       const ownerName = String(pkg.owner_name ?? pkg.ownerName ?? pkg.owner ?? '').trim();
       const matched = userIdByName.get(ownerName.toLowerCase());
       const ownerUserId = pkg.owner_user_id ? (userIdByOld.get(String(pkg.owner_user_id)) ?? stableUuid('user', String(pkg.owner_user_id))) : (matched?.id ?? null);
-      const dept = (pkg.department && String(pkg.department).trim() ? String(pkg.department).trim() : matched?.department) ?? null;
+      const dept = normalizeDepartment(pkg.department) ?? matched?.department ?? null;
       const pkgName = String(pkg.name ?? '').trim() || 'Gói thầu V2';
 
       await conn.query(
@@ -478,11 +540,12 @@ async function main(): Promise<void> {
           String(pkg.note ?? ''),
           Boolean(pkg.completed),
           Boolean(pkg.archived),
-          pkg.archived_at || pkg.archivedAt ? String(pkg.archived_at ?? pkg.archivedAt) : null,
+          parseTimestamptz(pkg.archived_at ?? pkg.archivedAt, null),
         ],
       );
     }
 
+    let importedSteps = 0;
     for (let i = 0; i < bundle.steps.length; i += 1) {
       const s = bundle.steps[i]!;
       const oldPkgId = String(s.sub_task_id ?? s.package_id ?? s.packageId ?? '');
@@ -514,7 +577,7 @@ async function main(): Promise<void> {
           String(s.day_type ?? s.dayType ?? s.originalDayType ?? 'workday') === 'calendar' ? 'calendar' : 'workday',
           Boolean(s.completed),
           String(s.completed_by_name ?? s.completedByName ?? s.completedBy ?? ''),
-          s.completed_at || s.completedAt ? String(s.completed_at ?? s.completedAt) : null,
+          parseTimestamptz(s.completed_at ?? s.completedAt, null),
           JSON.stringify(links),
           JSON.stringify(subTasks),
           templateForm ? JSON.stringify(templateForm) : null,
@@ -522,8 +585,11 @@ async function main(): Promise<void> {
           Boolean(s.is_custom ?? s.isCustom),
         ],
       );
+      importedSteps += 1;
     }
 
+    let importedActivity = 0;
+    const fallbackAt = new Date().toISOString();
     for (let i = 0; i < bundle.activity.length; i += 1) {
       const a = bundle.activity[i]!;
       const oldPkgId = String(a.sub_task_id ?? a.package_id ?? a.packageId ?? '');
@@ -532,21 +598,59 @@ async function main(): Promise<void> {
       const text = String(a.text ?? '').trim();
       if (!text) continue;
       const id = stableUuid('activity', String(a.id ?? `${oldPkgId}:${i}`));
+      const at = parseTimestamptz(a.at, fallbackAt) ?? fallbackAt;
       await conn.query(
         `insert into public.sce_tcsk_bid_activity (id, package_id, at, by_name, text)
          values ($1::uuid, $2::uuid, $3::timestamptz, $4, $5)
          on conflict (id) do nothing`,
-        [id, packageId, String(a.at ?? new Date().toISOString()), String(a.by_name ?? a.byName ?? 'Hệ thống'), text],
+        [id, packageId, at, String(a.by_name ?? a.byName ?? 'Hệ thống'), text],
       );
+      importedActivity += 1;
     }
 
     await conn.query('commit');
-    console.log(
-      `[migrate-v2] Imported ${bundle.profiles.length} profiles, ${bundle.missions.length} missions, ${bundle.packages.length} packages, ${bundle.steps.length} steps, ${uploadMap.size} files.`,
-    );
+    return {
+      profiles: bundle.profiles.length,
+      missions: bundle.missions.length,
+      packages: packageIdMap.size,
+      steps: importedSteps,
+      activity: importedActivity,
+      files: uploadMap.size,
+    };
   } catch (err) {
     await conn.query('rollback').catch(() => {});
     throw err;
+  }
+}
+
+async function main(): Promise<void> {
+  const args = process.argv.slice(2);
+  const fromJsonIdx = args.indexOf('--from-json');
+  const copyIdx = args.indexOf('--copy-uploads');
+
+  const targetUrl = process.env.DATABASE_URL;
+  if (!targetUrl) throw new Error('DATABASE_URL is required for target NAS PostgreSQL.');
+
+  const uploadMap = copyIdx !== -1 && args[copyIdx + 1]
+    ? copyUploadsRecursive(path.resolve(args[copyIdx + 1]!), path.resolve(args[copyIdx + 2] || './uploads'))
+    : new Map<string, string>();
+
+  let bundle: V2Bundle;
+  if (fromJsonIdx !== -1 && args[fromJsonIdx + 1]) {
+    bundle = readFromJson(path.resolve(args[fromJsonIdx + 1]!));
+  } else if (process.env.OLD_DATABASE_URL) {
+    bundle = await readFromPostgres(process.env.OLD_DATABASE_URL);
+  } else {
+    throw new Error('Provide OLD_DATABASE_URL env var or --from-json <path>.');
+  }
+
+  const targetPool = new Pool({ connectionString: targetUrl, max: 6 });
+  const conn = await targetPool.connect();
+  try {
+    const summary = await importV2Bundle(conn, bundle, uploadMap);
+    console.log(
+      `[migrate-v2] Imported ${summary.profiles} profiles, ${summary.missions} missions, ${summary.packages} packages, ${summary.steps} steps, ${summary.files} files.`,
+    );
   } finally {
     conn.release();
     await targetPool.end();
