@@ -1,5 +1,6 @@
 'use client';
 
+import Image from 'next/image';
 import Link from 'next/link';
 import { Icon } from '@/components/ui/icons';
 import { cn } from '@/components/ui/cn';
@@ -40,8 +41,7 @@ export function Masthead({
         <Icon name="menu" size={20} />
       </button>
       <Link href="/" className="flex min-w-0 shrink-0 items-center gap-2.5 rounded-control py-1 pr-2" aria-label={`${model.brand.title}, trang chủ`}>
-        {/* eslint-disable-next-line @next/next/no-img-element -- fixed small PNG from /public, no optimizer needed */}
-        <img src="/icons/app-icon-192.png" alt="" width={40} height={40} className="size-10 shrink-0 rounded-control border border-line bg-paper p-0.5" />
+        <Image src="/icons/app-icon-192.png" alt="" width={40} height={40} unoptimized className="size-10 shrink-0 rounded-control border border-line bg-paper p-0.5" />
         <span className="min-w-0 max-sm:hidden">
           <span className="block truncate text-base font-semibold leading-5 text-masthead-ink">{model.brand.title}</span>
           <span className="block truncate text-sm leading-5 text-masthead-muted">{model.user.roleLabel}</span>

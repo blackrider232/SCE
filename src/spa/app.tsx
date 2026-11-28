@@ -13,7 +13,7 @@ import { PlatformHome } from '@/components/shell/home';
 import { EventSubTabs } from '@/components/shell/app-shell';
 import { Alert, Badge, Button, EmptyState, Icon, IconButton, PrintLink, SectionCard, SkipLink, UiProviders } from '@/components/ui';
 import { AppContextProvider, GATE_PATHS, type Actor, type AppContextValue, type Gate } from '@/core/auth';
-import { enterDemoRuntime, signOutSession } from '@/core/auth/flows';
+import { signOutSession } from '@/core/auth/flows';
 import { discoverNasUrl, getDemoRole, getNasToken, isDemoMode, nasFetchJson, setDemoMode, setDemoRole, setNasToken, type DemoRole } from '@/core/nas/connector';
 import { can, type Permission } from '@/core/permissions';
 import { registry } from '@/core/registry';
@@ -717,7 +717,7 @@ export function SpaApp() {
     if (bootstrapError) {
       return (
         <AuthFrame>
-          <AuthCard title="Mất kết nối máy chủ NAS" subtitle="Kiểm tra Cloudflare Quick Tunnel hoặc kết nối mạng Synology NAS.">
+          <AuthCard title="Không thể kết nối máy chủ" subtitle="Vui lòng thử tải lại sau giây lát hoặc đăng nhập lại.">
             <div className="space-y-4">
               <Alert tone="danger">{bootstrapError}</Alert>
               <div className="flex flex-wrap gap-2">
@@ -730,15 +730,7 @@ export function SpaApp() {
                     navigate('/login', 'replace');
                   }}
                 >
-                  Cấu hình NAS / Đăng nhập lại
-                </Button>
-                <Button
-                  variant="ghost"
-                  onClick={() => {
-                    enterDemoRuntime('admin', loc.pathname);
-                  }}
-                >
-                  Chế độ Demo
+                  Đăng nhập lại
                 </Button>
               </div>
             </div>

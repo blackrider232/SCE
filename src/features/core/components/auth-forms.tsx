@@ -5,20 +5,17 @@
 // sees the new session cookie and routes it through the gate.
 
 import Link from 'next/link';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Alert, Button, Form, FormField, TextInput, useZodForm } from '@/components/ui';
 import {
   authAvailable,
   AUTH_UNAVAILABLE,
   changePassword,
-  enterDemoRuntime,
-  isNasAuthRuntime,
   navigateAfterAuth,
   requestPasswordReset,
   setNewPassword,
   signInWithPassword,
 } from '@/core/auth/flows';
-import { cachedNasUrl, discoverNasUrl, getCustomNasUrl, setCustomNasUrl } from '@/core/nas/connector';
 import { LANDING, safeNext, type ResetPasswordView } from '../domain/auth-routes';
 import { PASSWORD_MIN, changePasswordSchema, loginSchema, newPasswordSchema, resetRequestSchema } from '../domain/schemas';
 import { useHydrated } from './use-hydrated';
@@ -36,123 +33,11 @@ function Unavailable() {
   return authAvailable() ? null : <Alert tone="info">{AUTH_UNAVAILABLE}</Alert>;
 }
 
-function NasConnectionPanel({ target }: { target: string }) {
-  const [status, setStatus] = useState<'checking' | 'connected' | 'offline'>('checking');
-  const [nasUrl, setNasUrl] = useState<string | null>(() => cachedNasUrl());
-  const [showConfig, setShowConfig] = useState(false);
-  const [customInput, setCustomInput] = useState<string>(() => getCustomNasUrl() ?? '');
-  const [configError, setConfigError] = useState<string | null>(null);
-
-  const probe = async (force = false) => {
-    setStatus('checking');
-    const url = await discoverNasUrl(force);
-    setNasUrl(url);
-    if (!url) {
-      setStatus('offline');
-      return;
-    }
-    try {
-      const res = await fetch(`${url}/api/health`, { cache: 'no-store' });
-      setStatus(res.ok ? 'connected' : 'offline');
-    } catch {
-      setStatus('offline');
-    }
-  };
-
-  useEffect(() => {
-    let active = true;
-    const run = async () => {
-      const url = await discoverNasUrl(false);
-      if (!active) return;
-      setNasUrl(url);
-      if (!url) {
-        setStatus('offline');
-        return;
-      }
-      try {
-        const res = await fetch(`${url}/api/health`, { cache: 'no-store' });
-        if (active) setStatus(res.ok ? 'connected' : 'offline');
-      } catch {
-        if (active) setStatus('offline');
-      }
-    };
-    void run();
-    return () => {
-      active = false;
-    };
-  }, []);
-
-  const saveCustomUrl = () => {
-    setConfigError(null);
-    const trimmed = customInput.trim();
-    if (!trimmed) {
-      setCustomNasUrl(null);
-      void probe(true);
-      return;
-    }
-    setCustomNasUrl(trimmed);
-    const saved = getCustomNasUrl();
-    if (!saved) {
-      setConfigError('URL không hợp lệ. Ví dụ: http://192.168.128.73:3010 hoặc https://ten.trycloudflare.com');
-      return;
-    }
-    void probe(true);
-  };
-
-  return (
-    <div className="space-y-2 rounded-control border border-line bg-surface-2 px-3 py-2.5 text-xs text-ink-2">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <span className="truncate font-medium text-ink">
-          {status === 'checking' && 'Đang tìm máy chủ Synology NAS…'}
-          {status === 'connected' && `Đã kết nối NAS: ${nasUrl}`}
-          {status === 'offline' && (nasUrl ? `Không liên lạc được NAS (${nasUrl})` : 'Chưa kết nối được máy chủ Synology NAS')}
-        </span>
-        <div className="flex items-center gap-2">
-          <Button type="button" variant="ghost" onClick={() => void probe(true)}>Kiểm tra lại</Button>
-          <Button type="button" variant="secondary" onClick={() => setShowConfig((v) => !v)}>
-            {showConfig ? 'Ẩn cấu hình' : 'Cấu hình / Demo'}
-          </Button>
-        </div>
-      </div>
-
-      {showConfig && (
-        <div className="space-y-2 border-t border-line pt-2.5">
-          <p className="text-ink-2">Nhập địa chỉ NAS nội bộ (LAN) hoặc URL Cloudflare Tunnel nếu truy cập từ xa, hoặc dùng thử ngay bằng Chế độ Demo:</p>
-          {configError && <Alert tone="danger">{configError}</Alert>}
-          <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-            <input
-              type="url"
-              value={customInput}
-              onChange={(e) => setCustomInput(e.target.value)}
-              placeholder="http://192.168.128.73:3010"
-              autoCorrect="off"
-              autoCapitalize="none"
-              spellCheck={false}
-              aria-label="Địa chỉ máy chủ NAS tùy chỉnh"
-              className="h-9 flex-1 rounded-control border border-control-border bg-surface px-3 text-sm text-ink outline-none focus:border-brand-500"
-            />
-            <div className="flex items-center gap-2">
-              <Button type="button" variant="secondary" onClick={saveCustomUrl}>Lưu URL</Button>
-              <Button type="button" variant="ghost" onClick={() => { setCustomInput(''); setCustomNasUrl(null); void probe(true); }}>Tự động</Button>
-            </div>
-          </div>
-          <div className="flex justify-end pt-1">
-            <Button type="button" variant="secondary" icon="star" onClick={() => enterDemoRuntime('admin', target)}>
-              Dùng thử Chế độ Demo (không cần NAS)
-            </Button>
-          </div>
-        </div>
-      )}
-    </div>
-  );
-}
-
 export function LoginForm({ next, notice }: { next: string | null; notice: LoginNotice }) {
   const form = useZodForm(loginSchema, { defaultValues: { email: '', password: '' } });
   const hydrated = useHydrated();
   const [error, setError] = useState<string | null>(null);
   const target = safeNext(next) ?? LANDING;
-  const nasMode = hydrated && isNasAuthRuntime();
 
   const submit = async (v: { email: string; password: string }) => {
     setError(null);
@@ -164,7 +49,6 @@ export function LoginForm({ next, notice }: { next: string | null; notice: Login
   return (
     <div className="space-y-5">
       <Unavailable />
-      {nasMode && <NasConnectionPanel target={target} />}
       {notice && <Alert tone={NOTICES[notice].tone}>{NOTICES[notice].text}</Alert>}
       {error && <Alert tone="danger">{error}</Alert>}
       <Form form={form} onSubmit={submit} className="space-y-5">

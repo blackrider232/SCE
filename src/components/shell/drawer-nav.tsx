@@ -1,5 +1,6 @@
 'use client';
 
+import Image from 'next/image';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { Icon } from '@/components/ui/icons';
@@ -26,8 +27,7 @@ export function DrawerNav({
   return (
     <div className="flex h-full min-h-0 flex-col">
       <div className="flex h-16 shrink-0 items-center gap-2.5 border-b border-line pl-3 pr-1.5">
-        {/* eslint-disable-next-line @next/next/no-img-element -- fixed small PNG from /public, no optimizer needed */}
-        <img src="/icons/app-icon-192.png" alt="" width={32} height={32} className="size-8 rounded-control border border-line bg-paper p-0.5" />
+        <Image src="/icons/app-icon-192.png" alt="" width={32} height={32} unoptimized className="size-8 rounded-control border border-line bg-paper p-0.5" />
         <span className="min-w-0 flex-1 truncate text-sm font-semibold text-ink">{brand}</span>
         <button type="button" onClick={onClose} aria-label="Đóng menu" title="Đóng menu" className="flex size-touch items-center justify-center rounded-control text-ink-muted hover:bg-surface-3 hover:text-ink">
           <Icon name="x" size={18} />
