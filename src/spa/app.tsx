@@ -23,7 +23,7 @@ import { BiddingBoard, LegalScreen, PrintBiddingReport, ProcessesScreen } from '
 import { DeliveryLog, FormPage, InvitationsPage, MailboxesAdmin } from '@/features/comms';
 import {
   AuditScreen, AuthCard, AuthSignOut, BackupsScreen, DepartmentsCard, HolidaysEditor, LANDING,
-  LoginForm, MfaChallengeForm, PendingScreen, ProfileScreen, RequiredEnroll, ResetPasswordForm,
+  LoginForm, MfaChallengeForm, PendingScreen, ProfileScreen, RegisterForm, RequiredEnroll, ResetPasswordForm,
   resetPasswordView, safeNext, screenRedirect, SettingsForm, UsersScreen, type LoginNotice,
 } from '@/features/core';
 import { DirectoryScreen } from '@/features/directory';
@@ -626,15 +626,15 @@ export function SpaApp() {
   useEffect(() => {
     if (!bootstrap) return;
     let redirectTo: string | null = null;
-    if (loc.pathname === '/register') {
-      redirectTo = '/login';
-    } else if (loc.pathname === '/dev/kit' || (loc.pathname === '/dev/role' && isDemoMode())) {
-      redirectTo = null;
-    } else if (loc.pathname === '/dev/role' && !isDemoMode()) {
-      redirectTo = '/';
-    } else {
       const sp = new URLSearchParams(loc.search);
-      if (loc.pathname === '/login') {
+      if (loc.pathname === '/register') {
+        redirectTo = screenRedirect('login', gate, sp.get('next'));
+      } else if (loc.pathname === '/dev/kit' || (loc.pathname === '/dev/role' && isDemoMode())) {
+        redirectTo = null;
+      } else if (loc.pathname === '/dev/role' && !isDemoMode()) {
+        redirectTo = '/';
+      } else {
+        if (loc.pathname === '/login') {
         redirectTo = screenRedirect('login', gate, sp.get('next'));
       } else if (loc.pathname === '/mfa') {
         redirectTo = screenRedirect('mfa_challenge', gate, sp.get('next'));
@@ -758,6 +758,15 @@ export function SpaApp() {
         <AuthFrame>
           <AuthCard title="Đăng nhập" subtitle="Dùng email công vụ và mật khẩu được cấp để vào Hệ thống quản trị SCE.">
             <LoginForm next={sp.get('next')} notice={notice} />
+          </AuthCard>
+        </AuthFrame>
+      );
+    }
+    if (loc.pathname === '/register') {
+      return (
+        <AuthFrame>
+          <AuthCard title="Đăng ký tài khoản" subtitle="Tài khoản mới cần Quản trị viên phê duyệt trước khi vào Hệ thống quản trị SCE.">
+            <RegisterForm />
           </AuthCard>
         </AuthFrame>
       );

@@ -6,7 +6,8 @@
 
 import Link from 'next/link';
 import { useState } from 'react';
-import { Alert, Button, Form, FormField, TextInput, useZodForm } from '@/components/ui';
+import { z } from 'zod';
+import { Alert, Button, Form, FormField, Select, TextInput, useZodForm } from '@/components/ui';
 import {
   authAvailable,
   AUTH_UNAVAILABLE,
@@ -15,12 +16,19 @@ import {
   requestPasswordReset,
   setNewPassword,
   signInWithPassword,
+  signUp,
 } from '@/core/auth/flows';
 import { LANDING, safeNext, type ResetPasswordView } from '../domain/auth-routes';
-import { PASSWORD_MIN, changePasswordSchema, loginSchema, newPasswordSchema, resetRequestSchema } from '../domain/schemas';
+import { PASSWORD_MIN, SELF_REGISTER_DEPARTMENTS, changePasswordSchema, loginSchema, newPasswordSchema, registerSchema, resetRequestSchema } from '../domain/schemas';
 import { useHydrated } from './use-hydrated';
 
 const go = (path: string) => navigateAfterAuth(path);
+
+const registerFormSchema = registerSchema
+  .extend({ confirm: z.string({ error: 'Nhập lại mật khẩu' }) })
+  .refine((v) => v.password === v.confirm, { path: ['confirm'], message: 'Hai mật khẩu chưa khớp' });
+
+const REGISTER_DEPARTMENT_OPTIONS = SELF_REGISTER_DEPARTMENTS.map((d) => ({ value: d, label: d }));
 
 export type LoginNotice = 'reset' | 'link_failed' | 'signed_out' | null;
 const NOTICES: { readonly [K in Exclude<LoginNotice, null>]: { tone: 'success' | 'warning' | 'info'; text: string } } = {
@@ -62,6 +70,84 @@ export function LoginForm({ next, notice }: { next: string | null; notice: Login
           <Button type="submit" size="lg" block disabled={!hydrated} loading={form.formState.isSubmitting}>Đăng nhập</Button>
         </div>
       </Form>
+      <p className="text-center text-sm text-ink-muted">
+        Chưa có tài khoản?{' '}
+        <Link href="/register" className="font-medium text-link hover:underline">Đăng ký tài khoản mới</Link>
+      </p>
+    </div>
+  );
+}
+
+export function RegisterForm() {
+  const form = useZodForm(registerFormSchema, {
+    defaultValues: { fullname: '', department: '' as never, email: '', password: '', confirm: '' },
+  });
+  const hydrated = useHydrated();
+  const [error, setError] = useState<string | null>(null);
+  const [done, setDone] = useState<'confirm_email' | 'pending_approval' | null>(null);
+
+  const submit = async (v: z.output<typeof registerFormSchema>) => {
+    setError(null);
+    const r = await signUp({
+      fullname: v.fullname,
+      department: v.department,
+      email: v.email,
+      password: v.password,
+    });
+    if (!r.ok) {
+      setError(r.message);
+      return;
+    }
+    if (r.value === 'signed_in') {
+      go(LANDING);
+      return;
+    }
+    setDone(r.value);
+  };
+
+  if (done === 'pending_approval') {
+    return (
+      <Alert tone="success" title="Đăng ký thành công" action={<Button variant="secondary" href="/login">Về trang đăng nhập</Button>}>
+        Tài khoản của bạn đã được tạo và đang chờ Quản trị viên phê duyệt. Sau khi được duyệt, bạn có thể đăng nhập bằng email và mật khẩu vừa đăng ký.
+      </Alert>
+    );
+  }
+  if (done === 'confirm_email') {
+    return (
+      <Alert tone="success" title="Kiểm tra hộp thư xác nhận" action={<Button variant="secondary" href="/login">Về trang đăng nhập</Button>}>
+        Mở liên kết xác nhận trong email vừa đăng ký. Sau khi xác nhận, tài khoản vẫn cần Quản trị viên phê duyệt trước khi vào hệ thống.
+      </Alert>
+    );
+  }
+
+  return (
+    <div className="space-y-5">
+      <Unavailable />
+      {error && <Alert tone="danger">{error}</Alert>}
+      <Form form={form} onSubmit={submit} className="space-y-4">
+        <FormField label="Họ và tên" name="fullname" required>
+          <TextInput name="fullname" autoComplete="name" placeholder="Nguyễn Văn A" icon="user" size="lg" />
+        </FormField>
+        <FormField label="Phòng chuyên môn" name="department" required>
+          <Select name="department" options={REGISTER_DEPARTMENT_OPTIONS} placeholder="Chọn phòng chuyên môn" />
+        </FormField>
+        <FormField label="Email công vụ" name="email" required>
+          <TextInput name="email" type="email" autoComplete="email" placeholder="ten@sce.vn" icon="mail" size="lg" />
+        </FormField>
+        <FormField label="Mật khẩu" name="password" required hint={`Tối thiểu ${PASSWORD_MIN} ký tự.`}>
+          <TextInput name="password" type="password" autoComplete="new-password" placeholder="Nhập mật khẩu" icon="lock" size="lg" revealable />
+        </FormField>
+        <FormField label="Xác nhận mật khẩu" name="confirm" required>
+          <TextInput name="confirm" type="password" autoComplete="new-password" placeholder="Nhập lại mật khẩu" icon="lock" size="lg" revealable />
+        </FormField>
+        <div className="pt-2">
+          <Button type="submit" size="lg" block disabled={!hydrated} loading={form.formState.isSubmitting}>Đăng ký tài khoản</Button>
+        </div>
+      </Form>
+      <p className="text-center text-sm text-ink-muted">
+        Đã có tài khoản?{' '}
+        <Link href="/login" className="font-medium text-link hover:underline">Đăng nhập</Link>
+      </p>
     </div>
   );
 }

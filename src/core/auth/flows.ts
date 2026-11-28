@@ -179,9 +179,31 @@ export async function signInWithGoogle(next: string): Promise<FlowResult> {
  * the trigger re-checks against sce_tcsk_departments. 'signed_in' when the project
  * does not ask for email confirmation; the account is pending either way.
  */
-export async function signUp(input: { email: string; password: string; fullname: string; department: DepartmentName }): Promise<FlowResult<'confirm_email' | 'signed_in'>> {
+export async function signUp(input: { email: string; password: string; fullname: string; department: DepartmentName }): Promise<FlowResult<'confirm_email' | 'signed_in' | 'pending_approval'>> {
   if (isNasAuthRuntime()) {
-    return { ok: false, message: 'Tài khoản nội bộ do quản trị viên tạo tại Quản trị > Tài khoản.' };
+    try {
+      const res = await nasFetch('/api/auth/register', {
+        method: 'POST',
+        body: JSON.stringify(input),
+      });
+      const body = (await res.json().catch(() => null)) as {
+        ok?: boolean;
+        status?: 'pending' | 'active';
+        token?: string;
+        error?: string;
+      } | null;
+      if (!res.ok) {
+        return { ok: false, message: body?.error || GENERIC };
+      }
+      if (body?.token) {
+        setDemoMode(false);
+        setNasToken(body.token);
+        return { ok: true, value: 'signed_in' };
+      }
+      return { ok: true, value: 'pending_approval' };
+    } catch (err) {
+      return { ok: false, message: err instanceof Error && err.message ? err.message : NETWORK };
+    }
   }
   return attempt(async (a) => {
     const { data, error } = await a.signUp({

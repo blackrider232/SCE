@@ -5,7 +5,7 @@ export * from './contract';
 export { LANDING, resetPasswordView, safeNext, screenRedirect, type AuthScreen, type ResetPasswordView } from './domain/auth-routes';
 export { AuthCard } from './components/auth-card';
 export { AuthSignOut } from './components/auth-sign-out';
-export { LoginForm, ResetPasswordForm, type LoginNotice } from './components/auth-forms';
+export { LoginForm, RegisterForm, ResetPasswordForm, type LoginNotice } from './components/auth-forms';
 export { MfaChallengeForm, RequiredEnroll } from './components/totp';
 export { PendingScreen } from './components/pending-screen';
 export { UsersScreen, type UsersScreenProps } from './components/users-screen';

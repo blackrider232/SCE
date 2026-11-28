@@ -1,4 +1,7 @@
+'use client';
+
 import { Alert, Button } from '@/components/ui';
+import { navigateAfterAuth } from '@/core/auth/flows';
 import { AuthCard } from './auth-card';
 import { AuthSignOut } from './auth-sign-out';
 
@@ -17,7 +20,7 @@ export function PendingScreen({ status }: { status: 'pending' | 'locked' }) {
             : 'Tài khoản của bạn chưa được kích hoạt. Khi quản trị viên duyệt, tải lại trang này để vào hệ thống.'}
         </Alert>
         <div className="pt-3">
-          <Button href="/pending" size="lg" block>Tải lại trang</Button>
+          <Button type="button" size="lg" block onClick={() => navigateAfterAuth('/pending')}>Tải lại trang</Button>
         </div>
         <AuthSignOut />
       </div>

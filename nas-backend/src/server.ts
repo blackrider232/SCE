@@ -350,6 +350,79 @@ async function main(): Promise<void> {
     res.json({ ok: true, token, user: { id: user.id, email: user.email, aal: 'aal1', hasVerifiedTotp } });
   });
 
+  app.post('/api/auth/register', async (req: Request, res: Response) => {
+    const email = typeof req.body?.email === 'string' ? req.body.email.trim().toLowerCase() : '';
+    const password = typeof req.body?.password === 'string' ? req.body.password : '';
+    const fullname = typeof req.body?.fullname === 'string' ? req.body.fullname.trim().replace(/\s+/g, ' ') : '';
+    const department = typeof req.body?.department === 'string' ? req.body.department.trim() : '';
+
+    if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      res.status(400).json({ error: 'Email công vụ không hợp lệ.' });
+      return;
+    }
+    if (password.length < 8 || password.length > 72) {
+      res.status(400).json({ error: 'Mật khẩu phải từ 8 đến 72 ký tự.' });
+      return;
+    }
+    if (!fullname || fullname.length > 120) {
+      res.status(400).json({ error: 'Vui lòng nhập họ và tên hợp lệ.' });
+      return;
+    }
+
+    const deptRes = await pool.query<{ name: string }>(
+      `select name from public.sce_tcsk_departments where name = $1 and self_registerable = true limit 1`,
+      [department],
+    );
+    if (!deptRes.rows[0]) {
+      res.status(400).json({ error: 'Vui lòng chọn phòng chuyên môn hợp lệ.' });
+      return;
+    }
+
+    const existsRes = await pool.query(`select 1 from auth.users where lower(email) = $1 limit 1`, [email]);
+    if (existsRes.rows.length > 0) {
+      res.status(409).json({ error: 'Email này đã được đăng ký trong hệ thống.' });
+      return;
+    }
+
+    try {
+      const hash = await bcrypt.hash(password, 10);
+      const inserted = await pool.query<{ id: string; email: string }>(
+        `insert into auth.users (email, password_hash, raw_user_meta_data)
+         values ($1, $2, $3::jsonb)
+         returning id, email`,
+        [email, hash, JSON.stringify({ fullname, department: deptRes.rows[0].name })],
+      );
+      const createdUser = inserted.rows[0]!;
+      const profRes = await pool.query<{ status: string }>(
+        `select status from public.sce_tcsk_profiles where id = $1::uuid limit 1`,
+        [createdUser.id],
+      );
+      const status = profRes.rows[0]?.status ?? 'pending';
+      if (status === 'active') {
+        const token = signNasJwt({ sub: createdUser.id, email: createdUser.email, aal: 'aal1' });
+        res.status(201).json({
+          ok: true,
+          status: 'active',
+          token,
+          message: 'Đăng ký thành công! Bạn là Quản trị viên đầu tiên của hệ thống.',
+        });
+        return;
+      }
+      res.status(201).json({
+        ok: true,
+        status: 'pending',
+        message: 'Đăng ký thành công! Tài khoản đang chờ Quản trị viên phê duyệt trước khi vào hệ thống.',
+      });
+    } catch (err: unknown) {
+      const code = (err as { code?: string } | null)?.code;
+      if (code === '23505') {
+        res.status(409).json({ error: 'Email này đã được đăng ký trong hệ thống.' });
+        return;
+      }
+      res.status(500).json({ error: 'Không tạo được tài khoản. Vui lòng thử lại.' });
+    }
+  });
+
   app.post('/api/auth/logout', (_req: Request, res: Response) => {
     res.json({ ok: true });
   });
