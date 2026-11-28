@@ -6,7 +6,7 @@ import { defineTable, type BaseRow } from '@/core/db';
 import { isDepartmentName, type DepartmentName } from '@/core/vocab';
 import type { Booth, BoothShift, EventHall, HallTemplate, SeatAssignment } from '../contract';
 import { BOOTH_STATUS_VALUES, SUBSIDY_VALUES } from '../domain/booths';
-import { zonesSchema } from '../domain/schemas';
+import { hallLayoutConfigSchema, zonesSchema } from '../domain/schemas';
 
 const managed = {
   version: z.number().transform((v) => v as Version),
@@ -31,6 +31,7 @@ export const hallTemplatesTable = defineTable<HallTemplateRow>({
     location: z.string(),
     description: z.string(),
     zones: zonesSchema,
+    layoutConfig: hallLayoutConfigSchema,
   }),
 });
 
@@ -45,6 +46,7 @@ export const eventHallsTable = defineTable<EventHallRow>({
     eventId,
     templateId: z.string().nullable().transform((v) => v as HallTemplateId | null),
     zones: zonesSchema,
+    layoutConfig: hallLayoutConfigSchema,
   }),
 });
 

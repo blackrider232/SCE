@@ -3,7 +3,8 @@
 
 export type * from './contract';
 export {
-  validateZones, hallCapacity, seatCodes, zoneOfSeat, isVipSeat, findFreeSeat, orphanSeats, zoneOccupancy, parseSeatCode, ZONE_COLORS, ZONE_GROUPS,
+  validateZones, hallCapacity, seatCodes, zoneOfSeat, isVipSeat, findFreeSeat, orphanSeats, zoneOccupancy, parseSeatCode,
+  ZONE_COLORS, ZONE_GROUPS, FIXTURE_TYPES, FIXTURE_POSITIONS, normalizeHallLayoutConfig,
 } from './domain/halls';
 export { boothKpis, BOOTH_STATUS, SUBSIDY } from './domain/booths';
 export { AdminHalls } from './components/admin-halls';

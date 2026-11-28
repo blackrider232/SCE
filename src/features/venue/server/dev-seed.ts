@@ -5,6 +5,7 @@
 import type { DevSeed } from '@/core/dev/runtime';
 import { addCalendarDays, todayVN } from '@/core/dates';
 import { DEFAULT_HALL_TEMPLATES } from '../domain/default-halls';
+import { normalizeHallLayoutConfig } from '../domain/halls';
 import { defaultHallId } from './default-hall-ids';
 import { boothShiftsTable, boothsTable, eventHallsTable, hallTemplatesTable } from './tables';
 
@@ -12,18 +13,23 @@ export const DEV_HALL_NAME = '[DEV] Hội trường thử nghiệm (dữ liệu 
 
 export const devSeed: DevSeed = async (db, { id, now }) => {
   await db.table(hallTemplatesTable).insertMany(
-    DEFAULT_HALL_TEMPLATES.map((d) => ({ id: defaultHallId(d.legacyId), legacyId: d.legacyId, name: d.name, location: d.location, description: d.description, zones: [...d.zones] })),
+    DEFAULT_HALL_TEMPLATES.map((d) => ({
+      id: defaultHallId(d.legacyId), legacyId: d.legacyId, name: d.name, location: d.location, description: d.description, zones: [...d.zones], layoutConfig: d.layoutConfig,
+    })),
   );
   const zones = [
-    { key: 'A', name: 'Khu A: Đại biểu VIP (giả)', prefix: 'A-', seatCount: 6, color: 'red', assignedGroup: 'VIP', vipZone: true },
-    { key: 'B', name: 'Khu B: Đại biểu Hà Nội (giả)', prefix: 'B-', seatCount: 12, color: 'blue', assignedGroup: 'DaiBieuHaNoi', vipZone: false },
-    { key: 'C', name: 'Khu C: Khách chung (giả)', prefix: 'C-', seatCount: 18, color: 'emerald', assignedGroup: 'all', vipZone: false },
+    { key: 'A', name: 'Khu A: Đại biểu VIP (giả)', prefix: 'A-', seatCount: 6, color: 'red', assignedGroup: 'VIP', vipZone: true, floor: 1 },
+    { key: 'B', name: 'Khu B: Đại biểu Hà Nội (giả)', prefix: 'B-', seatCount: 12, color: 'blue', assignedGroup: 'DaiBieuHaNoi', vipZone: false, floor: 1 },
+    { key: 'C', name: 'Khu C: Khách chung (giả)', prefix: 'C-', seatCount: 18, color: 'emerald', assignedGroup: 'all', vipZone: false, floor: 1 },
   ] as const;
   const hallId = id('HallTemplate', 'venue-dev');
-  await db.table(hallTemplatesTable).insert({ id: hallId, legacyId: null, name: DEV_HALL_NAME, location: 'Phòng họp thử nghiệm (không có thật)', description: 'Hội trường giả để kiểm thử giao diện.', zones: [...zones] });
+  const devLayout = normalizeHallLayoutConfig(undefined, zones);
+  await db.table(hallTemplatesTable).insert({
+    id: hallId, legacyId: null, name: DEV_HALL_NAME, location: 'Phòng họp thử nghiệm (không có thật)', description: 'Hội trường giả để kiểm thử giao diện.', zones: [...zones], layoutConfig: devLayout,
+  });
 
   const eventId = id('Event', 'progress-dev');
-  await db.table(eventHallsTable).insert({ id: id('EventHall', 'venue-dev'), eventId, templateId: hallId, zones: [...zones] });
+  await db.table(eventHallsTable).insert({ id: id('EventHall', 'venue-dev'), eventId, templateId: hallId, zones: [...zones], layoutConfig: devLayout });
   await db.table(boothsTable).insertMany([
     { id: id('Booth', 'venue-dev-1'), eventId, code: 'A01', size: '01 gian tiêu chuẩn (9m²)', company: '[DEV] Công ty giả A', products: 'Sản phẩm giả', subsidyPercent: 50, status: 'confirmed', contact: 'Người giả - 0900000001', staff: 'Cán bộ Dev' },
     { id: id('Booth', 'venue-dev-2'), eventId, code: 'A02', size: '01 gian tiêu chuẩn (9m²)', company: '[DEV] HTX giả B', products: '', subsidyPercent: 100, status: 'reviewing', contact: '', staff: '' },

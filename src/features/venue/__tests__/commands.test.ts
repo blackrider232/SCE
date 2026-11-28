@@ -49,6 +49,20 @@ async function setup() {
   await h.ok(admin, 'venue.restoreDefaultHallTemplates', {});
   const eventId = await h.createEvent();
   await h.ok(xtdtUser, 'venue.setEventHall', { eventId, version: null, templateId: ubnd, seats: 'remap' });
+  // Officer configures delegate zones for the event (templates are neutral by default).
+  const initialHall = (await h.hall(eventId))!;
+  const configuredZones: HallZone[] = [
+    { key: 'A', name: 'Khu A: VIP', prefix: 'A-', seatCount: 12, color: 'red', assignedGroup: 'VIP', vipZone: true, floor: 1 },
+    { key: 'B', name: 'Khu B: Hà Nội', prefix: 'B-', seatCount: 18, color: 'blue', assignedGroup: 'DaiBieuHaNoi', vipZone: false, floor: 1 },
+    { key: 'C', name: 'Khu C: Doanh nghiệp', prefix: 'C-', seatCount: 24, color: 'slate', assignedGroup: 'DoanhNghiep', vipZone: false, floor: 1 },
+  ];
+  await h.ok(xtdtUser, 'venue.updateEventZones', {
+    eventId,
+    version: initialHall.version,
+    zones: configuredZones,
+    layoutConfig: initialHall.layoutConfig,
+    releaseOrphans: false,
+  });
   const g = {
     vip1: await h.addGuest(eventId, 'Nguyễn Văn VIP', 'DaiBieuTW', 'confirmed', '', true),
     vip2: await h.addGuest(eventId, 'Trần Thị VIP', 'DaiBieuTW', 'substituted', '', true),
@@ -289,19 +303,24 @@ describe('the event hall', () => {
 
   it('a hall change remaps seats by zone position and number, or releases them; undo restores hall and seats (m4b BUG-05)', async () => {
     const { h, eventId, g } = await setup();
+    const tinyHall = newId<'HallTemplate'>();
+    await h.ok(admin, 'venue.createHallTemplate', {
+      id: tinyHall,
+      draft: { name: 'Hội trường nhỏ', location: '', description: '', zones: [{ key: 'S', name: 'Khu S', prefix: 'S-', seatCount: 5, color: 'slate', assignedGroup: 'all', vipZone: false, floor: 1 }] },
+    });
     await h.ok(xtdtUser, 'venue.assignSeat', { eventId, guestId: g.vip1, seatCode: seat('A-12') });
     await h.ok(xtdtUser, 'venue.assignSeat', { eventId, guestId: g.dn1, seatCode: seat('C-24') });
     const before = (await h.hall(eventId))!;
-    const r = await h.ok(xtdtUser, 'venue.setEventHall', { eventId, version: before.version, templateId: defaultHallId('hall_sce_tang2'), seats: 'remap' });
+    const r = await h.ok(xtdtUser, 'venue.setEventHall', { eventId, version: before.version, templateId: tinyHall, seats: 'remap' });
     expect(await h.seats(eventId)).toEqual({});
-    expect(h.audits().at(-1)).toMatchObject({ summary: 'Chuyển sang hội trường "Hội trường Đa năng Tầng 2 Trung tâm SCE", hủy xếp chỗ 2 đại biểu' });
+    expect(h.audits().at(-1)).toMatchObject({ summary: 'Chuyển sang hội trường "Hội trường nhỏ", hủy xếp chỗ 2 đại biểu' });
     await h.undo(xtdtUser, r.inverse);
     expect((await h.hall(eventId))!.templateId).toBe(ubnd);
     expect(await h.seats(eventId)).toEqual({ 'A-12': g.vip1, 'C-24': g.dn1 });
 
     const now = (await h.hall(eventId))!;
     await h.ok(xtdtUser, 'venue.setEventHall', { eventId, version: now.version, templateId: ncc, seats: 'remap' });
-    expect(await h.seats(eventId)).toEqual({ 'A-12': g.vip1, 'C-24': g.dn1 });
+    expect(await h.seats(eventId)).toEqual({ 'T1-12': g.vip1, 'P1-24': g.dn1 });
     const later = (await h.hall(eventId))!;
     await h.ok(xtdtUser, 'venue.setEventHall', { eventId, version: later.version, templateId: ubnd, seats: 'release' });
     expect(await h.seats(eventId)).toEqual({});
@@ -312,7 +331,7 @@ describe('the event hall', () => {
     expect(await h.run(xtdtUser, 'venue.setEventHall', { eventId, version: null, templateId: ncc, seats: 'remap' })).toMatchObject({ ok: false, kind: 'conflict' });
   });
 
-  it('shrinking a zone below a seated guest needs an explicit release; prefix and zone set are not editable per event', async () => {
+  it('shrinking a zone below a seated guest needs an explicit release; officers can split/add zones and customize fixtures & 2 floors', async () => {
     const { h, eventId, g } = await setup();
     await h.ok(xtdtUser, 'venue.assignSeat', { eventId, guestId: g.so1, seatCode: seat('B-18') });
     const hall = (await h.hall(eventId))!;
@@ -324,10 +343,28 @@ describe('the event hall', () => {
     expect(await h.seats(eventId)).toEqual({});
     await h.undo(xtdtUser, r.inverse);
     expect(await h.seats(eventId)).toEqual({ 'B-18': g.so1 });
-    const renamed = hall.zones.map((z, i) => (i === 0 ? { ...z, prefix: 'V-' } : z));
+
+    // Officer adds a balcony zone and customizes Backdrop / LED / Standee for the event.
     const latest = (await h.hall(eventId))!;
-    expect(await h.run(xtdtUser, 'venue.updateEventZones', { eventId, version: latest.version, zones: renamed, releaseOrphans: true })).toMatchObject({ ok: false, kind: 'invalid' });
-    expect(await h.run(xtdtUser, 'venue.updateEventZones', { eventId, version: latest.version, zones: [...hall.zones, { ...hall.zones[0]!, key: 'D', prefix: 'D-' }], releaseOrphans: true })).toMatchObject({ ok: false, kind: 'invalid' });
+    const extended: HallZone[] = [
+      ...latest.zones.map((z, i) => (i === 0 ? { ...z, prefix: 'VIP-', key: 'VIP' } : z)),
+      { key: 'D', name: 'Khu D Tầng 2', prefix: 'D-', seatCount: 15, color: 'purple', assignedGroup: 'DoanhNghiep', vipZone: false, floor: 2 },
+    ];
+    const customLayout = {
+      floors: [{ level: 1, name: 'Sàn chính' }, { level: 2, name: 'Ban công T2' }],
+      fixtures: [{ id: 'fx-1', type: 'backdrop' as const, label: 'Backdrop Sự kiện', position: 'stage_center' as const, floor: 1, note: '6x3m' }],
+    };
+    const updated = await h.ok(xtdtUser, 'venue.updateEventZones', {
+      eventId,
+      version: latest.version,
+      zones: extended,
+      layoutConfig: customLayout,
+      releaseOrphans: true,
+    });
+    expect(updated.value.zones).toHaveLength(4);
+    expect(updated.value.zones[0]!.prefix).toBe('VIP-');
+    expect(updated.value.layoutConfig?.floors).toHaveLength(2);
+    expect(updated.value.layoutConfig?.fixtures[0]!.label).toBe('Backdrop Sự kiện');
   });
 
   it('the undo of a seat command never puts a guest back on a seat the hall no longer has', async () => {
@@ -396,7 +433,7 @@ describe('hall catalog (admin only, m4b BUG-16)', () => {
     await h.ok(admin, 'venue.restoreDefaultHallTemplates', {});
     await h.ok(admin, 'venue.restoreDefaultHallTemplates', {});
     const ids = h.rows('sce_tcsk_hall_templates').map((t) => t.id);
-    expect(ids.sort()).toEqual([custom, ncc, ubnd, defaultHallId('hall_sce_tang2')].sort());
+    expect(ids.sort()).toEqual([custom, ncc, ubnd].sort());
   });
 
   it.each([testActor('leader', null), testActor('dept_leader', XTDT), xtdtUser])('refuses %# to edit the catalog, by RLS and by the command itself', async (actor) => {

@@ -7,8 +7,12 @@ import type * as C from '../contract';
 import type { BoothShift, EventHall, HallTemplate, SeatAssignment } from '../contract';
 import { boothShiftsTable, boothsTable, eventHallsTable, hallTemplatesTable, seatsTable, type EventHallRow, type HallTemplateRow, type SeatRow } from './tables';
 
-const toTemplate = ({ id, name, location, description, zones, version }: HallTemplateRow): HallTemplate => ({ id, name, location, description, zones, version });
-const toHall = ({ eventId, templateId, zones, version }: EventHallRow): EventHall => ({ eventId, templateId, zones, version });
+const toTemplate = ({ id, name, location, description, zones, layoutConfig, version }: HallTemplateRow): HallTemplate => ({
+  id, name, location, description, zones, layoutConfig, version,
+});
+const toHall = ({ eventId, templateId, zones, layoutConfig, version }: EventHallRow): EventHall => ({
+  eventId, templateId, zones, layoutConfig, version,
+});
 const toSeat = ({ eventId, seatCode, guestId }: SeatRow): SeatAssignment => ({ eventId, seatCode, guestId });
 
 export async function listHallTemplates(ctx: RequestContext): Promise<ReadonlyArray<HallTemplate>> {

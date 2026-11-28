@@ -12,6 +12,37 @@ import type { Sig } from '@/core/commands';
 
 export type ZoneColor = 'red' | 'blue' | 'emerald' | 'purple' | 'slate';
 
+export type FixtureType = 'backdrop' | 'led' | 'side_screen' | 'standee';
+
+export type FixturePosition =
+  | 'stage_center'
+  | 'stage_left'
+  | 'stage_right'
+  | 'wall_left'
+  | 'wall_right'
+  | 'balcony_front'
+  | 'hall_back'
+  | 'foyer';
+
+export interface HallFloor {
+  level: number;
+  name: string;
+}
+
+export interface HallFixture {
+  id: string;
+  type: FixtureType;
+  label: string;
+  position: FixturePosition;
+  floor: number;
+  note?: string;
+}
+
+export interface HallLayoutConfig {
+  floors: HallFloor[];
+  fixtures: HallFixture[];
+}
+
 export interface SeatPosition {
   /** Stable seat number; changing its row or column never changes the guest's seat code. */
   seat: number;
@@ -36,6 +67,8 @@ export interface HallZone {
   assignedGroup: GuestGroup | 'VIP' | 'all';
   /** Seats here qualify for VIP name cards (replaces the 'A-' prefix heuristic). */
   vipZone: boolean;
+  /** Floor level (1 = main floor, 2 = balcony). Defaults to 1 when omitted. */
+  floor?: number;
   /** Missing on older records; parsers create a default grid without changing seat codes. */
   seatLayout?: SeatLayout;
 }
@@ -46,6 +79,7 @@ export interface HallTemplate {
   location: string;
   description: string;
   zones: ReadonlyArray<HallZone>;
+  layoutConfig?: HallLayoutConfig;
   version: Version;
 }
 
@@ -54,6 +88,7 @@ export interface EventHall {
   /** Template the zones were copied from; null after manual edits diverge or template deleted. */
   templateId: HallTemplateId | null;
   zones: ReadonlyArray<HallZone>;
+  layoutConfig?: HallLayoutConfig;
   version: Version;
 }
 

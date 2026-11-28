@@ -5,9 +5,12 @@ import { z } from 'zod';
 import { parseUuid, type BoothId, type BoothShiftId, type EventId, type GuestId, type HallTemplateId, type IsoDate, type SeatCode, type Uuid, type Version } from '@/core/brand';
 import { parseIsoDate } from '@/core/dates';
 import { DEPARTMENTS, type DepartmentName } from '@/core/vocab';
-import type { HallZone, SeatLayout } from '../contract';
+import type { HallLayoutConfig, HallZone, SeatLayout } from '../contract';
 import { BOOTH_CODE_PATTERN, BOOTH_STATUS_VALUES, DEFAULT_BOOTH_SIZE, SUBSIDY_VALUES } from './booths';
-import { MAX_SEATS_PER_ROW, MAX_SEATS_PER_ZONE, MAX_ZONES, PREFIX_PATTERN, ZONE_COLOR_VALUES, ZONE_GROUP_VALUES, parseSeatCode, resizeSeatLayout } from './halls';
+import {
+  FIXTURE_POSITION_VALUES, FIXTURE_TYPE_VALUES, MAX_SEATS_PER_ROW, MAX_SEATS_PER_ZONE, MAX_ZONES,
+  PREFIX_PATTERN, ZONE_COLOR_VALUES, ZONE_GROUP_VALUES, normalizeHallLayoutConfig, parseSeatCode, resizeSeatLayout,
+} from './halls';
 
 const uuidOf = <E extends string>() =>
   z.string().refine((v) => parseUuid(v) !== null, 'Mã không hợp lệ').transform((v) => parseUuid<E>(v) as Uuid<E>);
@@ -57,9 +60,11 @@ export const zoneSchema = z.object({
   color: z.enum(ZONE_COLOR_VALUES),
   assignedGroup: z.enum(ZONE_GROUP_VALUES),
   vipZone: z.boolean(),
+  floor: z.number().int().min(1).max(4).optional().default(1),
   seatLayout: seatLayoutSchema.optional(),
 }).transform((zone): HallZone => ({
   ...zone,
+  floor: zone.floor ?? 1,
   seatLayout: resizeSeatLayout(zone.seatLayout as SeatLayout | undefined, zone.seatCount),
 }));
 
@@ -78,11 +83,34 @@ export const zonesSchema = z
     });
   });
 
+export const hallFloorSchema = z.object({
+  level: z.number().int().min(1).max(4),
+  name: required(80, 'Nhập tên tầng'),
+});
+
+export const hallFixtureSchema = z.object({
+  id: required(80, 'Thiếu mã thiết bị'),
+  type: z.enum(FIXTURE_TYPE_VALUES),
+  label: required(120, 'Nhập tên thiết bị'),
+  position: z.enum(FIXTURE_POSITION_VALUES),
+  floor: z.number().int().min(1).max(4),
+  note: text(160).optional(),
+});
+
+export const hallLayoutConfigSchema = z
+  .object({
+    floors: z.array(hallFloorSchema).max(4).optional(),
+    fixtures: z.array(hallFixtureSchema).max(60).optional(),
+  })
+  .optional()
+  .transform((value): HallLayoutConfig => normalizeHallLayoutConfig(value));
+
 export const hallTemplateDraftSchema = z.object({
   name: required(200, 'Nhập tên hội trường mẫu'),
   location: text(300),
   description: text(2000),
   zones: zonesSchema,
+  layoutConfig: hallLayoutConfigSchema.optional(),
 });
 export type HallTemplateDraft = z.output<typeof hallTemplateDraftSchema>;
 

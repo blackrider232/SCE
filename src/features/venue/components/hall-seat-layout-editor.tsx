@@ -34,8 +34,8 @@ export function HallSeatLayoutEditor({ zone, onLayoutChange, onSeatCountChange }
         <Button variant="secondary" icon="plus" disabled={layout.columns >= Math.min(MAX_SEATS_PER_ROW, Math.max(1, zone.seatCount))}
           onClick={() => onLayoutChange(reflowSeatLayout(zone.seatCount, layout.columns + 1))}>Rộng hơn</Button>
       </div>
-      <div className="rounded-control border border-dashed border-line bg-surface-2 p-2">
-        <div className="grid gap-1" style={{ gridTemplateColumns: `repeat(${layout.columns}, minmax(0, 1fr))` }}>
+      <div className="overflow-x-auto rounded-control border border-dashed border-line bg-surface-2 p-2">
+        <div className="grid gap-1" style={{ gridTemplateColumns: `repeat(${layout.columns}, minmax(${layout.columns > 12 ? '1.75rem' : '0'}, 1fr))` }}>
           {rows.flatMap((row, rowIndex) => row.map((position, columnIndex) => {
             const key = `${rowIndex + 1}:${columnIndex + 1}`;
             const seat = position?.seat;

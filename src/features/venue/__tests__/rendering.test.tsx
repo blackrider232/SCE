@@ -76,7 +76,7 @@ describe('seating chart', () => {
   });
 
   it('counts the unseated guests on the same basis as the list it shows (attending and not answered, never declined)', () => {
-    const pending: SeatGuestView = { id: g(4), name: 'Phạm Chưa Trả Lời', title: '', organization: '', group: 'DoanhNghiep', rsvpStatus: 'pending' };
+    const pending: SeatGuestView = { id: g(4), name: 'Phạm Chưa Trả Lời', title: '', organization: '', group: 'DoanhNghiep', isVip: false, rsvpStatus: 'pending' };
     renderUi(withAppContext(<SeatingView data={seating({ seats: [], guests: { ready: true, value: [...guests, pending] } })} />));
     expect(screen.getByText('3 đại biểu chưa có ghế: 2 tham dự, 1 chưa phản hồi')).toBeInTheDocument();
     expect(screen.getAllByRole('button', { name: 'Xếp chỗ' })).toHaveLength(3);
@@ -101,6 +101,27 @@ describe('seating chart', () => {
     renderUi(withAppContext(<SeatingView data={seating({ canWrite: false })} />));
     expect(screen.queryByRole('button', { name: 'Tự động xếp chỗ' })).toBeNull();
     expect(screen.getByRole('button', { name: 'Ghế trống A-02' })).toBeDisabled();
+  });
+
+  it('shows un-partitioned alert, 2-floor filter, and stage equipment fixtures when configured', async () => {
+    const twoFloorZones: EventHall['zones'] = [
+      { key: 'A', name: 'Khu A T1', prefix: 'A-', seatCount: 4, color: 'slate', assignedGroup: 'all', vipZone: false, floor: 1 },
+      { key: 'J', name: 'Khu J T2', prefix: 'J-', seatCount: 4, color: 'slate', assignedGroup: 'all', vipZone: false, floor: 2 },
+    ];
+    const layoutConfig = {
+      floors: [{ level: 1, name: 'Tầng 1 (Sàn chính)' }, { level: 2, name: 'Tầng 2 (Ban công)' }],
+      fixtures: [
+        { id: 'f1', type: 'led' as const, label: 'Màn LED chính', position: 'stage_center' as const, floor: 1 },
+        { id: 'f2', type: 'standee' as const, label: 'Standee chào mừng', position: 'foyer' as const, floor: 1 },
+      ],
+    };
+    const { user } = renderUi(withAppContext(<SeatingView data={seating({ hall: { eventId: E, templateId: T, zones: twoFloorZones, layoutConfig, version: v1 }, seats: [] })} />));
+    expect(screen.getByText('Chưa phân chia khu vực đại biểu')).toBeInTheDocument();
+    expect(screen.getByText('Màn LED chính')).toBeInTheDocument();
+    expect(screen.getByText('Standee chào mừng')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Tầng 2 (Ban công) (4)' }));
+    expect(screen.queryByRole('heading', { name: 'Khu A T1' })).toBeNull();
+    expect(screen.getByRole('heading', { name: 'Khu J T2' })).toBeInTheDocument();
   });
 });
 

@@ -61,6 +61,7 @@ function normalizeZones(raw: unknown, where: string, blobKey: string, legacyId: 
       color: oneOf(ZONE_COLOR_VALUES, z.colorScheme ?? z.color) ?? 'slate',
       assignedGroup,
       vipZone: z.badgeText === TENT_CARD || assignedGroup === 'VIP',
+      floor: 1,
     });
   });
   if (zones.length === 0) issue('dropped_invalid', blobKey, legacyId, `${where} không có khu hợp lệ nào.`);

@@ -5,7 +5,10 @@
 import type { GuestId, SeatCode } from '@/core/brand';
 import type { GuestGroup, Tone } from '@/core/vocab';
 import type { IconName } from '@/components/ui';
-import type { EventHall, HallZone, SeatAssignment, SeatLayout, SeatPosition, ZoneColor, ZoneOccupancy, ZoneProblem } from '../contract';
+import type {
+  EventHall, FixturePosition, FixtureType, HallFixture, HallFloor, HallLayoutConfig, HallZone,
+  SeatAssignment, SeatLayout, SeatPosition, ZoneColor, ZoneOccupancy, ZoneProblem,
+} from '../contract';
 
 export const MAX_SEATS_PER_ZONE = 500;
 export const MAX_ZONES = 26;
@@ -48,6 +51,82 @@ export const ZONE_GROUPS: { readonly [G in ZoneGroup]: { short: string; long: st
   all: { short: 'Chung / Tất cả nhóm', long: 'Hỗn hợp / Không giới hạn nhóm', icon: 'users' },
 };
 export const ZONE_GROUP_VALUES = Object.keys(ZONE_GROUPS) as [ZoneGroup, ...ZoneGroup[]];
+
+export const FIXTURE_TYPES: { readonly [T in FixtureType]: { label: string; short: string; icon: IconName; tone: Tone } } = {
+  backdrop: { label: 'Backdrop', short: 'Backdrop', icon: 'layout-template', tone: 'purple' },
+  led: { label: 'Màn LED', short: 'Màn LED', icon: 'layout-grid', tone: 'blue' },
+  side_screen: { label: 'Màn phụ', short: 'Màn phụ', icon: 'eye', tone: 'emerald' },
+  standee: { label: 'Standee', short: 'Standee', icon: 'flag', tone: 'amber' },
+};
+export const FIXTURE_TYPE_VALUES = Object.keys(FIXTURE_TYPES) as [FixtureType, ...FixtureType[]];
+
+export const FIXTURE_POSITIONS: { readonly [P in FixturePosition]: { label: string; short: string } } = {
+  stage_center: { label: 'Trung tâm sân khấu', short: 'Giữa sân khấu' },
+  stage_left: { label: 'Cánh trái sân khấu', short: 'Trái sân khấu' },
+  stage_right: { label: 'Cánh phải sân khấu', short: 'Phải sân khấu' },
+  wall_left: { label: 'Tường / Lối vào trái', short: 'Tường trái' },
+  wall_right: { label: 'Tường / Lối vào phải', short: 'Tường phải' },
+  balcony_front: { label: 'Lan can Tầng 2', short: 'Lan can T2' },
+  hall_back: { label: 'Cuối hội trường / FOH', short: 'Cuối phòng' },
+  foyer: { label: 'Sảnh / Khu tiệc trà', short: 'Sảnh ngoài' },
+};
+export const FIXTURE_POSITION_VALUES = Object.keys(FIXTURE_POSITIONS) as [FixturePosition, ...FixturePosition[]];
+
+export const DEFAULT_SINGLE_FLOOR: ReadonlyArray<HallFloor> = [{ level: 1, name: 'Tầng 1 (Sàn chính)' }];
+export const DEFAULT_TWO_FLOORS: ReadonlyArray<HallFloor> = [
+  { level: 1, name: 'Tầng 1 (Sàn chính)' },
+  { level: 2, name: 'Tầng 2 (Ban công)' },
+];
+
+function defaultFloorName(level: number): string {
+  if (level === 1) return 'Tầng 1 (Sàn chính)';
+  if (level === 2) return 'Tầng 2 (Ban công)';
+  return `Tầng ${level}`;
+}
+
+export function normalizeHallLayoutConfig(
+  raw: { floors?: ReadonlyArray<HallFloor>; fixtures?: ReadonlyArray<Omit<HallFixture, 'floor'> & { floor?: number }> } | undefined,
+  zones?: ReadonlyArray<Pick<HallZone, 'floor'>>,
+): HallLayoutConfig {
+  const byLevel = new Map<number, HallFloor>();
+  for (const f of raw?.floors ?? []) {
+    const level = Math.max(1, Math.min(4, Math.trunc(f.level)));
+    if (!byLevel.has(level)) {
+      const name = f.name?.trim() || defaultFloorName(level);
+      byLevel.set(level, { level, name });
+    }
+  }
+  if (byLevel.size === 0) {
+    for (const f of DEFAULT_SINGLE_FLOOR) byLevel.set(f.level, { ...f });
+  }
+  const maxZoneFloor = Math.max(1, ...(zones ?? []).map((z) => Math.max(1, Math.min(4, Math.trunc(z.floor ?? 1)))));
+  for (let level = 1; level <= maxZoneFloor; level++) {
+    if (!byLevel.has(level)) byLevel.set(level, { level, name: defaultFloorName(level) });
+  }
+  const floors = [...byLevel.values()].sort((a, b) => a.level - b.level);
+  const validLevels = new Set(floors.map((f) => f.level));
+  const fallbackLevel = floors[0]!.level;
+  const fixtures: HallFixture[] = (raw?.fixtures ?? []).map((f) => {
+    const level = Math.max(1, Math.min(4, Math.trunc(f.floor ?? 1)));
+    return {
+      id: f.id,
+      type: f.type,
+      label: f.label,
+      position: f.position,
+      floor: validLevels.has(level) ? level : fallbackLevel,
+      note: f.note?.trim() ?? '',
+    };
+  });
+  return { floors, fixtures };
+}
+
+export function suggestedColorForGroup(group: ZoneGroup): ZoneColor {
+  if (group === 'VIP') return 'red';
+  if (group === 'DaiBieuTW' || group === 'DaiBieuTinh' || group === 'DaiBieuHaNoi') return 'blue';
+  if (group === 'QuocTe') return 'emerald';
+  if (group === 'ChuyenGia') return 'purple';
+  return 'slate';
+}
 
 const pad2 = (n: number) => String(n).padStart(2, '0');
 const prefixKey = (p: string) => p.trim().toUpperCase();
@@ -238,12 +317,34 @@ export function remapSeats(
 }
 
 /** The next zone a hall editor adds: the first letter no zone uses as key or prefix (m4b BUG-04). */
-export function nextZone(zones: ReadonlyArray<Pick<HallZone, 'key' | 'prefix'>>): HallZone {
+export function nextZone(zones: ReadonlyArray<Pick<HallZone, 'key' | 'prefix'>>, floor = 1): HallZone {
   const used = new Set(zones.flatMap((z) => [z.key.toUpperCase(), prefixKey(z.prefix).replace(/-$/, '')]));
   const letters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
   let key = letters.find((l) => !used.has(l));
   for (let n = zones.length + 1; !key; n++) if (!used.has(`K${n}`)) key = `K${n}`;
-  return { key, name: `Khu ${key}: Đại biểu`, prefix: `${key}-`, seatCount: 18, color: 'slate', assignedGroup: 'all', vipZone: false };
+  return { key, name: `Khu ${key}`, prefix: `${key}-`, seatCount: 18, color: 'slate', assignedGroup: 'all', vipZone: false, floor };
+}
+
+/** Splits an existing zone into two consecutive zones when an officer partitions delegate groups inside one physical block. */
+export function splitZone(zones: ReadonlyArray<HallZone>, index: number): HallZone[] {
+  if (index < 0 || index >= zones.length || zones.length >= MAX_ZONES) return [...zones];
+  const target = zones[index]!;
+  if (target.seatCount < 2) return [...zones];
+  const firstCount = Math.ceil(target.seatCount / 2);
+  const secondCount = target.seatCount - firstCount;
+  const fresh = nextZone(zones, target.floor ?? 1);
+  const first: HallZone = { ...target, seatCount: firstCount, seatLayout: resizeSeatLayout(target.seatLayout, firstCount) };
+  const secondName = `${target.name} (Phần 2)`.slice(0, 160);
+  const second: HallZone = {
+    ...target,
+    key: fresh.key,
+    prefix: fresh.prefix,
+    name: secondName,
+    seatCount: secondCount,
+    seatLayout: resizeSeatLayout(undefined, secondCount),
+    floor: target.floor ?? 1,
+  };
+  return [...zones.slice(0, index), first, second, ...zones.slice(index + 1)];
 }
 
 const numberFormat = new Intl.NumberFormat('vi-VN');

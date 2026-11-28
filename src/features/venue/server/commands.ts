@@ -11,19 +11,19 @@ import { CommandError, defineCommands, type AuditEntry, type CommandContext, typ
 import { formatVNDate } from '@/core/dates';
 import { DbError, type Schema } from '@/core/db';
 import type { RosterEntry } from '@/features/guests';
-import type { Booth, BoothShift, EventHall, HallTemplate, HallZone, SeatAssignment } from '../contract';
+import type { Booth, BoothShift, EventHall, HallLayoutConfig, HallTemplate, HallZone, SeatAssignment } from '../contract';
 import { AUTO_ASSIGN_MODES, planAutoAssign, seededRandom, type AutoAssignMode, type AutoAssignSummary } from '../domain/auto-assign';
 import { DEFAULT_HALL_TEMPLATES } from '../domain/default-halls';
-import { findFreeSeat, orphanSeats, remapSeats, zoneOfSeat, type SeatChange } from '../domain/halls';
+import { findFreeSeat, normalizeHallLayoutConfig, orphanSeats, remapSeats, zoneOfSeat, type SeatChange } from '../domain/halls';
 import {
-  boothDraftSchema, boothIdSchema, boothShiftIdSchema, eventIdSchema, guestIdSchema, hallTemplateDraftSchema, hallTemplateIdSchema, seatCodeSchema,
+  boothDraftSchema, boothIdSchema, boothShiftIdSchema, eventIdSchema, guestIdSchema, hallLayoutConfigSchema, hallTemplateDraftSchema, hallTemplateIdSchema, seatCodeSchema,
   SEAT_POLICIES, shiftDraftSchema, versionSchema, zonesSchema, type BoothDraft, type HallTemplateDraft, type SeatPolicy, type ShiftDraft,
 } from '../domain/schemas';
 import { defaultHallId } from './default-hall-ids';
 import { boothShiftsTable, boothsTable, eventHallsTable, hallTemplatesTable, seatsTable, type BoothRow, type EventHallRow, type SeatRow } from './tables';
 import { requireRoster } from './upstream';
 
-type HallState = { templateId: HallTemplateId | null; zones: ReadonlyArray<HallZone> };
+type HallState = { templateId: HallTemplateId | null; zones: ReadonlyArray<HallZone>; layoutConfig?: HallLayoutConfig };
 type Placed = { seatCode: SeatCode; guestId: GuestId };
 
 declare module '@/core/commands' {
@@ -33,7 +33,7 @@ declare module '@/core/commands' {
     'venue.clearSeats': Sig<{ eventId: EventId }, null>;
     'venue.releaseOrphans': Sig<{ eventId: EventId }, null>;
     'venue.setEventHall': Sig<{ eventId: EventId; version: Version | null; templateId: HallTemplateId; seats: SeatPolicy }, EventHall>;
-    'venue.updateEventZones': Sig<{ eventId: EventId; version: Version; zones: ReadonlyArray<HallZone>; releaseOrphans: boolean }, EventHall>;
+    'venue.updateEventZones': Sig<{ eventId: EventId; version: Version; zones: ReadonlyArray<HallZone>; layoutConfig?: HallLayoutConfig; releaseOrphans: boolean }, EventHall>;
     'venue.restoreEventHall': Sig<{ eventId: EventId; version: Version | null; hall: HallState | null; release: ReadonlyArray<Placed>; add: ReadonlyArray<Placed> }, EventHall | null>;
     'venue.createHallTemplate': Sig<{ id: HallTemplateId; draft: HallTemplateDraft }, HallTemplate>;
     'venue.updateHallTemplate': Sig<{ id: HallTemplateId; version: Version; draft: HallTemplateDraft }, HallTemplate>;
@@ -315,13 +315,18 @@ function hallSeatChanges(release: ReadonlyArray<Placed>, add: ReadonlyArray<Plac
   return [...bySeat.values()];
 }
 
-const stateOf = (row: EventHallRow): HallState => ({ templateId: row.templateId, zones: row.zones });
+const stateOf = (row: EventHallRow): HallState => ({
+  templateId: row.templateId,
+  zones: row.zones,
+  layoutConfig: normalizeHallLayoutConfig(row.layoutConfig, row.zones),
+});
 
 /** Makes the event's hall `state` (none when null), starting from `row`, the hall as it is now. */
 async function putHall(ctx: CommandContext, eventId: EventId, row: EventHallRow | null, state: HallState | null, id: string = newId()): Promise<EventHallRow | null> {
   const table = ctx.db.table(eventHallsTable);
-  if (state && row) return table.update(row.id, { templateId: state.templateId, zones: [...state.zones] }, { expectedVersion: row.version });
-  if (state) return table.insert({ id, eventId, templateId: state.templateId, zones: [...state.zones] });
+  const layoutConfig = state ? normalizeHallLayoutConfig(state.layoutConfig, state.zones) : undefined;
+  if (state && row) return table.update(row.id, { templateId: state.templateId, zones: [...state.zones], layoutConfig }, { expectedVersion: row.version });
+  if (state) return table.insert({ id, eventId, templateId: state.templateId, zones: [...state.zones], layoutConfig });
   if (row) await table.remove(row.id, { expectedVersion: row.version });
   return null;
 }
@@ -346,10 +351,16 @@ async function writeHall(ctx: CommandContext, eventId: EventId, version: Version
   return { after, undo };
 }
 
-const toHall = (row: EventHallRow): EventHall => ({ eventId: row.eventId, templateId: row.templateId, zones: row.zones, version: row.version });
+const toHall = (row: EventHallRow): EventHall => ({
+  eventId: row.eventId,
+  templateId: row.templateId,
+  zones: row.zones,
+  layoutConfig: normalizeHallLayoutConfig(row.layoutConfig, row.zones),
+  version: row.version,
+});
 
 /**
- * Copies a template's zones into the event (m4b §1.7). The seats either keep their zone position and number where the
+ * Copies a template's zones and floor/fixture layout into the event (m4b §1.7). The seats either keep their zone position and number where the
  * new hall has them ('remap'), or are all released to start over ('release'); the dialog shows both counts first (m4b BUG-05).
  */
 const setEventHall: Spec<'venue.setEventHall'> = {
@@ -365,7 +376,10 @@ const setEventHall: Spec<'venue.setEventHall'> = {
     const keptSame = kept.filter((k) => current.some((c) => c.guestId === k.guestId && c.seatCode === k.seatCode));
     const moved = kept.filter((k) => !keptSame.includes(k));
     const release = current.filter((c) => !keptSame.some((k) => k.guestId === c.guestId)).map(({ seatCode, guestId }) => ({ seatCode, guestId }));
-    const { after, undo } = await writeHall(ctx, eventId, version, { templateId, zones: template.zones }, release, moved.map(({ seatCode, guestId }) => ({ seatCode, guestId })));
+    const layoutConfig = normalizeHallLayoutConfig(template.layoutConfig, template.zones);
+    const { after, undo } = await writeHall(
+      ctx, eventId, version, { templateId, zones: template.zones, layoutConfig }, release, moved.map(({ seatCode, guestId }) => ({ seatCode, guestId })),
+    );
     const lost = release.length - moved.length;
     return {
       value: toHall(after!),
@@ -376,25 +390,29 @@ const setEventHall: Spec<'venue.setEventHall'> = {
 };
 
 /**
- * Customizes the event's copy: name, target group, seat count and the VIP flag per zone. Zones are not added, removed,
- * re-prefixed or re-coloured per event (m4b §1.6). Shrinking below a seated guest needs releaseOrphans (m4b BUG-05).
+ * Customizes the event's hall copy: delegate zoning, split/add/remove zones, floor distribution, and equipment fixtures
+ * (Backdrop, LED, Side screen, Standee). Shrinking below a seated guest needs releaseOrphans (m4b BUG-05).
  */
 const updateEventZones: Spec<'venue.updateEventZones'> = {
   kind: 'mutation',
-  input: asSchema(z.object({ eventId: eventIdSchema, version: versionSchema, zones: zonesSchema, releaseOrphans: z.boolean() })),
+  input: asSchema(z.object({
+    eventId: eventIdSchema,
+    version: versionSchema,
+    zones: zonesSchema,
+    layoutConfig: hallLayoutConfigSchema,
+    releaseOrphans: z.boolean(),
+  })),
   authorize: seating,
-  async run(ctx, { eventId, version, zones, releaseOrphans }) {
+  async run(ctx, { eventId, version, zones, layoutConfig, releaseOrphans }) {
     const before = await requireHall(ctx, eventId);
-    const same = zones.length === before.zones.length && zones.every((z, i) => {
-      const b = before.zones[i]!;
-      return z.key === b.key && z.prefix === b.prefix && z.color === b.color;
-    });
-    if (!same) throw new CommandError('invalid', 'Chỉ được đổi tên, nhóm đại biểu, số ghế và khu VIP của từng khu. Thêm, bớt khu hoặc đổi tiền tố thực hiện ở Quản trị Hội trường.');
     const orphans = orphanSeats({ zones }, (await seatsOf(ctx, eventId)).map(toSeat));
     if (orphans.length > 0 && !releaseOrphans) {
-      throw new CommandError('conflict', `Giảm số ghế sẽ hủy xếp chỗ của ${orphans.length} đại biểu (${orphans.map((s) => s.seatCode).join(', ')}). Hãy xác nhận để tiếp tục.`);
+      throw new CommandError('conflict', `Giảm hoặc thay đổi khu sẽ hủy xếp chỗ của ${orphans.length} đại biểu (${orphans.map((s) => s.seatCode).join(', ')}). Hãy xác nhận để tiếp tục.`);
     }
-    const { after, undo } = await writeHall(ctx, eventId, version, { templateId: before.templateId, zones }, orphans.map(({ seatCode, guestId }) => ({ seatCode, guestId })), []);
+    const nextLayout = normalizeHallLayoutConfig(layoutConfig ?? before.layoutConfig, zones);
+    const { after, undo } = await writeHall(
+      ctx, eventId, version, { templateId: before.templateId, zones, layoutConfig: nextLayout }, orphans.map(({ seatCode, guestId }) => ({ seatCode, guestId })), [],
+    );
     return {
       value: toHall(after!),
       audit: audit('CẤU HÌNH HỘI TRƯỜNG', `Cấu hình phân khu: ${zones.map((z) => `${z.name} ${z.seatCount} ghế`).join('; ')}${orphans.length > 0 ? `; hủy xếp chỗ ${orphans.length} ghế` : ''}`, eventId, 'event_hall', eventId),
@@ -411,7 +429,7 @@ const restoreEventHall: Spec<'venue.restoreEventHall'> = {
   input: asSchema(z.object({
     eventId: eventIdSchema,
     version: versionSchema.nullable(),
-    hall: z.object({ templateId: hallTemplateIdSchema.nullable(), zones: zonesSchema }).nullable(),
+    hall: z.object({ templateId: hallTemplateIdSchema.nullable(), zones: zonesSchema, layoutConfig: hallLayoutConfigSchema }).nullable(),
     release: z.array(placedSchema).max(5000),
     add: z.array(placedSchema).max(5000),
   })),
@@ -428,14 +446,21 @@ const restoreEventHall: Spec<'venue.restoreEventHall'> = {
 
 // ---------- hall catalog (admin) ----------
 
-const templateDraftOf = (t: HallTemplate): HallTemplateDraft => ({ name: t.name, location: t.location, description: t.description, zones: [...t.zones] });
+const templateDraftOf = (t: HallTemplate): HallTemplateDraft => ({
+  name: t.name,
+  location: t.location,
+  description: t.description,
+  zones: [...t.zones],
+  layoutConfig: normalizeHallLayoutConfig(t.layoutConfig, t.zones),
+});
 
 const createHallTemplate: Spec<'venue.createHallTemplate'> = {
   kind: 'mutation',
   input: asSchema(z.object({ id: hallTemplateIdSchema, draft: hallTemplateDraftSchema })),
   authorize: hallsAdmin,
   async run(ctx, { id, draft }) {
-    const row = await ctx.db.table(hallTemplatesTable).insert({ id, legacyId: null, ...draft, zones: [...draft.zones] });
+    const layoutConfig = normalizeHallLayoutConfig(draft.layoutConfig, draft.zones);
+    const row = await ctx.db.table(hallTemplatesTable).insert({ id, legacyId: null, ...draft, zones: [...draft.zones], layoutConfig });
     return {
       value: row,
       audit: audit('QUẢN TRỊ HỘI TRƯỜNG', `Thêm hội trường mẫu: "${row.name}"`, null, 'hall_template', id),
@@ -452,7 +477,8 @@ const updateHallTemplate: Spec<'venue.updateHallTemplate'> = {
   async run(ctx, { id, version, draft }) {
     const before = await ctx.db.table(hallTemplatesTable).get(id);
     if (!before) throw new CommandError('not_found', 'Không tìm thấy hội trường mẫu này.');
-    const row = await ctx.db.table(hallTemplatesTable).update(id, { ...draft, zones: [...draft.zones] }, { expectedVersion: version });
+    const layoutConfig = normalizeHallLayoutConfig(draft.layoutConfig ?? before.layoutConfig, draft.zones);
+    const row = await ctx.db.table(hallTemplatesTable).update(id, { ...draft, zones: [...draft.zones], layoutConfig }, { expectedVersion: version });
     return {
       value: row,
       audit: audit('QUẢN TRỊ HỘI TRƯỜNG', `Cập nhật hội trường mẫu: "${row.name}"`, null, 'hall_template', id),
@@ -482,7 +508,7 @@ const deleteHallTemplate: Spec<'venue.deleteHallTemplate'> = {
   },
 };
 
-/** Puts the three issued halls back to their issued content by id and keeps every custom template (m4b BUG-37). */
+/** Puts the issued halls back to their issued content by id and keeps every custom template (m4b BUG-37). */
 const restoreDefaultHallTemplates: Spec<'venue.restoreDefaultHallTemplates'> = {
   kind: 'mutation',
   input: asSchema(z.object({}).strict()),
@@ -492,7 +518,7 @@ const restoreDefaultHallTemplates: Spec<'venue.restoreDefaultHallTemplates'> = {
     const out: HallTemplate[] = [];
     for (const d of DEFAULT_HALL_TEMPLATES) {
       const id = defaultHallId(d.legacyId);
-      const fields = { name: d.name, location: d.location, description: d.description, zones: [...d.zones] };
+      const fields = { name: d.name, location: d.location, description: d.description, zones: [...d.zones], layoutConfig: d.layoutConfig };
       out.push((await table.get(id)) ? await table.update(id, fields, { overwrite: 'idempotent-set' }) : await table.insert({ id, legacyId: d.legacyId, ...fields }));
     }
     return { value: out, audit: audit('QUẢN TRỊ HỘI TRƯỜNG', `Khôi phục ${out.length} hội trường mẫu ban hành (giữ các mẫu tự tạo)`, null, 'hall_template', out.map((t) => t.id).join(',')) };
