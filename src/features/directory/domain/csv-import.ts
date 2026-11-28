@@ -13,17 +13,17 @@ import { GROUP_VALUES, MAX_BATCH, contactFields, defaultBanquet, type ContactDra
 /** Export and import share these columns, so a file the app wrote can be imported again. */
 export const CONTACT_CSV_COLUMNS: ReadonlyArray<CsvColumn<MasterContact>> = [
   { header: 'STT', value: (_c, i) => i + 1 },
-  { header: 'Mã Định Danh', value: (c) => c.id },
+  { header: 'Mã Định Danh', value: (c) => c.id ?? '' },
   { header: 'Nhóm Đối Tượng', value: (c) => GUEST_GROUPS[c.group].label },
-  { header: 'Họ Và Tên', value: (c) => c.name },
-  { header: 'Chức Danh', value: (c) => c.title },
-  { header: 'Cơ Quan / Doanh Nghiệp', value: (c) => c.organization },
-  { header: 'Số Điện Thoại', value: (c) => c.phone },
+  { header: 'Họ Và Tên', value: (c) => c.name ?? '' },
+  { header: 'Chức Danh', value: (c) => c.title ?? '' },
+  { header: 'Cơ Quan / Doanh Nghiệp', value: (c) => c.organization ?? '' },
+  { header: 'Số Điện Thoại', value: (c) => c.phone ?? '' },
   { header: 'Email', value: (c) => c.email ?? '' },
-  { header: 'Địa Chỉ', value: (c) => c.address },
-  { header: 'Mã Số Thuế / Ngành', value: (c) => c.taxCode },
+  { header: 'Địa Chỉ', value: (c) => c.address ?? '' },
+  { header: 'Mã Số Thuế / Ngành', value: (c) => c.taxCode ?? '' },
   { header: 'Tiệc VIP', value: (c) => (c.hasBanquet ? 'Có' : 'Không') },
-  { header: 'Ghi Chú Lễ Tân', value: (c) => c.notes },
+  { header: 'Ghi Chú Lễ Tân', value: (c) => c.notes ?? '' },
 ];
 
 type Field = keyof ContactDraft;
@@ -115,6 +115,8 @@ export function mapHeaders(header: ReadonlyArray<string>): ColumnMap {
 const GROUP_LOOKUP: ReadonlyMap<string, GuestGroup> = new Map([
   ...GROUP_VALUES.flatMap((g) => [[foldVi(g), g], [foldVi(GUEST_GROUPS[g].short), g], [foldVi(GUEST_GROUPS[g].label), g]] as const),
   ['so ban nganh', 'SoNganh'],
+  ['khoi so ban nganh & quan huyen', 'SoNganh'],
+  ['khoi so ban nganh & xa phuong', 'SoNganh'],
   ['quoc te', 'QuocTe'],
   ['ngoai giao', 'QuocTe'],
   ['bao chi', 'BaoChi'],

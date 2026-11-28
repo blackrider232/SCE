@@ -75,7 +75,7 @@ export const GUEST_GROUPS: EnumRegistry<GuestGroup> & {
   readonly [P in GuestGroup]: EnumEntry & { icon: string; exportFill: string; masterIdPrefix: string };
 } = {
   VIP: { label: 'Đại biểu VIP (Lãnh đạo TP, Bộ ngành)', short: 'VIP', tone: 'amber', icon: '⭐', exportFill: 'FFFEF3C7', masterIdPrefix: 'mdb_vip' },
-  SoNganh: { label: 'Khối Sở ban ngành & Quận huyện', short: 'Sở ngành', tone: 'blue', icon: '🏛️', exportFill: 'FFEDE9FE', masterIdPrefix: 'mdb_sn' },
+  SoNganh: { label: 'Khối Sở, ban, ngành & Xã, phường', short: 'Sở ngành', tone: 'blue', icon: '🏛️', exportFill: 'FFEDE9FE', masterIdPrefix: 'mdb_sn' },
   DoanhNghiep: { label: 'Doanh nghiệp & HTX', short: 'Doanh nghiệp', tone: 'emerald', icon: '💼', exportFill: 'FFE0F2FE', masterIdPrefix: 'mdb_dn' },
   QuocTe: { label: 'Khách Quốc tế / Ngoại giao', short: 'Quốc tế', tone: 'purple', icon: '🌐', exportFill: 'FFF3E8FF', masterIdPrefix: 'mdb_qt' },
   BaoChi: { label: 'Báo chí, Truyền hình', short: 'Báo chí', tone: 'rose', icon: '📰', exportFill: 'FFDCFCE7', masterIdPrefix: 'mdb_bc' },

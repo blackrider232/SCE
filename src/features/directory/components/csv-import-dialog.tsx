@@ -19,7 +19,7 @@ const schema = z.object({ csv: z.string(), defaultGroup: z.enum(GROUP_VALUES) })
 const STATUS_TONE: Record<RowStatus, Tone> = { new: 'emerald', duplicate_existing: 'amber', duplicate_in_file: 'amber', invalid: 'rose' };
 /** A sample the admin can fill in, in the same columns the export writes. */
 const TEMPLATE_ROWS: ReadonlyArray<Partial<MasterContact>> = [
-  { name: 'Trần Văn Mẫu', group: 'DoanhNghiep', title: 'Giám đốc', organization: 'Công ty Mẫu', phone: '0912.345.678', email: 'mau@example.com' as MasterContact['email'], address: '', taxCode: '', notes: '', hasBanquet: false },
+  { id: '' as MasterContact['id'], name: 'Trần Văn Mẫu', group: 'DoanhNghiep', title: 'Giám đốc', organization: 'Công ty Mẫu', phone: '0912.345.678', email: 'mau@example.com' as MasterContact['email'], address: '', taxCode: '', notes: '', hasBanquet: false },
 ];
 const SHOWN_ROWS = 200;
 /** A CSV of a few thousand contacts is well under this; a larger file is not a contact list. */

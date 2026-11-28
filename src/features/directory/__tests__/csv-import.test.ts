@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { guestIdentityKey } from '@/features/guests';
-import { mapHeaders, parseBanquetCell, parseGroupCell, previewContactImport, type ImportOptions } from '../domain/csv-import';
+import { serializeCsv } from '../domain/csv';
+import { CONTACT_CSV_COLUMNS, mapHeaders, parseBanquetCell, parseGroupCell, previewContactImport, type ImportOptions } from '../domain/csv-import';
 
 const opts = (over: Partial<ImportOptions> = {}): ImportOptions => ({ defaultGroup: 'DoanhNghiep', existingKeys: new Set(), ...over });
 const HEADER = 'Họ Và Tên,Nhóm Đối Tượng,Cơ Quan / Doanh Nghiệp,Số Điện Thoại,Email,Tiệc VIP';
@@ -46,9 +47,14 @@ describe('a preview never reads a column silently in place of another (m4c B22)'
 
 describe('cells', () => {
   it.each([
-    ['VIP', 'VIP'], ['vip', 'VIP'], ['Sở ngành', 'SoNganh'], ['SoNganh', 'SoNganh'], ['Khối Sở ban ngành & Quận huyện', 'SoNganh'],
+    ['VIP', 'VIP'], ['vip', 'VIP'], ['Sở ngành', 'SoNganh'], ['SoNganh', 'SoNganh'], ['Khối Sở ban ngành & Quận huyện', 'SoNganh'], ['Khối Sở, ban, ngành & Xã, phường', 'SoNganh'],
     ['Doanh nghiệp', 'DoanhNghiep'], ['Doanh nghiệp & HTX', 'DoanhNghiep'], ['Quốc tế', 'QuocTe'], ['Khách Quốc tế / Ngoại giao', 'QuocTe'], ['Báo chí', 'BaoChi'], ['Báo chí, Truyền hình', 'BaoChi'],
   ])('group %s', (raw, expected) => expect(parseGroupCell(raw)).toBe(expected));
+  it('writes an empty Mã Định Danh cell when a template row has no id', async () => {
+    const csv = await serializeCsv([{ name: 'Trần Văn Mẫu', group: 'DoanhNghiep', organization: 'Công ty Mẫu', hasBanquet: false } as never], CONTACT_CSV_COLUMNS).text();
+    expect(csv).not.toContain('undefined');
+    expect(csv.split('\n')[1]).toMatch(/^1,,/);
+  });
   it('rejects an unknown group', () => expect(parseGroupCell('Khác')).toBeNull());
   it.each([['Có', true], ['có', true], ['x', true], ['1', true], ['Không', false], ['0', false], ['-', false], ['', null], ['  ', null], ['có thể', undefined]])('banquet %j', (raw, expected) =>
     expect(parseBanquetCell(raw)).toBe(expected));
