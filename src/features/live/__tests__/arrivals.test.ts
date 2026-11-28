@@ -7,7 +7,7 @@ import { admin, desk, harness, interleave } from './harness';
 const walk = (eventId: EventId, over: Partial<InputOf<'live.walkIn'>> = {}, guest: Partial<InputOf<'live.walkIn'>['guest']> = {}): InputOf<'live.walkIn'> => ({
   eventId,
   guestId: newId<'Guest'>(),
-  guest: { name: 'Hoàng Văn Phát', group: 'DoanhNghiep', title: '', organization: 'Công ty Phát Sinh', phone: '', hasBanquet: false, ...guest },
+  guest: { name: 'Hoàng Văn Phát', group: 'DoanhNghiep', isVip: false, title: '', organization: 'Công ty Phát Sinh', phone: '', hasBanquet: false, ...guest },
   zoneKey: null,
   confirmVipZone: false,
   giftGiven: false,
@@ -72,9 +72,9 @@ describe('live.walkIn (decision 10)', () => {
 
   it('a full zone is refused before anything is written', async () => {
     const { h, eventId } = await setup();
-    for (let i = 0; i < 2; i++) await h.ok(desk, 'live.walkIn', walk(eventId, { zoneKey: 'A' }, { group: 'VIP', name: `VIP ${i}`, organization: `Cơ quan ${i}` }));
+    for (let i = 0; i < 2; i++) await h.ok(desk, 'live.walkIn', walk(eventId, { zoneKey: 'A' }, { group: 'DaiBieuTW', isVip: true, name: `VIP ${i}`, organization: `Cơ quan ${i}` }));
     const before = { guests: (await h.roster(eventId)).length, audits: h.audits().length };
-    const r = await h.run(desk, 'live.walkIn', walk(eventId, { zoneKey: 'A' }, { group: 'VIP' }));
+    const r = await h.run(desk, 'live.walkIn', walk(eventId, { zoneKey: 'A' }, { group: 'DaiBieuTW', isVip: true }));
     expect(r).toMatchObject({ ok: false, kind: 'invalid' });
     expect(r.ok ? '' : r.message).toContain('hết ghế trống');
     expect((await h.roster(eventId)).length).toBe(before.guests);
@@ -121,11 +121,11 @@ describe('live.walkIn (decision 10)', () => {
 
   it('when the zone fills meanwhile, the guest is still checked in and the result and the audit say there is no seat', async () => {
     const { h, eventId } = await setup();
-    const rivals = await Promise.all([0, 1].map((i) => h.addGuest(eventId, { name: `Khách VIP ${i}`, organization: `Cơ quan ${i}`, group: 'VIP' })));
+    const rivals = await Promise.all([0, 1].map((i) => h.addGuest(eventId, { name: `Khách VIP ${i}`, organization: `Cơ quan ${i}`, group: 'DaiBieuTW', isVip: true })));
     const r = await h.runWith(desk, (db) => interleave(db, 'sce_tcsk_guests', 'insert', async () => {
       await h.seat(eventId, rivals[0]!.id, 'A-01');
       await h.seat(eventId, rivals[1]!.id, 'A-02');
-    }), 'live.walkIn', walk(eventId, { zoneKey: 'A' }, { group: 'VIP' }));
+    }), 'live.walkIn', walk(eventId, { zoneKey: 'A' }, { group: 'DaiBieuTW', isVip: true }));
     expect(r.ok).toBe(true);
     if (!r.ok) return;
     expect(r.value.seatCode).toBeNull();
@@ -170,7 +170,7 @@ describe('live.walkIn (decision 10)', () => {
 describe('live.checkInSubstitute (m5 BUG-15)', () => {
   async function invited() {
     const s = await setup();
-    const guest = await s.h.addGuest(s.eventId, { name: 'Đỗ Minh Chủ', organization: 'Sở Kế hoạch', group: 'SoNganh' });
+    const guest = await s.h.addGuest(s.eventId, { name: 'Đỗ Minh Chủ', organization: 'Sở Kế hoạch', group: 'DaiBieuHaNoi' });
     await s.h.seat(s.eventId, guest.id, 'B-02');
     return { ...s, guest: await s.h.entry(s.eventId, guest.id) };
   }

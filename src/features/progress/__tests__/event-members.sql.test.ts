@@ -78,14 +78,14 @@ describe('who sees an event', () => {
   it('a chuyên viên of the department with no step of it does not, and cannot write under it', async () => {
     expect(await eventsSeenBy(OTHER)).toEqual([]);
     expect((await asOther(`select id from public.sce_tcsk_steps`)).rows).toEqual([]);
-    await expect(asOther(`insert into public.sce_tcsk_guests (event_id, name, guest_group, organization) values ('${eventId}', 'Khách', 'VIP', 'UBND')`)).rejects.toThrow(/row-level security/);
+    await expect(asOther(`insert into public.sce_tcsk_guests (event_id, name, guest_group, organization) values ('${eventId}', 'Khách', 'DaiBieuHaNoi', 'UBND')`)).rejects.toThrow(/row-level security/);
     await expect(asOther(`insert into public.sce_tcsk_event_halls (event_id, zones) values ('${eventId}', '[]')`)).rejects.toThrow(/row-level security/);
   });
 
   it('a chuyên viên with a step of it does, and no other event', async () => {
     expect(await eventsSeenBy(VIEN)).toEqual(['HN có bước giao']);
-    await asVien(`insert into public.sce_tcsk_guests (event_id, name, guest_group, organization) values ('${eventId}', 'Khách của Viên', 'VIP', 'UBND')`);
-    await expect(asVien(`insert into public.sce_tcsk_guests (event_id, name, guest_group, organization) values ('${secondEvent}', 'Khách lạc', 'VIP', 'UBND')`)).rejects.toThrow(/row-level security/);
+    await asVien(`insert into public.sce_tcsk_guests (event_id, name, guest_group, organization) values ('${eventId}', 'Khách của Viên', 'DaiBieuHaNoi', 'UBND')`);
+    await expect(asVien(`insert into public.sce_tcsk_guests (event_id, name, guest_group, organization) values ('${secondEvent}', 'Khách lạc', 'DaiBieuHaNoi', 'UBND')`)).rejects.toThrow(/row-level security/);
   });
 
   it('the chuyên viên who creates an event does, at once, and fills its plan', async () => {

@@ -17,7 +17,7 @@ export const directoryManifest = defineFeature({
       href: { kind: 'static', path: '/admin/directory' }, permission: 'directory.read', legacyTabIds: ['tab-admin-guests'],
       header: {
         title: 'Danh bạ khách mời & doanh nghiệp',
-        subtitle: 'Danh bạ dùng chung theo 5 nhóm khách, để tra cứu và gợi ý khi lập danh sách khách mời.',
+        subtitle: 'Danh bạ dùng chung theo 7 nhóm đối tượng (không phân chia VIP; VIP được đánh dấu riêng theo từng sự kiện).',
         badge: 'Danh bạ dùng chung',
       },
     },

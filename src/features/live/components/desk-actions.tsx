@@ -65,7 +65,7 @@ export function DeskProvider({ eventId, hall, online, children }: { eventId: Eve
   const arrived = useCallback((guest: Arrived, at: Instant) => {
     beep.ok();
     if (feedbackOn) vibrate(60);
-    if (guest.group === 'VIP') setAlerts((q) => [...q, { guest, at }]);
+    if (guest.isVip) setAlerts((q) => [...q, { guest, at }]);
     else toast.success(`Check-in: ${guest.name}${guest.seatCode ? ` (ghế ${guest.seatCode})` : ''}`);
   }, [beep, feedbackOn, toast]);
 

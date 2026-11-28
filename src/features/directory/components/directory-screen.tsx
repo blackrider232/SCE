@@ -103,7 +103,7 @@ export function DirectoryScreen({ contacts, canAdmin, events }: DirectoryScreenP
     { id: 'name', header: 'Họ và tên', cell: (c) => <NameCell c={c} />, sortValue: (c) => foldVi(c.name), width: 'minmax(10rem, 1fr)' },
     { id: 'group', header: 'Nhóm đại biểu', cell: (c) => <GroupBadge group={c.group} />, sortValue: (c) => Object.keys(GUEST_GROUPS).indexOf(c.group), hideOnMobile: true, width: '9rem' },
     { id: 'contact', header: 'Điện thoại & email', cell: (c) => <ContactCell c={c} />, hideOnMobile: true, width: '12rem' },
-    { id: 'banquet', header: 'Tiệc VIP & ghi chú', cell: (c) => <BanquetCell c={c} />, hideOnMobile: true, width: 'minmax(9rem, 0.9fr)' },
+    { id: 'banquet', header: 'Ghi chú lễ tân', cell: (c) => <BanquetCell c={c} />, hideOnMobile: true, width: 'minmax(9rem, 0.9fr)' },
     ...(canAdmin
       ? [{
           id: 'actions', header: 'Thao tác', align: 'right' as const, width: '5.5rem',

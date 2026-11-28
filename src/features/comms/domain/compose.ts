@@ -19,6 +19,7 @@ export interface Recipient {
   title: string;
   organization: string;
   group: GuestGroup | null;
+  isVip?: boolean;
   guestId: GuestId | null;
   seatCode: SeatCode | null;
   checkinCode: string | null;
@@ -31,10 +32,10 @@ export interface ManualRecipient {
 }
 
 export const fromGuest = (g: GuestRecipient & { email: Email }): Recipient => ({
-  email: g.email, name: g.name, title: g.title, organization: g.organization, group: g.group, guestId: g.id, seatCode: g.seatCode, checkinCode: g.checkinCode,
+  email: g.email, name: g.name, title: g.title, organization: g.organization, group: g.group, isVip: g.isVip, guestId: g.id, seatCode: g.seatCode, checkinCode: g.checkinCode,
 });
 export const fromManual = (m: ManualRecipient): Recipient => ({
-  email: m.email, name: m.name, title: '', organization: m.organization, group: null, guestId: null, seatCode: null, checkinCode: null,
+  email: m.email, name: m.name, title: '', organization: m.organization, group: null, isVip: false, guestId: null, seatCode: null, checkinCode: null,
 });
 
 /** Guests first, then typed addresses, one per address: a typed address a guest already has goes as that guest. */
@@ -100,7 +101,7 @@ export interface MessageContext {
 export function mergeDataFor(r: Recipient, compose: Pick<Compose, 'contactPhone'>, ctx: MessageContext): MergeData {
   return {
     event: ctx.event,
-    recipient: { name: r.name, title: r.title, organization: r.organization, group: r.group, seatCode: r.seatCode, checkinCode: r.checkinCode },
+    recipient: { name: r.name, title: r.title, organization: r.organization, group: r.group, isVip: r.isVip, seatCode: r.seatCode, checkinCode: r.checkinCode },
     sender: { displayName: ctx.from.name, email: ctx.from.email },
     officerName: ctx.officerName,
     contactPhone: compose.contactPhone,

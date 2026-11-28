@@ -25,7 +25,7 @@ export const deskSchema = z.string().trim().max(60).nullable();
 const text = (max: number) => z.string().trim().max(max, `Tối đa ${max} ký tự`);
 const required = (max: number, message: string) => z.string({ error: message }).trim().min(1, message).max(max, `Tối đa ${max} ký tự`);
 
-export const GUEST_GROUP_VALUES = ['VIP', 'SoNganh', 'DoanhNghiep', 'QuocTe', 'BaoChi'] as const satisfies ReadonlyArray<GuestGroup>;
+export const GUEST_GROUP_VALUES = ['DaiBieuTW', 'DaiBieuTinh', 'DaiBieuHaNoi', 'DoanhNghiep', 'QuocTe', 'ChuyenGia', 'BaoChi'] as const satisfies ReadonlyArray<GuestGroup>;
 export const DESK_VALUES = [1, 2, 3, 4] as const satisfies ReadonlyArray<DutyDesk>;
 export const URGENCY_VALUES = ['high', 'medium', 'low'] as const satisfies ReadonlyArray<IncidentUrgency>;
 export const INCIDENT_STATUS_VALUES = ['open', 'in_progress', 'resolved'] as const satisfies ReadonlyArray<IncidentStatus>;
@@ -43,6 +43,7 @@ const phoneSchema = text(40).refine((v) => {
 export const walkInFields = z.object({
   name: required(200, 'Nhập họ tên đại biểu'),
   group: z.enum(GUEST_GROUP_VALUES, { error: 'Chọn nhóm khách mời' }),
+  isVip: z.boolean(),
   title: text(300),
   organization: required(300, 'Nhập cơ quan / đơn vị công tác'),
   phone: phoneSchema,

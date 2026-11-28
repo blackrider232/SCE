@@ -1,14 +1,12 @@
 'use client';
 
-import { useEffect } from 'react';
-import { useWatch } from 'react-hook-form';
-import { Button, Checkbox, Dialog, Form, FormField, Select, Textarea, TextInput, useDialogs, useZodForm } from '@/components/ui';
+import { Button, Dialog, Form, FormField, Select, Textarea, TextInput, useDialogs, useZodForm } from '@/components/ui';
 import { newId, type ContactId } from '@/core/brand';
 import { useCommand } from '@/core/commands';
 import { guestIdentityKey } from '@/features/guests';
 import type { MasterContact } from '../contract';
 import { GROUP_OPTIONS } from '../domain/groups';
-import { CONTACT_DRAFT_KEYS, NEW_CONTACT_DEFAULTS, contactFields, defaultBanquet, draftOf, type ContactDraft } from '../domain/schemas';
+import { CONTACT_DRAFT_KEYS, NEW_CONTACT_DEFAULTS, contactFields, draftOf, type ContactDraft } from '../domain/schemas';
 
 /** The form edits text, so the email is a string ('' when absent); the command schema turns it back into Email | null. */
 const toForm = (d: ContactDraft) => ({ ...d, email: d.email ?? '' });
@@ -18,13 +16,6 @@ export function ContactFormDialog({ contact, contacts, onClose }: { contact: Mas
   const run = useCommand();
   const dialogs = useDialogs();
   const form = useZodForm(contactFields, { defaultValues: toForm(contact ? draftOf(contact) : NEW_CONTACT_DEFAULTS) });
-  const group = useWatch({ control: form.control, name: 'group' });
-
-  // A new contact's banquet box follows its group until the person ticks it themselves (m4c B67).
-  const touchedBanquet = 'hasBanquet' in form.formState.dirtyFields;
-  useEffect(() => {
-    if (!contact && !touchedBanquet) form.setValue('hasBanquet', defaultBanquet(group));
-  }, [group, contact, touchedBanquet, form]);
 
   const submit = async (values: ContactDraft) => {
     // The directory already lists everyone, so a likely duplicate is asked about here (m4c B28); the server checks it too.
@@ -92,9 +83,6 @@ export function ContactFormDialog({ contact, contacts, onClose }: { contact: Mas
         <FormField label="Mã số thuế / ngành nghề" name="taxCode">
           <TextInput name="taxCode" />
         </FormField>
-        <div className="sm:col-span-2">
-          <Checkbox name="hasBanquet" label="Mặc định tham dự tiệc chiêu đãi và xếp chỗ VIP" description="Tự động chọn có tiệc chiêu đãi khi đưa vào sự kiện" />
-        </div>
         <div className="sm:col-span-2">
           <FormField label="Ghi chú nghi thức và lễ tân đón tiếp" name="notes">
             <Textarea name="notes" rows={2} />

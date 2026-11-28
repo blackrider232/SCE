@@ -15,6 +15,7 @@ export interface Guest {
   eventId: EventId;
   name: string;
   group: GuestGroup;
+  isVip: boolean;
   title: string;
   organization: string;
   phone: string;
@@ -46,7 +47,7 @@ export interface RosterEntry extends Guest {
   giftGivenAt: Instant | null;
 }
 
-/** Name-cards set (m4a §3.7, m4b BUG-32): group VIP, or seated in a zone flagged vipZone. */
+/** Name-cards set (m4a §3.7, m4b BUG-32): event VIP guest, or seated in a zone flagged vipZone. */
 export function isNamecardGuest(g: RosterEntry, vipSeat: (code: SeatCode) => boolean): boolean {
   throw new Error('not implemented');
 }

@@ -92,56 +92,55 @@ describe('zoneOfSeat, isVipSeat, orphanSeats', () => {
 });
 
 describe('findFreeSeat (live walk-in and assignSeat auto, decision 10)', () => {
-  const hall = hallOf(zone('A', 2, { assignedGroup: 'VIP', vipZone: true }), zone('B', 2, { assignedGroup: 'SoNganh' }), zone('C', 2), zone('D', 2, { assignedGroup: 'BaoChi' }));
+  const hall = hallOf(zone('A', 2, { assignedGroup: 'VIP', vipZone: true }), zone('B', 2, { assignedGroup: 'DaiBieuHaNoi' }), zone('C', 2), zone('D', 2, { assignedGroup: 'BaoChi' }));
   const taken = (...codes: string[]) => new Set(codes.map(code));
 
-  it('defaults to the first zone with a free seat that is not a VIP zone, whatever the group', () => {
-    expect(findFreeSeat(hall, taken(), 'DoanhNghiep')).toBe('B-01');
-    expect(findFreeSeat(hall, taken(), 'BaoChi')).toBe('B-01');
-    expect(findFreeSeat(hall, taken(), 'VIP')).toBe('B-01');
-    expect(findFreeSeat(hall, taken('B-01', 'B-02'), 'BaoChi')).toBe('C-01');
+  it('defaults to the first zone with a free seat that is not a VIP zone, whatever the VIP flag', () => {
+    expect(findFreeSeat(hall, taken(), false)).toBe('B-01');
+    expect(findFreeSeat(hall, taken(), true)).toBe('B-01');
+    expect(findFreeSeat(hall, taken('B-01', 'B-02'), false)).toBe('C-01');
   });
 
   it('uses a VIP zone by default only for a VIP guest, once every other zone is full', () => {
     const full = taken('B-01', 'B-02', 'C-01', 'C-02', 'D-01', 'D-02');
-    expect(findFreeSeat(hall, full, 'VIP')).toBe('A-01');
-    expect(findFreeSeat(hall, full, 'SoNganh')).toBeNull();
+    expect(findFreeSeat(hall, full, true)).toBe('A-01');
+    expect(findFreeSeat(hall, full, false)).toBeNull();
   });
 
   it("takes the zone staff picked, a VIP zone included, and answers null when that zone is full or unknown", () => {
-    expect(findFreeSeat(hall, taken(), 'SoNganh', 'D')).toBe('D-01');
-    expect(findFreeSeat(hall, taken(), 'DoanhNghiep', 'A')).toBe('A-01');
+    expect(findFreeSeat(hall, taken(), false, 'D')).toBe('D-01');
+    expect(findFreeSeat(hall, taken(), false, 'A')).toBe('A-01');
     expect(isVipSeat(hall, code('A-01'))).toBe(true);
-    expect(findFreeSeat(hall, taken('D-01', 'D-02'), 'BaoChi', 'D')).toBeNull();
-    expect(findFreeSeat(hall, taken(), 'BaoChi', 'Q')).toBeNull();
+    expect(findFreeSeat(hall, taken('D-01', 'D-02'), false, 'D')).toBeNull();
+    expect(findFreeSeat(hall, taken(), false, 'Q')).toBeNull();
   });
 
   it('reads the real event zones, not a hard-coded A12/B18/C24 layout (m5 BUG-19)', () => {
-    expect(findFreeSeat(ncc, new Set(seatCodes(ncc.zones[1]!)), 'DoanhNghiep')).toBe('C-01');
-    expect(findFreeSeat(ncc, new Set(seatCodes(ncc.zones[0]!).slice(0, 12)), 'VIP', 'A')).toBe('A-13');
+    expect(findFreeSeat(ncc, new Set(seatCodes(ncc.zones[1]!)), false)).toBe('C-01');
+    expect(findFreeSeat(ncc, new Set(seatCodes(ncc.zones[0]!).slice(0, 12)), true, 'A')).toBe('A-13');
   });
 });
 
 describe("suggestSeat (the seating screen's 'Chưa xếp' shortcut, m4b §3.4)", () => {
-  it('takes the group zone first, then a zone for everyone, then any zone, in hall order', () => {
-    const hall = hallOf(zone('A', 2, { assignedGroup: 'VIP', vipZone: true }), zone('B', 2, { assignedGroup: 'SoNganh' }), zone('C', 2), zone('D', 2, { assignedGroup: 'BaoChi' }));
-    expect(suggestSeat(hall, new Set(), 'SoNganh')).toBe('B-01');
-    expect(suggestSeat(hall, new Set([code('B-01'), code('B-02')]), 'SoNganh')).toBe('C-01');
-    expect(suggestSeat(hall, new Set([code('B-01'), code('B-02'), code('C-01'), code('C-02')]), 'SoNganh')).toBe('D-01');
+  it('takes the VIP zone first for VIPs, then the group zone, then a zone for everyone, then any zone, in hall order', () => {
+    const hall = hallOf(zone('A', 2, { assignedGroup: 'VIP', vipZone: true }), zone('B', 2, { assignedGroup: 'DaiBieuHaNoi' }), zone('C', 2), zone('D', 2, { assignedGroup: 'BaoChi' }));
+    expect(suggestSeat(hall, new Set(), 'DaiBieuHaNoi')).toBe('B-01');
+    expect(suggestSeat(hall, new Set([code('B-01'), code('B-02')]), 'DaiBieuHaNoi')).toBe('C-01');
+    expect(suggestSeat(hall, new Set([code('B-01'), code('B-02'), code('C-01'), code('C-02')]), 'DaiBieuHaNoi')).toBe('D-01');
     expect(suggestSeat(hall, new Set(), 'QuocTe')).toBe('C-01');
-    expect(suggestSeat(hall, new Set(), 'VIP')).toBe('A-01');
+    expect(suggestSeat(hall, new Set(), 'DoanhNghiep', true)).toBe('A-01');
   });
 
   it('never puts a non-VIP guest in a VIP zone, and answers null when nothing fits', () => {
     const hall = hallOf(zone('A', 2, { assignedGroup: 'VIP', vipZone: true }), zone('B', 1));
     expect(suggestSeat(hall, new Set([code('B-01')]), 'DoanhNghiep')).toBeNull();
-    expect(suggestSeat(hall, new Set([code('A-01'), code('A-02')]), 'VIP')).toBe('B-01');
-    expect(suggestSeat(hall, new Set([code('A-01'), code('A-02'), code('B-01')]), 'VIP')).toBeNull();
+    expect(suggestSeat(hall, new Set([code('A-01'), code('A-02')]), 'DaiBieuTW', true)).toBe('B-01');
+    expect(suggestSeat(hall, new Set([code('A-01'), code('A-02'), code('B-01')]), 'DaiBieuTW', true)).toBeNull();
   });
 
   it('reads the real event zones, not a hard-coded A12/B18/C24 layout (m5 BUG-19)', () => {
     const taken = new Set(seatCodes(ncc.zones[0]!).slice(0, 12));
-    expect(suggestSeat(ncc, taken, 'VIP')).toBe('A-13');
+    expect(suggestSeat(ncc, taken, 'DaiBieuTW', true)).toBe('A-13');
     expect(suggestSeat(ncc, new Set(), 'DoanhNghiep')).toBe('D-01');
   });
 });

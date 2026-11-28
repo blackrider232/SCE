@@ -12,7 +12,7 @@ function input(overrides: Partial<GuestListExport> = {}): GuestListExport {
   return {
     event: { name: 'Hội nghị XTĐT Hà Nội - Hàn Quốc 2026', eventDate: '2026-12-15' as IsoDate, eventTime: '08:30', location: 'Trung tâm Hội nghị Quốc gia', department: 'Phòng Xúc tiến đầu tư' },
     roster: [
-      entry({ name: 'Lê Văn Một', group: 'VIP', title: 'Giám đốc', organization: 'Sở Ngoại vụ', phone: '0912.000.001', email: 'mot@hanoi.gov.vn', sendMethod: 'direct', inviteStatus: 'received', rsvpStatus: 'confirmed', hasBanquet: true, seatCode: 'A-01', notes: 'Đón cửa A' }),
+      entry({ name: 'Lê Văn Một', group: 'DaiBieuHaNoi', isVip: true, title: 'Giám đốc', organization: 'Sở Ngoại vụ', phone: '0912.000.001', email: 'mot@hanoi.gov.vn', sendMethod: 'direct', inviteStatus: 'received', rsvpStatus: 'confirmed', hasBanquet: true, seatCode: 'A-01', notes: 'Đón cửa A' }),
       entry({ name: 'Kim Hai', group: 'QuocTe', organization: 'KOCHAM', sendMethod: 'email', inviteStatus: 'sent', rsvpStatus: 'substituted', substituteName: 'Park Ba' }),
       entry({ name: 'Trần Bốn', group: 'BaoChi', organization: 'Báo Hà Nội Mới', sendMethod: 'ems', rsvpStatus: 'declined', hasBanquet: true }),
     ],
@@ -38,7 +38,7 @@ describe('guest-list xlsx export (m4c §1.6.1)', () => {
     expect(ws.getCell('J2').value).toBe('Độc lập - Tự do - Hạnh phúc');
     expect(ws.getCell('A4').value).toBe('BẢNG DANH SÁCH ĐẠI BIỂU & KHÁCH MỜI THAM DỰ SỰ KIỆN');
     expect(ws.getCell('A5').value).toBe('Sự kiện: HỘI NGHỊ XTĐT HÀ NỘI - HÀN QUỐC 2026   |   Ngày tổ chức: 15/12/2026, khai mạc 08:30   |   Địa điểm: Trung tâm Hội nghị Quốc gia');
-    expect(ws.getCell('A6').value).toBe('THỐNG KÊ: Tổng số 3 đại biểu  •  VIP: 1  •  Sở ngành: 0  •  Doanh nghiệp: 0  •  Quốc tế: 1  •  Báo chí: 1  •  Đã xác nhận (RSVP): 2/3 (67%)  •  Dự tiệc: 1  •  Đã xếp chỗ: 1');
+    expect(ws.getCell('A6').value).toBe('THỐNG KÊ: Tổng số 3 đại biểu  •  Đại biểu VIP: 1  •  Đại biểu TW: 0  •  Tỉnh, Thành: 0  •  Hà Nội: 1  •  Doanh nghiệp: 0  •  Quốc tế: 1  •  Chuyên gia: 0  •  Báo chí: 1  •  Đã xác nhận (RSVP): 2/3 (67%)  •  Dự tiệc: 1  •  Đã xếp chỗ: 1');
     expect(COLUMNS.map((_, i) => ws.getRow(8).getCell(i + 1).value)).toEqual([
       'STT', 'Họ và Tên Đại Biểu', 'Chức Danh', 'Cơ Quan / Doanh Nghiệp', 'Nhóm Khách Mời', 'Số Điện Thoại', 'Địa Chỉ Email', 'Hình Thức Gửi Thư',
       'Trạng Thái Giấy Mời', 'Xác Nhận RSVP', 'Người Đi Thay (nếu có)', 'Dự Tiệc Chiêu Đãi', 'Vị Trí Ghế Ngồi', 'Ghi Chú Đón Tiếp',
@@ -53,7 +53,7 @@ describe('guest-list xlsx export (m4c §1.6.1)', () => {
   it('writes one row per guest with Vietnamese labels from the registries and the legacy fills (commit 6463fbf)', async () => {
     const ws = await readBack(input());
     const row = (r: number) => Array.from({ length: 14 }, (_, i) => ws.getRow(r).getCell(i + 1).value);
-    expect(row(FIRST_DATA_ROW)).toEqual([1, 'Lê Văn Một', 'Giám đốc', 'Sở Ngoại vụ', 'Đại biểu VIP (Lãnh đạo TP, Bộ ngành)', '0912.000.001', 'mot@hanoi.gov.vn', 'Đưa tận tay (VIP)', 'Đã nhận được thư', 'Tham dự chính thức', '', '✓ Có dự tiệc', 'A-01', 'Đón cửa A']);
+    expect(row(FIRST_DATA_ROW)).toEqual([1, 'Lê Văn Một', 'Giám đốc', 'Sở Ngoại vụ', 'Đại biểu Hà Nội (VIP)', '0912.000.001', 'mot@hanoi.gov.vn', 'Đưa tận tay (VIP)', 'Đã nhận được thư', 'Tham dự chính thức', '', '✓ Có dự tiệc', 'A-01', 'Đón cửa A']);
     expect(row(FIRST_DATA_ROW + 1).slice(4, 13)).toEqual(['Khách Quốc tế / Ngoại giao', '', '', 'Thư điện tử (Email)', 'Đã phát hành', 'Cử người đi thay', 'Park Ba', 'Không', '-']);
     expect(row(FIRST_DATA_ROW + 2).slice(7, 12)).toEqual(['Bưu điện bảo đảm (EMS)', 'Chưa gửi', 'Báo vắng', '', 'Có (đã báo vắng)']);
     const fill = (addr: string) => (ws.getCell(addr).fill as { fgColor?: { argb?: string } }).fgColor?.argb;

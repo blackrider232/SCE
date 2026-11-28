@@ -83,7 +83,7 @@ export function SeatingView({ data }: { data: SeatingScreenData }) {
   };
   /** "Chưa xếp" shortcut (m4b §3.4, BUG-09): the first free seat for the guest's group, with the guest already picked. */
   const seatGuest = (g: SeatGuestView) => {
-    const code = suggestSeat(hall, new Set(occupantOf.keys()), g.group);
+    const code = suggestSeat(hall, new Set(occupantOf.keys()), g.group, g.isVip);
     if (!code) return toast.warning('Hội trường đã hết ghế trống phù hợp');
     setOpen({ kind: 'seat', code, preselect: g });
   };
@@ -249,6 +249,7 @@ function GuestFinder({ guests, hall, seatOf, interactive, onSeat, onUnseat }: {
                   <span className="block font-semibold text-ink">{g.name}</span>
                   {(g.title || g.organization) && <span className="block text-xs text-ink-muted">{[g.title, g.organization].filter(Boolean).join(', ')}</span>}
                   <span className="flex flex-wrap gap-1">
+                    {g.isVip && <Badge tone="amber" icon="star">VIP</Badge>}
                     <Badge tone={GUEST_GROUPS[g.group].tone}>{GUEST_GROUPS[g.group].short}</Badge>
                     {!isAttending(g.rsvpStatus) && <StatusBadge registry={RSVP} value={g.rsvpStatus} size="sm" />}
                   </span>

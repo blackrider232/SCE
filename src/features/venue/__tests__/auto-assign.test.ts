@@ -10,16 +10,16 @@ const zone = (key: string, seatCount: number, over: Partial<HallZone> = {}): Hal
   key, name: `Khu ${key}`, prefix: `${key}-`, seatCount, color: 'slate', assignedGroup: 'all', vipZone: false, ...over,
 });
 let n = 0;
-const guests = (group: GuestGroup, count: number): SeatGuest[] =>
-  Array.from({ length: count }, () => ({ id: `00000000-0000-4000-8000-${String(++n).padStart(12, '0')}` as GuestId, group }));
+const guests = (group: GuestGroup, count: number, isVip = false): SeatGuest[] =>
+  Array.from({ length: count }, () => ({ id: `00000000-0000-4000-8000-${String(++n).padStart(12, '0')}` as GuestId, group, isVip }));
 
 const vip = zone('A', 3, { assignedGroup: 'VIP', vipZone: true });
-const so = zone('B', 3, { assignedGroup: 'SoNganh' });
+const so = zone('B', 3, { assignedGroup: 'DaiBieuHaNoi' });
 const mixed = zone('C', 4);
 
 describe('planAutoAssign', () => {
   it('keeps every seated guest where they are in fill-empty mode (m4b BUG-03)', () => {
-    const [v1, v2] = guests('VIP', 2);
+    const [v1, v2] = guests('DaiBieuTW', 2, true);
     const others = guests('DoanhNghiep', 2);
     const existing: SeatAssignment[] = [{ eventId: E, seatCode: 'A-03' as SeatCode, guestId: v1!.id }, { eventId: E, seatCode: 'C-01' as SeatCode, guestId: others[0]!.id }];
     const r = planAutoAssign([vip, so, mixed], [v1!, v2!, ...others], existing, 'fill-empty', seededRandom(7));
@@ -29,7 +29,7 @@ describe('planAutoAssign', () => {
   });
 
   it('fills group zones before an "all" zone listed first, so VIPs land in the VIP zone (m4b BUG-10)', () => {
-    const vips = guests('VIP', 3);
+    const vips = guests('DaiBieuTW', 3, true);
     const r = planAutoAssign([mixed, vip], vips, [], 'fill-empty', seededRandom(1));
     expect(r.placed.map((p) => zoneOfSeat({ zones: [mixed, vip] }, p.seatCode)?.key)).toEqual(['A', 'A', 'A']);
   });
@@ -45,14 +45,14 @@ describe('planAutoAssign', () => {
   });
 
   it('lets a VIP overflow into other zones when the VIP zone is full', () => {
-    const vips = guests('VIP', 5);
+    const vips = guests('DaiBieuTW', 5, true);
     const r = planAutoAssign([vip, mixed], vips, [], 'fill-empty', seededRandom(5));
     expect(r.placed).toHaveLength(5);
     expect(r.perZone.map((z) => z.assigned)).toEqual([3, 2]);
   });
 
   it('reassign-all ignores existing seats; one seed gives one plan, and no seat or guest is used twice', () => {
-    const all = [...guests('VIP', 2), ...guests('SoNganh', 4), ...guests('BaoChi', 3)];
+    const all = [...guests('DaiBieuTW', 2, true), ...guests('DaiBieuHaNoi', 4), ...guests('BaoChi', 3)];
     const existing: SeatAssignment[] = [{ eventId: E, seatCode: 'A-01' as SeatCode, guestId: all[5]!.id }];
     const a = planAutoAssign([vip, so, mixed], all, existing, 'reassign-all', seededRandom(42));
     const b = planAutoAssign([vip, so, mixed], all, existing, 'reassign-all', seededRandom(42));

@@ -26,7 +26,7 @@ async function setup() {
     'live.restoreCheckIn': { eventId, guestId: guest.id, tokenId: newId<'CheckinUndoToken'>() },
     'live.setGift': { eventId, guestId: checked.id, given: false },
     'live.scan': { eventId, raw: guest.checkinCode },
-    'live.walkIn': { eventId, guestId: newId<'Guest'>(), guest: { name: 'Khách mới', group: 'BaoChi', title: '', organization: 'Báo', phone: '', hasBanquet: false }, zoneKey: null, confirmVipZone: false, giftGiven: false, allowDuplicate: false, desk: null },
+    'live.walkIn': { eventId, guestId: newId<'Guest'>(), guest: { name: 'Khách mới', group: 'BaoChi', isVip: false, title: '', organization: 'Báo', phone: '', hasBanquet: false }, zoneKey: null, confirmVipZone: false, giftGiven: false, allowDuplicate: false, desk: null },
     'live.undoWalkIn': { eventId, guestId: checked.id, checkedInAt: at, guestVersion: v },
     'live.checkInSubstitute': { eventId, guestId: guest.id, version: guest.version, substituteName: 'Người thay', giftGiven: false, confirmDeclined: false, desk: null },
     'live.undoSubstitute': { eventId, guestId: checked.id, checkedInAt: at, guestVersion: v, rsvpStatus: 'confirmed', substituteName: '' },

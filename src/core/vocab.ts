@@ -70,16 +70,19 @@ export const EVENT_TYPES: EnumRegistry<EventType> = {
   hoi_cho: { label: 'Hội chợ / Triển lãm', short: 'Hội chợ', tone: 'emerald' },
 };
 
-export type GuestGroup = 'VIP' | 'SoNganh' | 'DoanhNghiep' | 'QuocTe' | 'BaoChi';
+export type GuestGroup = 'DaiBieuTW' | 'DaiBieuTinh' | 'DaiBieuHaNoi' | 'DoanhNghiep' | 'QuocTe' | 'ChuyenGia' | 'BaoChi';
 export const GUEST_GROUPS: EnumRegistry<GuestGroup> & {
   readonly [P in GuestGroup]: EnumEntry & { icon: string; exportFill: string; masterIdPrefix: string };
 } = {
-  VIP: { label: 'Đại biểu VIP (Lãnh đạo TP, Bộ ngành)', short: 'VIP', tone: 'amber', icon: '⭐', exportFill: 'FFFEF3C7', masterIdPrefix: 'mdb_vip' },
-  SoNganh: { label: 'Khối Sở, ban, ngành & Xã, phường', short: 'Sở ngành', tone: 'blue', icon: '🏛️', exportFill: 'FFEDE9FE', masterIdPrefix: 'mdb_sn' },
-  DoanhNghiep: { label: 'Doanh nghiệp & HTX', short: 'Doanh nghiệp', tone: 'emerald', icon: '💼', exportFill: 'FFE0F2FE', masterIdPrefix: 'mdb_dn' },
+  DaiBieuTW: { label: 'Đại biểu Trung ương', short: 'Đại biểu TW', tone: 'indigo', icon: '🏛️', exportFill: 'FFE0E7FF', masterIdPrefix: 'mdb_tw' },
+  DaiBieuTinh: { label: 'Đại biểu Tỉnh, Thành', short: 'Tỉnh, Thành', tone: 'sky', icon: '🏛️', exportFill: 'FFE0F2FE', masterIdPrefix: 'mdb_tt' },
+  DaiBieuHaNoi: { label: 'Đại biểu Hà Nội', short: 'Hà Nội', tone: 'blue', icon: '🏛️', exportFill: 'FFEDE9FE', masterIdPrefix: 'mdb_hn' },
+  DoanhNghiep: { label: 'Doanh nghiệp & HTX', short: 'Doanh nghiệp', tone: 'emerald', icon: '💼', exportFill: 'FFD1FAE5', masterIdPrefix: 'mdb_dn' },
   QuocTe: { label: 'Khách Quốc tế / Ngoại giao', short: 'Quốc tế', tone: 'purple', icon: '🌐', exportFill: 'FFF3E8FF', masterIdPrefix: 'mdb_qt' },
-  BaoChi: { label: 'Báo chí, Truyền hình', short: 'Báo chí', tone: 'rose', icon: '📰', exportFill: 'FFDCFCE7', masterIdPrefix: 'mdb_bc' },
+  ChuyenGia: { label: 'Chuyên gia, Trường & Viện', short: 'Chuyên gia', tone: 'teal', icon: '🏛️', exportFill: 'FFCCFBF1', masterIdPrefix: 'mdb_cg' },
+  BaoChi: { label: 'Báo chí, Truyền hình', short: 'Báo chí', tone: 'rose', icon: '📰', exportFill: 'FFFFE4E6', masterIdPrefix: 'mdb_bc' },
 };
+export const GUEST_GROUP_VALUES = Object.keys(GUEST_GROUPS) as [GuestGroup, ...GuestGroup[]];
 
 export type RsvpStatus = 'pending' | 'confirmed' | 'substituted' | 'declined';
 export const RSVP: EnumRegistry<RsvpStatus> = {

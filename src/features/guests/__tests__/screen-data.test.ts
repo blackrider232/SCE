@@ -14,7 +14,7 @@ describe('guestScreenData: what the guest list links to', () => {
     const admin = testActor('admin', null);
     const { memoryDb } = await import('@/core/db');
     await memoryDb(h.seed, admin).table(contactsTable).insert({
-      id: 'c0000001-0000-4000-8000-000000000000', name: 'Bà Danh Bạ', group: 'SoNganh', title: '', organization: 'Sở', phone: '', email: null, address: '', taxCode: '', notes: '',
+      id: 'c0000001-0000-4000-8000-000000000000', name: 'Bà Danh Bạ', group: 'DaiBieuHaNoi', title: '', organization: 'Sở', phone: '', email: null, address: '', taxCode: '', notes: '',
       hasBanquet: false, legacyId: null, searchText: 'ba danh ba',
     } as never);
     return { h, owner, eventId: eventId as EventId };

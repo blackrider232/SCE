@@ -55,9 +55,9 @@ export function quotaProgress(invited: number, targetGuests: number, settings: S
   };
 }
 
-/** Name-cards set (m4a §3.7, m4b BUG-32): group VIP, or seated in a zone flagged vipZone. */
+/** Name-cards set (m4a §3.7, m4b BUG-32): event VIP guest, or seated in a zone flagged vipZone. */
 export function isNamecardGuest(g: RosterEntry, vipSeat: (code: SeatCode) => boolean): boolean {
-  return g.group === 'VIP' || (g.seatCode !== null && vipSeat(g.seatCode));
+  return g.isVip || (g.seatCode !== null && vipSeat(g.seatCode));
 }
 
 /**

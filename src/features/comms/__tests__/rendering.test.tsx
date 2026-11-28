@@ -23,7 +23,7 @@ const invitationData = (over: Partial<InvitationScreenData> = {}): InvitationScr
   event,
   guests: [
     { id: 'g1' as GuestId, name: XSS, title: XSS, organization: `<script>window.__pwned=2</script>`, group: 'DoanhNghiep', email: 'a@x.vn' as Email, rsvpStatus: 'pending', seatCode: null, checkinCode: 'X7K2QF', lastDelivery: 'error' },
-    { id: 'g2' as GuestId, name: 'Không Email', title: '', organization: 'B', group: 'VIP', email: null, rsvpStatus: 'confirmed', seatCode: null, checkinCode: 'Y7K2QF', lastDelivery: null },
+    { id: 'g2' as GuestId, name: 'Không Email', title: '', organization: 'B', group: 'DaiBieuTW', email: null, rsvpStatus: 'confirmed', seatCode: null, checkinCode: 'Y7K2QF', lastDelivery: null },
   ],
   mailboxes: [{ id: 'm1' as MailboxId, displayName: 'Ban Tổ chức', email: 'btc@x.vn' as Email, clientId: null, isDefault: true, version: 1 as Version }],
   googleClientId: null,

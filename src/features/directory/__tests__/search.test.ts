@@ -45,7 +45,7 @@ describe('ranking (m4c §3.2)', () => {
     contact('Vũ Thanh', { title: 'Giám đốc An ninh' }),
     contact('Đỗ Mai', { phone: '0912 000 an', email: null }),
     contact('Anh Tuấn'),
-    contact('An Vip', { group: 'VIP' }),
+    contact('An Vip', { group: 'DaiBieuTW' }),
   ];
   it('puts a name that starts with the query first, then sorts by organization, title, name, group', () => {
     expect(names(list, 'an').slice(0, 3)).toEqual(['An Bình', 'An Vip', 'Anh Tuấn']);
@@ -70,28 +70,28 @@ describe('ranking (m4c §3.2)', () => {
     expect(rankContacts(buildIndex([...twins].reverse()), 'ha').items.map((c) => c.id)).toEqual(twins.map((c) => c.id));
   });
   it('lists everything for an empty query, ordered by organization, title, name, group', () => {
-    expect(names([contact('Bình'), contact('Ánh', { group: 'VIP' }), contact('An')], '')).toEqual(['An', 'Ánh', 'Bình']);
+    expect(names([contact('Bình'), contact('Ánh', { group: 'DaiBieuTW' }), contact('An')], '')).toEqual(['An', 'Ánh', 'Bình']);
   });
   it('sorts by organization -> title (non-empty first) -> name -> group', () => {
     const multi = [
       contact('Phạm Minh', { organization: 'Công ty Beta', title: 'Giám đốc', group: 'DoanhNghiep' }),
-      contact('Lê An', { organization: 'Công ty Alpha', title: '', group: 'VIP' }),
+      contact('Lê An', { organization: 'Công ty Alpha', title: '', group: 'DaiBieuTW' }),
       contact('Nguyễn Bảo', { organization: 'Công ty Alpha', title: 'Phó Giám đốc', group: 'BaoChi' }),
       contact('Trần Cường', { organization: 'Công ty Alpha', title: 'Giám đốc', group: 'DoanhNghiep' }),
-      contact('Trần An', { organization: 'Công ty Alpha', title: 'Giám đốc', group: 'VIP' }),
-      contact('Hoàng Dũng', { organization: 'Công ty Alpha', title: 'Giám đốc', group: 'SoNganh' }),
+      contact('Trần An', { organization: 'Công ty Alpha', title: 'Giám đốc', group: 'DaiBieuTW' }),
+      contact('Hoàng Dũng', { organization: 'Công ty Alpha', title: 'Giám đốc', group: 'DaiBieuHaNoi' }),
       contact('Đỗ Anh', { organization: 'Công ty Alpha', title: 'Giám đốc', group: 'BaoChi' }),
-      contact('Đỗ Anh', { organization: 'Công ty Alpha', title: 'Giám đốc', group: 'VIP' }),
+      contact('Đỗ Anh', { organization: 'Công ty Alpha', title: 'Giám đốc', group: 'DaiBieuTW' }),
     ];
     const sorted = rankContacts(buildIndex(multi), '').items;
     expect(sorted.map((c) => `${c.organization}|${c.title}|${c.name}|${c.group}`)).toEqual([
-      'Công ty Alpha|Giám đốc|Đỗ Anh|VIP',
+      'Công ty Alpha|Giám đốc|Đỗ Anh|DaiBieuTW',
       'Công ty Alpha|Giám đốc|Đỗ Anh|BaoChi',
-      'Công ty Alpha|Giám đốc|Hoàng Dũng|SoNganh',
-      'Công ty Alpha|Giám đốc|Trần An|VIP',
+      'Công ty Alpha|Giám đốc|Hoàng Dũng|DaiBieuHaNoi',
+      'Công ty Alpha|Giám đốc|Trần An|DaiBieuTW',
       'Công ty Alpha|Giám đốc|Trần Cường|DoanhNghiep',
       'Công ty Alpha|Phó Giám đốc|Nguyễn Bảo|BaoChi',
-      'Công ty Alpha||Lê An|VIP',
+      'Công ty Alpha||Lê An|DaiBieuTW',
       'Công ty Beta|Giám đốc|Phạm Minh|DoanhNghiep',
     ]);
   });
@@ -104,6 +104,8 @@ describe('ranking (m4c §3.2)', () => {
     expect(page.items.map((c) => c.name)).toEqual(many.map((c) => c.name).sort().slice(10, 20));
   });
   it('counts contacts per group', () => {
-    expect(groupCounts([contact('a', { group: 'VIP' }), contact('b'), contact('c')])).toEqual({ all: 3, VIP: 1, SoNganh: 0, DoanhNghiep: 2, QuocTe: 0, BaoChi: 0 });
+    expect(groupCounts([contact('a', { group: 'DaiBieuTW' }), contact('b'), contact('c')])).toEqual({
+      all: 3, DaiBieuTW: 1, DaiBieuTinh: 0, DaiBieuHaNoi: 0, DoanhNghiep: 2, QuocTe: 0, ChuyenGia: 0, BaoChi: 0,
+    });
   });
 });

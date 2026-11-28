@@ -199,7 +199,8 @@ function draftFromResponse(r: ResponseRow): GuestDraft {
   const notes = ['Tự đăng ký qua Google Form', r.notes, phoneOk ? '' : `SĐT trong phản hồi: ${r.phone}`].filter(Boolean).join(' | ');
   return {
     name: clip(r.name, 200),
-    group: isGovernment(r.organization) ? 'SoNganh' : 'DoanhNghiep',
+    group: isGovernment(r.organization) ? 'DaiBieuHaNoi' : 'DoanhNghiep',
+    isVip: false,
     title: clip(r.title, 300),
     organization: clip(r.organization, 300) || 'Đăng ký trực tuyến',
     phone: phoneOk ? clip(r.phone, 40) : '',

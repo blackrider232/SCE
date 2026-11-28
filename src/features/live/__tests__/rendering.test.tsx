@@ -25,7 +25,7 @@ const guest = (over: Partial<RosterEntry> = {}): RosterEntry => ({
   hasBanquet: false, notes: '', checkinCode: 'K7Q2ZX' as CheckinCode, masterContactId: null, version: 1 as Version, createdAt: AT, createdBy: null, updatedAt: AT,
   seatCode: null, checkedInAt: null, giftGivenAt: null, ...over,
 });
-const hostileGuest = guest({ name: `${XSS} Đại biểu`, organization: `${SCRIPT} Công ty`, title: XSS, phone: XSS, rsvpStatus: 'substituted', substituteName: XSS, group: 'VIP', seatCode: 'C-01' as SeatCode, checkedInAt: AT });
+const hostileGuest = guest({ name: `${XSS} Đại biểu`, organization: `${SCRIPT} Công ty`, title: XSS, phone: XSS, rsvpStatus: 'substituted', substituteName: XSS, group: 'DaiBieuTW', isVip: true, seatCode: 'C-01' as SeatCode, checkedInAt: AT });
 const staff: DutyStaff = { id: 'd0000000-0000-4000-8000-000000000001' as DutyStaffId, eventId: EVENT, name: `${XSS} Cán bộ`, userId: null, department: 'Phòng Xúc tiến đầu tư', desk: 2, roleLabel: SCRIPT, checkedInAt: null, version: 1 as Version };
 const incident: Incident = {
   id: 'c0000000-0000-4000-8000-000000000001' as IncidentId, eventId: EVENT, seq: 3, location: XSS, description: `${SCRIPT} Mất điện`, urgency: 'high', assignee: XSS,
@@ -256,7 +256,7 @@ describe('check-in desk', () => {
 
 describe('scan result', () => {
   it('names the seat, its zone, the group and the banquet in large type', async () => {
-    const g = guest({ name: 'Khách có ghế', group: 'VIP', seatCode: 'B-02' as SeatCode, hasBanquet: true });
+    const g = guest({ name: 'Khách có ghế', group: 'DaiBieuTW', isVip: true, seatCode: 'B-02' as SeatCode, hasBanquet: true });
     dispatch.mockReset();
     dispatch.mockImplementation(async (id: string) => (id === 'live.scan' ? { ok: true, value: { kind: 'already', guest: g, at: AT } } : undefined));
     const { user } = show(data([g]), 'checkin');

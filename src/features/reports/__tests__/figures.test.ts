@@ -111,7 +111,7 @@ describe('invite quota through the guests selector (decision 2)', () => {
     expect(f.quotaReached).toBe(reached);
   });
   it('declined guests still count as invitations sent, and not as attending', () => {
-    const f = reportFigures({ plan: plan([]), roster: [guest('declined'), guest('confirmed', 'VIP')], booths: [], packages: [] }, weekendsOnly, SETTINGS, TODAY);
+    const f = reportFigures({ plan: plan([]), roster: [guest('declined'), guest('confirmed', 'DaiBieuTW')], booths: [], packages: [] }, weekendsOnly, SETTINGS, TODAY);
     expect(f.guestsInvited).toBe(2);
     expect(f.guestsAttending).toBe(1);
   });

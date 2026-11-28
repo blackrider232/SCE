@@ -12,7 +12,7 @@ import type { GuestGroup } from '@/core/vocab';
 
 export interface MergeData {
   event: { name: string; eventDate: IsoDate; eventTime: HHmm | null; location: string; targetGuests: number };
-  recipient: { name: string; title: string; organization: string; group: GuestGroup | null; seatCode: SeatCode | null; checkinCode: string | null };
+  recipient: { name: string; title: string; organization: string; group: GuestGroup | null; isVip?: boolean; seatCode: SeatCode | null; checkinCode: string | null };
   sender: { displayName: string; email: string };
   /** The signed-in officer's profile name. */
   officerName: string;
@@ -24,9 +24,9 @@ export interface MergeData {
 
 const HONORIFIC_TITLES = ['chu tich', 'bi thu', 'truong', 'giam doc', 'thu truong', 'bo truong', 'chuyen vien', 'can bo', 'vien chuc'];
 
-/** "Đồng chí" for VIP and Sở ngành or a public-office title, else "Quý Ông/Bà" (m4c §3.6). */
+/** "Đồng chí" for VIP, TW/Tỉnh/Hà Nội delegates, or a public-office title, else "Quý Ông/Bà" (m4c §3.6). */
 export function honorificOf(r: MergeData['recipient']): string {
-  if (r.group === 'VIP' || r.group === 'SoNganh') return 'Đồng chí';
+  if (r.isVip || r.group === 'DaiBieuTW' || r.group === 'DaiBieuTinh' || r.group === 'DaiBieuHaNoi') return 'Đồng chí';
   const title = foldVi(r.title);
   return HONORIFIC_TITLES.some((t) => title.includes(t)) ? 'Đồng chí' : 'Quý Ông/Bà';
 }

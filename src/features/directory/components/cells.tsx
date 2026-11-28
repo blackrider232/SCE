@@ -42,10 +42,6 @@ export function ContactCell({ c }: { c: MasterContact }) {
 }
 
 export function BanquetCell({ c }: { c: MasterContact }) {
-  return (
-    <div className="min-w-0 space-y-1">
-      {c.hasBanquet ? <Badge tone="amber">Tiệc VIP</Badge> : <span className="text-sm text-ink-muted">-</span>}
-      {c.notes && <p className="line-clamp-2 break-words text-xs italic text-ink-muted">{c.notes}</p>}
-    </div>
-  );
+  if (!c.notes) return <span className="text-sm text-ink-muted">-</span>;
+  return <p className="line-clamp-2 break-words text-xs italic text-ink-muted">{c.notes}</p>;
 }

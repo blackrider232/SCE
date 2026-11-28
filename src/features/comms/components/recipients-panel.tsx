@@ -21,7 +21,7 @@ export type GuestFilterKey = 'all' | 'pending' | 'attending';
 type DeliveryFilter = 'all' | 'never' | 'sent' | 'error';
 
 const ALL = { value: 'all', label: 'Tất cả' };
-const GROUP_OPTIONS = [ALL, ...enumOptions(GUEST_GROUPS).map((g) => ({ value: g.value, label: g.short }))];
+const GROUP_OPTIONS = [ALL, { value: 'VIP', label: 'Đại biểu VIP' }, ...enumOptions(GUEST_GROUPS).map((g) => ({ value: g.value, label: g.short }))];
 // The guest list's words: the RSVP badge labels, and "Đã xác nhận" for attending (confirmed or a substitute).
 const RSVP_OPTIONS = [ALL, { value: 'pending', label: RSVP.pending.short }, { value: 'attending', label: 'Đã xác nhận' }, { value: 'declined', label: RSVP.declined.short }];
 const DELIVERY_OPTIONS = [ALL, { value: 'never', label: 'Chưa gửi email' }, { value: 'sent', label: 'Đã gửi' }, { value: 'error', label: 'Lỗi' }];
@@ -61,7 +61,8 @@ export function RecipientsPanel(props: {
   const rows = useMemo(
     () =>
       guests.filter((g) => {
-        if (group !== 'all' && g.group !== (group as GuestGroup)) return false;
+        if (group === 'VIP' && !g.isVip) return false;
+        if (group !== 'all' && group !== 'VIP' && g.group !== (group as GuestGroup)) return false;
         if (props.rsvpFilter === 'pending' && g.rsvpStatus !== 'pending') return false;
         if (props.rsvpFilter === 'attending' && g.rsvpStatus !== 'confirmed' && g.rsvpStatus !== 'substituted') return false;
         if (props.rsvpFilter === 'declined' && g.rsvpStatus !== 'declined') return false;

@@ -50,9 +50,9 @@ async function setup() {
   const eventId = await h.createEvent();
   await h.ok(xtdtUser, 'venue.setEventHall', { eventId, version: null, templateId: ubnd, seats: 'remap' });
   const g = {
-    vip1: await h.addGuest(eventId, 'Nguyễn Văn VIP', 'VIP'),
-    vip2: await h.addGuest(eventId, 'Trần Thị VIP', 'VIP', 'substituted'),
-    so1: await h.addGuest(eventId, 'Lê Sở Ngành', 'SoNganh'),
+    vip1: await h.addGuest(eventId, 'Nguyễn Văn VIP', 'DaiBieuTW', 'confirmed', '', true),
+    vip2: await h.addGuest(eventId, 'Trần Thị VIP', 'DaiBieuTW', 'substituted', '', true),
+    so1: await h.addGuest(eventId, 'Lê Sở Ngành', 'DaiBieuHaNoi'),
     dn1: await h.addGuest(eventId, 'Phạm Doanh Nghiệp', 'DoanhNghiep'),
     declined: await h.addGuest(eventId, 'Vũ Báo Vắng', 'DoanhNghiep', 'declined'),
     pending: await h.addGuest(eventId, 'Đỗ Chờ Trả Lời', 'BaoChi', 'pending'),
@@ -106,7 +106,7 @@ describe('venue.assignSeat (asked by live)', () => {
     expect(await h.run(xtdtUser, 'venue.assignSeat', { eventId, guestId: g.declined, seatCode: seat('C-01') })).toMatchObject({ ok: false, kind: 'invalid', message: 'Vũ Báo Vắng đã báo vắng, không xếp chỗ.' });
     expect(await h.run(xtdtUser, 'venue.assignSeat', { eventId, guestId: g.so1, seatCode: seat('D-01') })).toMatchObject({ ok: false, kind: 'invalid' });
     const other = await h.createEvent();
-    const stranger = await h.addGuest(other, 'Khách sự kiện khác', 'VIP');
+    const stranger = await h.addGuest(other, 'Khách sự kiện khác', 'DaiBieuTW', 'confirmed', '', true);
     expect(await h.run(xtdtUser, 'venue.assignSeat', { eventId, guestId: stranger, seatCode: seat('A-01') })).toMatchObject({ ok: false, kind: 'not_found' });
     expect(h.rows('sce_tcsk_seat_assignments')).toHaveLength(0);
   });
@@ -272,7 +272,7 @@ describe('venue.autoAssign', () => {
     await h.ok(admin, 'venue.restoreDefaultHallTemplates', {});
     const eventId = await h.createEvent();
     await h.ok(xtdtUser, 'venue.setEventHall', { eventId, version: null, templateId: ubnd, seats: 'remap' });
-    await h.addGuest(eventId, 'A', 'VIP', 'pending');
+    await h.addGuest(eventId, 'A', 'DaiBieuTW', 'pending', '', true);
     expect(await h.run(xtdtUser, 'venue.autoAssign', { eventId, mode: 'fill-empty' })).toMatchObject({ ok: false, kind: 'invalid', message: expect.stringContaining('Không có đại biểu nào đã xác nhận') });
   });
 });

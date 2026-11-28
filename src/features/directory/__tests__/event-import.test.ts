@@ -17,7 +17,7 @@ const importIds = (ids: ContactId[], onExisting: 'skip' | 'fill_blanks' = 'skip'
 describe('directory.importToEvent', () => {
   it('copies contacts into the event as pending guests linked to their contact, and counts them (m4c B25)', async () => {
     const { h, eventId } = await setup();
-    const a = await h.addContact({ name: 'Lãnh đạo A', group: 'VIP', organization: 'UBND', phone: '0912.345.678', hasBanquet: true, notes: 'Đón cửa A' });
+    const a = await h.addContact({ name: 'Lãnh đạo A', group: 'DaiBieuTW', organization: 'UBND', phone: '0912.345.678', notes: 'Đón cửa A' });
     const b = await h.addContact({ name: 'Doanh nghiệp B', group: 'DoanhNghiep', organization: 'Công ty B', email: 'b@b.vn' as Email, hasBanquet: false });
     const c = await h.addContact({ name: 'Báo C', group: 'BaoChi', organization: 'Báo C' });
     const r = await h.ok(staff, 'directory.importToEvent', { eventId, ...importIds([a.id, b.id, c.id]) });
@@ -25,7 +25,7 @@ describe('directory.importToEvent', () => {
     const guests = await h.roster(eventId);
     expect(guests.map((g) => g.name).sort()).toEqual(['Báo C', 'Doanh nghiệp B', 'Lãnh đạo A']);
     const byName = Object.fromEntries(guests.map((g) => [g.name, g]));
-    expect(byName['Lãnh đạo A']).toMatchObject({ masterContactId: a.id, rsvpStatus: 'pending', inviteStatus: 'pending', sendMethod: 'direct', rsvpSource: 'import', hasBanquet: true, notes: 'Đón cửa A', phone: '0912.345.678' });
+    expect(byName['Lãnh đạo A']).toMatchObject({ masterContactId: a.id, rsvpStatus: 'pending', inviteStatus: 'pending', sendMethod: 'direct', rsvpSource: 'import', isVip: false, hasBanquet: false, notes: 'Đón cửa A', phone: '0912.345.678' });
     expect(byName['Doanh nghiệp B']).toMatchObject({ sendMethod: 'email', email: 'b@b.vn', hasBanquet: false });
     expect(byName['Báo C']).toMatchObject({ sendMethod: 'direct' });
     const entry = h.audits().filter((x) => x.action === 'NHẬP TỪ CSDL KHÁCH MỜI VÀO SỰ KIỆN');
@@ -168,9 +168,9 @@ describe('directory.eventMatches and the preview plan agree with what the copy t
 });
 
 describe('what a picked suggestion fills in the guest form (m4c §1.3)', () => {
-  const base = { id: 'c' as ContactId, name: 'An', group: 'VIP', title: 'T', organization: 'O', phone: '0912345678', email: null, address: 'đ', taxCode: 'm', notes: '', hasBanquet: true, updatedAt: '' as never, version: 1 as never } as MasterContact;
+  const base = { id: 'c' as ContactId, name: 'An', group: 'DaiBieuTW', title: 'T', organization: 'O', phone: '0912345678', email: null, address: 'đ', taxCode: 'm', notes: '', hasBanquet: false, updatedAt: '' as never, version: 1 as never } as MasterContact;
   it('fills the person and keeps the master link, but not address or tax code', () => {
-    expect(guestFieldsFromContact(base)).toEqual({ name: 'An', group: 'VIP', title: 'T', organization: 'O', phone: '0912345678', email: null, hasBanquet: true, masterContactId: 'c' });
+    expect(guestFieldsFromContact(base)).toEqual({ name: 'An', group: 'DaiBieuTW', title: 'T', organization: 'O', phone: '0912345678', email: null, masterContactId: 'c' });
   });
   it('carries notes only when the contact has some', () => {
     expect(guestFieldsFromContact({ ...base, notes: 'Đón cửa A' })).toMatchObject({ notes: 'Đón cửa A' });

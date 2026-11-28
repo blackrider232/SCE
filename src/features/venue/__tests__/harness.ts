@@ -57,8 +57,8 @@ export function harness() {
     return id;
   };
   let code = 0;
-  const addGuest = async (eventId: EventId, name: string, group: GuestGroup, rsvpStatus: RsvpStatus = 'confirmed', organization = '') => {
-    const row = await ctx(admin).db.table(guestFixtureTable).insert({ id: newId<'Guest'>(), eventId, name, group, organization, rsvpStatus, checkinCode: `C${String(++code).padStart(5, '0')}` });
+  const addGuest = async (eventId: EventId, name: string, group: GuestGroup, rsvpStatus: RsvpStatus = 'confirmed', organization = '', isVip = false) => {
+    const row = await ctx(admin).db.table(guestFixtureTable).insert({ id: newId<'Guest'>(), eventId, name, group, isVip, organization, rsvpStatus, checkinCode: `C${String(++code).padStart(5, '0')}` });
     return row.id as GuestId;
   };
   const audits = () => inspectMemoryDb(seed, 'sce_tcsk_audit_logs');

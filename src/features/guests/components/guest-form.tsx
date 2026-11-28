@@ -100,6 +100,9 @@ export function GuestFormDialog({ eventId, guest, lookup = false, onClose }: { e
           <div className="hidden sm:block" />
         )}
         <div className="sm:col-span-2">
+          <Checkbox name="isVip" label="Đánh dấu Đại biểu VIP của sự kiện" description="Ưu tiên xếp khu VIP, in biển tên chữ A và thẻ xe VIP" />
+        </div>
+        <div className="sm:col-span-2">
           <Checkbox name="hasBanquet" label="Đăng ký dự tiệc chiêu đãi" />
         </div>
         <div className="sm:col-span-2">

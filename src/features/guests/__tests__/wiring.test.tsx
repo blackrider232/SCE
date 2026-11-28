@@ -17,8 +17,8 @@ vi.mock('@/core/commands/dispatch', () => ({ dispatch: (...a: unknown[]) => disp
 const XSS = '<img src=x onerror="window.__pwned=1">';
 const at = '2026-11-01T00:00:00.000Z' as Instant;
 const contact = (n: number, over: Partial<MasterContact> = {}): MasterContact => ({
-  id: `c000000${n}-0000-4000-8000-000000000000` as ContactId, name: `Bà Trần Thị ${n}`, group: 'SoNganh', title: 'Giám đốc', organization: `Sở Mẫu ${n}`,
-  phone: `09000000${n}`, email: `bd${n}@example.com` as Email, address: '', taxCode: '', notes: 'Đón ở sảnh', hasBanquet: true, updatedAt: at, version: 1 as Version, ...over,
+  id: `c000000${n}-0000-4000-8000-000000000000` as ContactId, name: `Bà Trần Thị ${n}`, group: 'DaiBieuHaNoi', title: 'Giám đốc', organization: `Sở Mẫu ${n}`,
+  phone: `09000000${n}`, email: `bd${n}@example.com` as Email, address: '', taxCode: '', notes: 'Đón ở sảnh', hasBanquet: false, updatedAt: at, version: 1 as Version, ...over,
 });
 
 function data(over: Partial<GuestScreenData> = {}): GuestScreenData {
@@ -65,7 +65,7 @@ describe('the seat in the guest list links to the seating chart (venue)', () => 
 });
 
 describe('the add-guest form looks people up in the directory', () => {
-  const searchResult = [contact(1), contact(2, { name: `${XSS} Ông Nguyễn`, email: null, hasBanquet: false, group: 'VIP' })];
+  const searchResult = [contact(1), contact(2, { name: `${XSS} Ông Nguyễn`, email: null, hasBanquet: false, group: 'DaiBieuTW' })];
 
   async function openNewGuest(d = data()) {
     dispatch.mockImplementation(async (id: string) => (id === 'directory.search' ? { ok: true, value: searchResult } : { ok: true, value: undefined }));
@@ -86,8 +86,8 @@ describe('the add-guest form looks people up in the directory', () => {
     expect(within(dialog).getByLabelText(/Chức danh/)).toHaveValue('Giám đốc');
     expect(within(dialog).getByLabelText('Số điện thoại')).toHaveValue('090000001');
     expect(within(dialog).getByLabelText('Email')).toHaveValue('bd1@example.com');
-    expect(within(dialog).getByLabelText(/Nhóm khách mời/)).toHaveValue('SoNganh');
-    expect(within(dialog).getByRole('checkbox', { name: /Đăng ký dự tiệc/ })).toBeChecked();
+    expect(within(dialog).getByLabelText(/Nhóm khách mời/)).toHaveValue('DaiBieuHaNoi');
+    expect(within(dialog).getByRole('checkbox', { name: /Đăng ký dự tiệc/ })).not.toBeChecked();
   });
 
   it('saves the guest with the link to the contact it was copied from', async () => {
@@ -97,7 +97,7 @@ describe('the add-guest form looks people up in the directory', () => {
     await user.click(within(dialog).getByRole('button', { name: 'Lưu khách mời' }));
     await waitFor(() => expect(dispatch).toHaveBeenCalledWith('guests.create', expect.anything()));
     const call = dispatch.mock.calls.find((c) => c[0] === 'guests.create')!;
-    expect(call[1]).toMatchObject({ eventId: EVENT, draft: { name: 'Bà Trần Thị 1', organization: 'Sở Mẫu 1', masterContactId: searchResult[0]!.id, group: 'SoNganh' } });
+    expect(call[1]).toMatchObject({ eventId: EVENT, draft: { name: 'Bà Trần Thị 1', organization: 'Sở Mẫu 1', masterContactId: searchResult[0]!.id, group: 'DaiBieuHaNoi' } });
   });
 
   it('shows a contact’s markup as text', async () => {

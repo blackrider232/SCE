@@ -62,7 +62,9 @@ describe('renderMail', () => {
   });
 
   it.each([
-    [{ group: 'VIP' as const, title: '' }, 'Đồng chí'],
+    [{ group: 'DaiBieuTW' as const, title: '' }, 'Đồng chí'],
+    [{ group: 'DaiBieuHaNoi' as const, title: '' }, 'Đồng chí'],
+    [{ group: 'DoanhNghiep' as const, isVip: true, title: '' }, 'Đồng chí'],
     [{ group: 'DoanhNghiep' as const, title: 'Phó Giám đốc' }, 'Đồng chí'],
     [{ group: 'DoanhNghiep' as const, title: 'Chuyên viên' }, 'Đồng chí'],
     [{ group: 'DoanhNghiep' as const, title: 'Tổng thư ký hiệp hội' }, 'Quý Ông/Bà'],

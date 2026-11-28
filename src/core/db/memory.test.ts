@@ -7,7 +7,7 @@ import { PTDN, testActor, XTDT } from '@/core/testing/actors';
 import { checkinsTable, contactsTable, E1, E2, E3, eventRows, eventsTable, guestsTable, type TestGuest } from '@/core/testing/tables';
 
 const G = (n: number) => `aaaaaaaa-0000-4000-8000-${String(n).padStart(12, '0')}` as GuestId;
-const draft = (eventId: typeof E1, id: GuestId, name: string) => ({ id, eventId, name, group: 'VIP' as const, organization: 'UBND', rsvpStatus: 'pending', checkinCode: `C${id.slice(-5)}` });
+const draft = (eventId: typeof E1, id: GuestId, name: string) => ({ id, eventId, name, group: 'DaiBieuHaNoi' as const, organization: 'UBND', rsvpStatus: 'pending', checkinCode: `C${id.slice(-5)}` });
 
 function setup() {
   const seed = { sce_tcsk_events: eventRows() };
@@ -47,8 +47,8 @@ describe('memoryDb RLS emulation', () => {
 
   it('global tables use has_perm: everyone reads the directory, only admin writes', async () => {
     const { as, xtdt, admin } = setup();
-    await rejectsWith(as(xtdt).table(contactsTable).insert({ name: 'X', group: 'VIP', organization: 'UBND' }), 'forbidden');
-    await as(admin).table(contactsTable).insert({ name: 'X', group: 'VIP', organization: 'UBND' });
+    await rejectsWith(as(xtdt).table(contactsTable).insert({ name: 'X', group: 'DaiBieuHaNoi', organization: 'UBND' }), 'forbidden');
+    await as(admin).table(contactsTable).insert({ name: 'X', group: 'DaiBieuHaNoi', organization: 'UBND' });
     expect((await as(xtdt).table(contactsTable).list()).map((c) => c.name)).toEqual(['X']);
   });
 
@@ -112,10 +112,10 @@ describe('memoryDb soft-deleted events (0006)', () => {
 describe('memoryDb rows, defaults and managed columns', () => {
   it('fills SQL defaults and stamps managed columns', async () => {
     const { as, xtdt, seed } = setup();
-    const g = await as(xtdt).table(guestsTable).insert({ id: G(1), eventId: E1, name: 'A', group: 'VIP', organization: '', rsvpStatus: 'pending', checkinCode: 'K7M2PQ' });
-    expect(g).toMatchObject({ version: 1, createdBy: xtdt.profile.id, updatedBy: xtdt.profile.id, group: 'VIP' });
+    const g = await as(xtdt).table(guestsTable).insert({ id: G(1), eventId: E1, name: 'A', group: 'DaiBieuHaNoi', organization: '', rsvpStatus: 'pending', checkinCode: 'K7M2PQ' });
+    expect(g).toMatchObject({ version: 1, createdBy: xtdt.profile.id, updatedBy: xtdt.profile.id, group: 'DaiBieuHaNoi' });
     const raw = inspectMemoryDb(seed, 'sce_tcsk_guests')[0]!;
-    expect(raw).toMatchObject({ guest_group: 'VIP', send_method: 'direct', has_banquet: false, invite_status: 'pending' });
+    expect(raw).toMatchObject({ guest_group: 'DaiBieuHaNoi', send_method: 'direct', has_banquet: false, invite_status: 'pending' });
   });
 
   it('generates the printed check-in code when the draft has none', async () => {
@@ -183,7 +183,7 @@ describe('memoryDb foreign keys (the ON DELETE of the migrations)', () => {
   it('sets a guest’s master contact to null when the contact goes', async () => {
     const seed = {
       sce_tcsk_events: eventRows(),
-      sce_tcsk_master_contacts: [{ id: M, name: 'C', guest_group: 'VIP', organization: '', version: 1 }],
+      sce_tcsk_master_contacts: [{ id: M, name: 'C', guest_group: 'DaiBieuHaNoi', organization: '', version: 1 }],
       sce_tcsk_guests: [{ id: G(1), event_id: E1, name: 'A', master_contact_id: M, version: 1 }],
     };
     await memoryDb(seed, testActor('admin', null)).table(contactsTable).remove(M);
@@ -258,10 +258,10 @@ describe('defaulted columns (DraftOf leaves them optional)', () => {
 
   it('lets a draft leave out a column the SQL fills, and the database fills it', async () => {
     const { as, xtdt } = setup();
-    const g = await as(xtdt).table(defaultedGuests).insert({ id: G(1), eventId: E1, name: 'A', group: 'VIP', organization: '' });
+    const g = await as(xtdt).table(defaultedGuests).insert({ id: G(1), eventId: E1, name: 'A', group: 'DaiBieuHaNoi', organization: '' });
     expect([g.checkinCode, g.rsvpStatus]).toEqual([expect.stringMatching(/^[0-9A-HJKMNP-TV-Z]{6}$/), 'pending']);
     // @ts-expect-error A column without a DB default stays required.
-    await rejectsWith(as(xtdt).table(defaultedGuests).insert({ id: G(2), eventId: E1, group: 'VIP', organization: '' }), 'constraint');
+    await rejectsWith(as(xtdt).table(defaultedGuests).insert({ id: G(2), eventId: E1, group: 'DaiBieuHaNoi', organization: '' }), 'constraint');
   });
 
   it('refuses a def that calls a column defaulted when the migrations give it no default', () => {
@@ -341,7 +341,7 @@ describe('memoryDb optimistic concurrency and idempotency', () => {
   it('removeWhere deletes only visible, writable rows and needs a condition', async () => {
     const { as, xtdt, admin } = setup();
     await as(admin).table(guestsTable).insertMany([draft(E1, G(1), 'A'), draft(E1, G(2), 'B'), draft(E2, G(3), 'C')]);
-    expect(await as(xtdt).table(guestsTable).removeWhere({ group: 'VIP' })).toBe(2);
+    expect(await as(xtdt).table(guestsTable).removeWhere({ group: 'DaiBieuHaNoi' })).toBe(2);
     expect(await as(admin).table(guestsTable).list()).toHaveLength(1);
     await expect(as(xtdt).table(guestsTable).removeWhere({})).rejects.toThrow('needs at least one condition');
   });

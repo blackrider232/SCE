@@ -202,7 +202,7 @@ const assignSeat: Spec<'venue.assignSeat'> = {
       const seats = await seatsOf(ctx, eventId);
       const own = seats.find((s) => s.guestId === guestId);
       const target = seatCode === 'auto'
-        ? (own && zoneOfSeat(hall, own.seatCode) ? own.seatCode : findFreeSeat(hall, new Set(seats.map((s) => s.seatCode)), guest.group))
+        ? (own && zoneOfSeat(hall, own.seatCode) ? own.seatCode : findFreeSeat(hall, new Set(seats.map((s) => s.seatCode)), guest.isVip))
         : seatCode;
       const noop = (summary: string) => audit('XẾP CHỖ NGỒI', summary, eventId, 'seating', guestId);
       if (!target) return { value: null, audit: noop(`Không còn ghế trống phù hợp cho ${guest.name}`) };
@@ -258,7 +258,7 @@ const autoAssign: Spec<'venue.autoAssign'> = {
     }
     const current = await seatsOf(ctx, eventId);
     const random = seededRandom(seed ?? crypto.getRandomValues(new Uint32Array(1))[0]!);
-    const plan = planAutoAssign(hall.zones, attending.map((g) => ({ id: g.id, group: g.group })), current, mode, random);
+    const plan = planAutoAssign(hall.zones, attending.map((g) => ({ id: g.id, group: g.group, isVip: g.isVip })), current, mode, random);
 
     const next = new Map<SeatCode, GuestId | null>(mode === 'reassign-all' ? current.map((s) => [s.seatCode, null]) : []);
     for (const p of plan.placed) next.set(p.seatCode, p.guestId);

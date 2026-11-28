@@ -78,7 +78,7 @@ describe('serializeCsv (formula-injection safe, m4c B6)', () => {
 
 describe('export then import', () => {
   const contact = (over: Partial<MasterContact>): MasterContact =>
-    ({ id: 'a1' as ContactId, name: 'Nguyễn Văn An', group: 'VIP', title: 'Giám đốc', organization: 'Sở Mẫu, Hà Nội', phone: '0912.345.678', email: 'an@example.com' as Email, address: 'Số 1\nPhố X', taxCode: '', notes: 'Nói "xin chào"', hasBanquet: true, updatedAt: '' as never, version: 1 as never, ...over });
+    ({ id: 'a1' as ContactId, name: 'Nguyễn Văn An', group: 'DaiBieuTW', title: 'Giám đốc', organization: 'Sở Mẫu, Hà Nội', phone: '0912.345.678', email: 'an@example.com' as Email, address: 'Số 1\nPhố X', taxCode: '', notes: 'Nói "xin chào"', hasBanquet: false, updatedAt: '' as never, version: 1 as never, ...over });
 
   it('a file the app wrote imports back to the same contacts, including a phone that starts with +', async () => {
     const list = [

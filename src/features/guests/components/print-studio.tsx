@@ -60,7 +60,7 @@ export function PrintStudio({ data }: { data: GuestScreenData }) {
         title={kind === 'namecards' ? 'Biển tên để bàn chữ A' : 'Thẻ đại biểu có mã QR check-in'}
         subtitle={
           kind === 'namecards'
-            ? 'Khách nhóm VIP hoặc ngồi khu VIP. Khổ 10 x 28 cm, gấp đôi trên A4 ngang, in 2 mặt.'
+            ? 'Đại biểu được đánh dấu VIP của sự kiện hoặc ngồi khu VIP. Khổ 10 x 28 cm, gấp đôi trên A4 ngang, in 2 mặt.'
             : 'Các khách còn lại, trừ khách báo vắng. Khổ 9 x 13 cm, 4 thẻ một trang A4.'
         }
         icon={kind === 'namecards' ? 'star' : 'qr-code'}
@@ -68,9 +68,9 @@ export function PrintStudio({ data }: { data: GuestScreenData }) {
       >
         {set.length === 0 ? (
           kind === 'namecards' ? (
-            <EmptyState icon="star" title="Chưa có khách VIP" text="Khách nhóm VIP, hoặc khách xếp ghế ở khu VIP của hội trường, sẽ có biển tên để bàn tại đây." />
+            <EmptyState icon="star" title="Chưa có khách VIP" text="Đại biểu được đánh dấu VIP của sự kiện, hoặc khách xếp ghế ở khu VIP của hội trường, sẽ có biển tên để bàn tại đây." />
           ) : (
-            <EmptyState icon="qr-code" title="Chưa có thẻ đại biểu" text="Khách nhóm Sở ngành, Doanh nghiệp, Quốc tế và Báo chí sẽ có thẻ kèm mã QR check-in tại đây." />
+            <EmptyState icon="qr-code" title="Chưa có thẻ đại biểu" text="Các đại biểu không đánh dấu VIP sẽ có thẻ kèm mã QR check-in tại đây." />
           )
         ) : kind === 'namecards' ? (
           <ul className="grid gap-x-4 gap-y-5 sm:grid-cols-2 xl:grid-cols-3">

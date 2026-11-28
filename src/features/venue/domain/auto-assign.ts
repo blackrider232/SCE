@@ -13,6 +13,7 @@ export const AUTO_ASSIGN_MODES = ['fill-empty', 'reassign-all'] as const satisfi
 export interface SeatGuest {
   id: GuestId;
   group: GuestGroup;
+  isVip: boolean;
 }
 
 export interface AutoAssignResult {
@@ -81,8 +82,10 @@ export function planAutoAssign(
     }
   };
   const ordered = [...zones.filter((z) => z.assignedGroup !== 'all'), ...zones.filter((z) => z.assignedGroup === 'all')];
-  for (const zone of ordered) take(zone, (g) => (zone.assignedGroup === 'all' || zone.assignedGroup === g.group) && vipEligible(zone, g.group));
-  for (const zone of shuffle(zones, random)) take(zone, (g) => vipEligible(zone, g.group));
+  for (const zone of ordered) {
+    take(zone, (g) => (zone.assignedGroup === 'all' || (zone.assignedGroup === 'VIP' ? g.isVip : zone.assignedGroup === g.group)) && vipEligible(zone, g.isVip));
+  }
+  for (const zone of shuffle(zones, random)) take(zone, (g) => vipEligible(zone, g.isVip));
 
   const hall = { zones };
   const perZone = zones.map((zone) => ({

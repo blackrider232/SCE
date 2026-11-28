@@ -5,10 +5,12 @@ import type { IconName } from '@/components/ui';
 import { GUEST_GROUPS, enumOptions, type GuestGroup } from '@/core/vocab';
 
 export const GROUP_ICON: Readonly<Record<GuestGroup, IconName>> = {
-  VIP: 'star',
-  SoNganh: 'landmark',
+  DaiBieuTW: 'landmark',
+  DaiBieuTinh: 'map',
+  DaiBieuHaNoi: 'building',
   DoanhNghiep: 'briefcase',
   QuocTe: 'globe',
+  ChuyenGia: 'users',
   BaoChi: 'newspaper',
 };
 

@@ -7,7 +7,7 @@ import { parseUuid, type ContactId, type Uuid, type Version } from '@/core/brand
 import { normalizePhone, parseEmail } from '@/core/text';
 import type { GuestGroup } from '@/core/vocab';
 
-export const GROUP_VALUES = ['VIP', 'SoNganh', 'DoanhNghiep', 'QuocTe', 'BaoChi'] as const satisfies ReadonlyArray<GuestGroup>;
+export const GROUP_VALUES = ['DaiBieuTW', 'DaiBieuTinh', 'DaiBieuHaNoi', 'DoanhNghiep', 'QuocTe', 'ChuyenGia', 'BaoChi'] as const satisfies ReadonlyArray<GuestGroup>;
 
 /** Rows one CSV paste may hold, and contacts one copy into an event takes (ids only). Imports go in chunks (chunks.ts). */
 export const MAX_BATCH = 2000;
@@ -63,12 +63,12 @@ export const draftOf = (c: ContactDraft): ContactDraft => Object.fromEntries(CON
 
 export const contactPatchSchema = contactFields.partial();
 
-/** A new contact starts without a banquet unless it is a VIP (m4c B67, Q4). */
-export const defaultBanquet = (group: GuestGroup): boolean => group === 'VIP';
+/** Directory contacts no longer carry event VIP / banquet flags. */
+export const defaultBanquet = (_group?: GuestGroup): boolean => false;
 
 export const NEW_CONTACT_DEFAULTS: ContactDraft = {
   name: '',
-  group: 'VIP',
+  group: 'DoanhNghiep',
   title: '',
   organization: '',
   phone: '',
@@ -76,7 +76,7 @@ export const NEW_CONTACT_DEFAULTS: ContactDraft = {
   address: '',
   taxCode: '',
   notes: '',
-  hasBanquet: true,
+  hasBanquet: false,
 };
 
 /** A contact as its undo re-creates it: same id, so a guest linked to it by master_contact_id points at it again. */

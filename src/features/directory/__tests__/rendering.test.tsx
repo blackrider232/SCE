@@ -20,8 +20,8 @@ const XSS = '<img src=x onerror="window.__pwned=1">';
 const SCRIPT = '<script>window.__pwned=2</script>';
 let n = 0;
 const contact = (over: Partial<MasterContact> = {}): MasterContact => ({
-  id: `00000000-0000-4000-8000-${String(++n).padStart(12, '0')}` as ContactId, name: 'Nguyễn Văn An', group: 'VIP', title: 'Giám đốc', organization: 'Sở Mẫu', phone: '0912.345.678',
-  email: 'an@example.com' as Email, address: 'Số 1', taxCode: '', notes: '', hasBanquet: true, updatedAt: '2026-11-04T00:00:00.000Z' as never, version: 1 as never, ...over,
+  id: `00000000-0000-4000-8000-${String(++n).padStart(12, '0')}` as ContactId, name: 'Nguyễn Văn An', group: 'DaiBieuTW', title: 'Giám đốc', organization: 'Sở Mẫu', phone: '0912.345.678',
+  email: 'an@example.com' as Email, address: 'Số 1', taxCode: '', notes: '', hasBanquet: false, updatedAt: '2026-11-04T00:00:00.000Z' as never, version: 1 as never, ...over,
 });
 const hostile = () => contact({ name: `${XSS} Đại biểu`, title: XSS, organization: `${SCRIPT} Công ty`, address: XSS, notes: XSS, phone: XSS });
 const EVENT = '11111111-1111-4111-8111-111111111111' as EventId;
@@ -212,7 +212,7 @@ describe('search on the screen is tone-insensitive and ranked', () => {
 
   it('shows columns and sorts rows by organization, title, name, then group', () => {
     const list = [
-      contact({ name: 'Trần B', title: 'Trưởng phòng', organization: 'Công ty B', group: 'VIP' }),
+      contact({ name: 'Trần B', title: 'Trưởng phòng', organization: 'Công ty B', group: 'DaiBieuTW' }),
       contact({ name: 'Lê C', title: 'Phó Giám đốc', organization: 'Công ty A', group: 'DoanhNghiep' }),
       contact({ name: 'Nguyễn A', title: 'Giám đốc', organization: 'Công ty A', group: 'BaoChi' }),
     ];

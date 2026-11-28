@@ -52,7 +52,10 @@ export const legacyImporter: LegacyImporter = {
       const notes: string[] = [str(raw.notes)];
       let group: GuestGroup = 'DoanhNghiep';
       if (GROUP_VALUES.includes(raw.group as GuestGroup)) group = raw.group as GuestGroup;
-      else issue('coerced', legacyId, `Nhóm "${str(raw.group)}" của "${name}" không có trong danh mục; gán ${GUEST_GROUPS[group].short}.`);
+      else if (raw.group === 'VIP' || raw.group === 'SoNganh') {
+        group = 'DaiBieuHaNoi';
+        issue('coerced', legacyId, `Nhóm cũ "${str(raw.group)}" của "${name}" được chuyển sang ${GUEST_GROUPS[group].short}.`);
+      } else issue('coerced', legacyId, `Nhóm "${str(raw.group)}" của "${name}" không có trong danh mục; gán ${GUEST_GROUPS[group].short}.`);
 
       let email: string | null = null;
       if (str(raw.email)) {
@@ -68,7 +71,7 @@ export const legacyImporter: LegacyImporter = {
         issue('coerced', legacyId, `Số điện thoại "${phone}" của "${name}" không đọc được; bỏ trống và ghi vào ghi chú.`);
         phone = '';
       }
-      const hasBanquet = typeof raw.hasBanquet === 'boolean' ? raw.hasBanquet : false;
+      const hasBanquet = false;
       const draft = {
         name, group, title: str(raw.title), organization, phone, email, address: str(raw.address), taxCode: str(raw.taxCode),
         notes: notes.filter(Boolean).join('\n'), hasBanquet,

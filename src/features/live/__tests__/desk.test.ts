@@ -9,13 +9,13 @@ import { ZONES } from './harness';
 const AT = '2026-12-15T01:00:00.000Z' as Instant;
 let n = 0;
 const g = (over: Partial<RosterEntry>): RosterEntry =>
-  ({ id: `g-${++n}` as GuestId, name: `Khách ${n}`, title: '', organization: '', phone: '', group: 'DoanhNghiep', rsvpStatus: 'confirmed', rsvpSource: 'manual', substituteName: '', seatCode: null, checkedInAt: null, giftGivenAt: null, checkinCode: 'ABCDEF', ...over }) as RosterEntry;
+  ({ id: `g-${++n}` as GuestId, name: `Khách ${n}`, title: '', organization: '', phone: '', group: 'DoanhNghiep', isVip: false, rsvpStatus: 'confirmed', rsvpSource: 'manual', substituteName: '', seatCode: null, checkedInAt: null, giftGivenAt: null, checkinCode: 'ABCDEF', ...over }) as RosterEntry;
 
 describe('liveKpis', () => {
   const roster = [
-    g({ group: 'VIP', checkedInAt: AT, giftGivenAt: AT }),
-    g({ group: 'VIP', rsvpStatus: 'declined' }),
-    g({ group: 'VIP' }),
+    g({ group: 'DaiBieuTW', isVip: true, checkedInAt: AT, giftGivenAt: AT }),
+    g({ group: 'DaiBieuTW', isVip: true, rsvpStatus: 'declined' }),
+    g({ group: 'DoanhNghiep', isVip: true }),
     g({ rsvpStatus: 'substituted' }),
     g({ rsvpStatus: 'pending', checkedInAt: AT }),
     g({ rsvpSource: 'walk_in', checkedInAt: AT, giftGivenAt: AT }),
@@ -65,12 +65,12 @@ describe('desk search and the car-pass list', () => {
     expect(filterDesk(roster, { ...NO_DESK_FILTER, q: 'K7Q2' })).toEqual([]);
   });
   it('filters by check-in state and group', () => {
-    const roster = [g({ checkedInAt: AT, group: 'VIP' }), g({}), g({ group: 'VIP' })];
+    const roster = [g({ checkedInAt: AT, group: 'DaiBieuTW', isVip: true }), g({}), g({ group: 'DoanhNghiep', isVip: true })];
     expect(filterDesk(roster, { q: '', status: 'not_yet', group: 'VIP' })).toHaveLength(1);
     expect(filterDesk(roster, { q: '', status: 'checked_in', group: 'all' })).toHaveLength(1);
   });
   it('prints a car pass for each VIP who has not declined (m5 BUG-32)', () => {
-    const roster = [g({ group: 'VIP' }), g({ group: 'VIP', rsvpStatus: 'declined' }), g({ group: 'QuocTe' })];
+    const roster = [g({ group: 'DaiBieuTW', isVip: true }), g({ group: 'DaiBieuTW', isVip: true, rsvpStatus: 'declined' }), g({ group: 'QuocTe' })];
     expect(carPassGuests(roster)).toHaveLength(1);
   });
 });

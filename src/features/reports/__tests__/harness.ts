@@ -33,7 +33,7 @@ export const outsider = testActor('dept_leader', 'Phòng Phát triển doanh ngh
 export const ISSUE = { keyHighlight: 'Đã chốt kịch bản chương trình.', blockers: '', signatory: 'Trần Văn Bình', documentNumber: '12/BC-SCE' };
 
 const BLANK_GUEST: GuestDraft = {
-  name: 'Khách mời', group: 'DoanhNghiep', title: '', organization: 'Doanh nghiệp', phone: '', email: null, sendMethod: 'direct', inviteStatus: 'sent',
+  name: 'Khách mời', group: 'DoanhNghiep', isVip: false, title: '', organization: 'Doanh nghiệp', phone: '', email: null, sendMethod: 'direct', inviteStatus: 'sent',
   rsvpStatus: 'pending', rsvpSource: 'manual', substituteName: '', hasBanquet: false, notes: '', masterContactId: null,
 };
 

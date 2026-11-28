@@ -102,7 +102,7 @@ describe('dev memory: check in, cancel, undo through the token', () => {
     expect((await guestNamed(eventId, guest.name)).checkedInAt).toBeNull();
 
     const walk = await send(desk, 'live.walkIn', {
-      eventId, guestId: other.id, guest: { name: 'Người Giả', group: 'DoanhNghiep', title: '', organization: 'X', phone: '', hasBanquet: false },
+      eventId, guestId: other.id, guest: { name: 'Người Giả', group: 'DoanhNghiep', isVip: false, title: '', organization: 'X', phone: '', hasBanquet: false },
       zoneKey: null, confirmVipZone: false, giftGiven: false, allowDuplicate: true, desk: null,
     });
     expect(walk).toMatchObject({ ok: false, kind: 'conflict' });

@@ -20,7 +20,7 @@ export interface WalkInInput {
   eventId: EventId;
   /** Generated when the dialog opens, so pressing "Check-in ngay" again after a failure converges on one guest. */
   guestId: GuestId;
-  guest: { name: string; group: GuestDraft['group']; title: string; organization: string; phone: string; hasBanquet: boolean };
+  guest: { name: string; group: GuestDraft['group']; isVip: boolean; title: string; organization: string; phone: string; hasBanquet: boolean };
   /** Decision 10: the zone staff picked; null for no seat. */
   zoneKey: string | null;
   confirmVipZone: boolean;
@@ -58,10 +58,10 @@ async function planSeat(ctx: CommandContext, input: WalkInInput): Promise<SeatPl
   if (!hall) throw new CommandError('invalid', 'Sự kiện chưa chọn hội trường. Chọn "Không xếp ghế" hoặc chọn hội trường ở Sơ đồ chỗ ngồi.');
   const zone = hall.zones.find((z) => z.key === input.zoneKey);
   if (!zone) throw new CommandError('conflict', 'Khu đã chọn không còn trong sơ đồ hội trường. Đang tải lại…');
-  if (zone.vipZone && input.guest.group !== 'VIP' && !input.confirmVipZone) {
+  if (zone.vipZone && !input.guest.isVip && !input.confirmVipZone) {
     throw new CommandError('invalid', `${zone.name} là khu VIP. Xác nhận xếp khách không thuộc nhóm VIP vào khu này, hoặc chọn khu khác.`);
   }
-  const pick = async () => findFreeSeat(hall, new Set((await readSeating(ctx, input.eventId)).map((s) => s.seatCode)), input.guest.group, zone.key);
+  const pick = async () => findFreeSeat(hall, new Set((await readSeating(ctx, input.eventId)).map((s) => s.seatCode)), input.guest.isVip, zone.key);
   const first = await pick();
   if (!first) throw new CommandError('invalid', `${zone.name} đã hết ghế trống. Chọn khu khác hoặc "Không xếp ghế".`);
   return { zoneName: zone.name, pick, first };
@@ -88,7 +88,7 @@ export const walkIn: Spec<'live.walkIn'> = {
     z.object({
       eventId: eventIdSchema,
       guestId: guestIdSchema,
-      guest: walkInFields.pick({ name: true, group: true, title: true, organization: true, phone: true, hasBanquet: true }),
+      guest: walkInFields.pick({ name: true, group: true, isVip: true, title: true, organization: true, phone: true, hasBanquet: true }),
       zoneKey: z.string().trim().min(1).max(10).nullable(),
       confirmVipZone: z.boolean(),
       giftGiven: z.boolean(),

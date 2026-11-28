@@ -51,7 +51,8 @@ function normalizeZones(raw: unknown, where: string, blobKey: string, legacyId: 
     const count = Number(z.seatCount);
     const seatCount = Number.isInteger(count) ? Math.min(Math.max(count, 1), MAX_SEATS_PER_ZONE) : 1;
     if (seatCount !== count) issue('coerced', blobKey, legacyId, `Số ghế "${str(z.seatCount)}" của khu "${name}" (${where}) ngoài khoảng 1 đến ${MAX_SEATS_PER_ZONE}; đặt ${seatCount}.`);
-    const assignedGroup = oneOf(ZONE_GROUP_VALUES, z.assignedGroup) ?? 'all';
+    const rawAssigned = z.assignedGroup === 'SoNganh' ? 'DaiBieuHaNoi' : z.assignedGroup;
+    const assignedGroup = oneOf(ZONE_GROUP_VALUES, rawAssigned) ?? 'all';
     zones.push({
       key,
       name: name || `Khu ${key}`,

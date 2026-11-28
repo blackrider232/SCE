@@ -12,7 +12,7 @@ const G3 = '7a2b3c4d-2222-4b2c-8d3e-000000000003' as GuestId;
 
 function guest(id: GuestId, over: Partial<RosterEntry> = {}): RosterEntry {
   return {
-    id, eventId: EVENT, name: 'Khách', group: 'DoanhNghiep', title: '', organization: '', phone: '', email: null,
+    id, eventId: EVENT, name: 'Khách', group: 'DoanhNghiep', isVip: false, title: '', organization: '', phone: '', email: null,
     sendMethod: 'direct', inviteStatus: 'sent', rsvpStatus: 'confirmed', rsvpSource: 'manual', rsvpAt: null,
     substituteName: '', hasBanquet: false, notes: '', checkinCode: 'A1B2C3' as CheckinCode, masterContactId: null,
     version: 1 as Version, createdAt: '2026-11-01T00:00:00.000Z' as Instant, createdBy: null as UserId | null,

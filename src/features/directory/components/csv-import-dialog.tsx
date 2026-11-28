@@ -93,7 +93,7 @@ export function CsvImportDialog({ contacts, onClose }: { contacts: ReadonlyArray
       <div className="space-y-4">
         <Form form={form} onSubmit={() => undefined} className="space-y-4">
           <Alert tone="info" action={<Button variant="secondary" icon="download" onClick={downloadTemplate}>Tải tệp mẫu</Button>}>
-            Dòng đầu là tiêu đề cột, cần có {'"Họ Và Tên" và "Cơ Quan / Doanh Nghiệp"'}. Các cột khác (Nhóm Đối Tượng, Chức Danh, Số Điện Thoại, Email, Địa Chỉ, Mã Số Thuế, Tiệc VIP, Ghi Chú) có thể bỏ. Tệp xuất từ danh bạ nhập lại được. Chọn tệp .csv, hoặc mở tệp bằng Excel hay Notepad, chọn tất cả, sao chép rồi dán vào ô dưới.
+            Dòng đầu là tiêu đề cột, cần có {'"Họ Và Tên" và "Cơ Quan / Doanh Nghiệp"'}. Các cột khác (Nhóm Đối Tượng, Chức Danh, Số Điện Thoại, Email, Địa Chỉ, Mã Số Thuế, Ghi Chú) có thể bỏ. Tệp xuất từ danh bạ nhập lại được. Chọn tệp .csv, hoặc mở tệp bằng Excel hay Notepad, chọn tất cả, sao chép rồi dán vào ô dưới.
           </Alert>
           <FormField label="Tệp CSV" name="file" hint="Hoặc dán nội dung vào ô dưới. Chọn tệp sẽ thay nội dung đang có.">
             <FileInput name="file" accept=".csv,.txt,text/csv,text/plain" maxBytes={MAX_CSV_BYTES} onChange={(file) => { if (file) void file.text().then((text) => form.setValue('csv', text, { shouldDirty: true })); }} />

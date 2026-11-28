@@ -151,7 +151,7 @@ create table if not exists public.sce_tcsk_guests (
   event_id uuid not null references public.sce_tcsk_events(id) on delete cascade deferrable initially immediate,
   legacy_id text,
   name text not null check (length(trim(name)) > 0),
-  guest_group text not null check (guest_group in ('VIP','SoNganh','DoanhNghiep','QuocTe','BaoChi')),
+  guest_group text not null check (guest_group in ('DaiBieuTW','DaiBieuTinh','DaiBieuHaNoi','DoanhNghiep','QuocTe','ChuyenGia','BaoChi')),
   title text not null default '',
   organization text not null default '',
   phone text not null default '',
@@ -273,7 +273,7 @@ create table if not exists public.sce_tcsk_master_contacts (
   id uuid primary key default gen_random_uuid(),
   legacy_id text unique,
   name text not null check (length(trim(name)) > 0),
-  guest_group text not null check (guest_group in ('VIP','SoNganh','DoanhNghiep','QuocTe','BaoChi')),
+  guest_group text not null check (guest_group in ('DaiBieuTW','DaiBieuTinh','DaiBieuHaNoi','DoanhNghiep','QuocTe','ChuyenGia','BaoChi')),
   title text not null default '',
   organization text not null check (length(trim(organization)) > 0),
   phone text not null default '',
@@ -528,7 +528,8 @@ select tcsk.register_table('public.sce_tcsk_press_releases', 'reports', 'event',
 -- so each joined table's RLS applies to the reader: a user without live.read
 -- sees checked_in_at as null instead of being denied the roster.
 -- ---------------------------------------------------------------------------
-create or replace view public.sce_tcsk_guest_roster with (security_invoker = true) as
+drop view if exists public.sce_tcsk_guest_roster;
+create view public.sce_tcsk_guest_roster with (security_invoker = true) as
   select g.*,
          s.seat_code,
          c.checked_in_at,

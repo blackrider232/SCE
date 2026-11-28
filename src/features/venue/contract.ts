@@ -33,7 +33,7 @@ export interface HallZone {
   /** 1..500. */
   seatCount: number;
   color: ZoneColor;
-  assignedGroup: GuestGroup | 'all';
+  assignedGroup: GuestGroup | 'VIP' | 'all';
   /** Seats here qualify for VIP name cards (replaces the 'A-' prefix heuristic). */
   vipZone: boolean;
   /** Missing on older records; parsers create a default grid without changing seat codes. */
@@ -76,8 +76,8 @@ export function seatCodes(zone: HallZone): ReadonlyArray<SeatCode> {
 export function zoneOfSeat(hall: EventHall, code: SeatCode): HallZone | null {
   throw new Error('not implemented');
 }
-/** Zone with assignedGroup = group, then 'all', then any zone; first free code in zone order. */
-export function findFreeSeat(hall: EventHall, taken: ReadonlySet<SeatCode>, group: GuestGroup): SeatCode | null {
+/** Zone with assignedGroup matching VIP/group, then 'all', then any zone; first free code in zone order. */
+export function findFreeSeat(hall: EventHall, taken: ReadonlySet<SeatCode>, isVip: boolean): SeatCode | null {
   throw new Error('not implemented');
 }
 /** Assignments whose seat no longer exists in the hall (after shrink or hall change). */

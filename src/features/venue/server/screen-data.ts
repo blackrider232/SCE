@@ -20,7 +20,7 @@ export async function seatingScreen(ctx: RequestContext, event: SceEvent): Promi
     templates,
     seats,
     guests: roster.ready
-      ? { ready: true, value: roster.value.map((g) => ({ id: g.id, name: g.name, title: g.title, organization: g.organization, group: g.group, rsvpStatus: g.rsvpStatus })) }
+      ? { ready: true, value: roster.value.map((g) => ({ id: g.id, name: g.name, title: g.title, organization: g.organization, group: g.group, isVip: g.isVip, rsvpStatus: g.rsvpStatus })) }
       : { ready: false },
     canWrite: can(ctx.actor, 'venue.seating.write', eventScope(event)),
     canAdminHalls: can(ctx.actor, 'venue.halls.admin'),

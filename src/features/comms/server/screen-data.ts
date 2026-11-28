@@ -44,7 +44,7 @@ export async function invitationScreenData(ctx: RequestContext, eventId: EventId
   return {
     event: event.view,
     guests: roster.map((g) => ({
-      id: g.id, name: g.name, title: g.title, organization: g.organization, group: g.group, email: g.email, rsvpStatus: g.rsvpStatus,
+      id: g.id, name: g.name, title: g.title, organization: g.organization, group: g.group, isVip: g.isVip, email: g.email, rsvpStatus: g.rsvpStatus,
       seatCode: g.seatCode, checkinCode: g.checkinCode, lastDelivery: lastOf.get(g.id) ?? null,
     })),
     mailboxes,

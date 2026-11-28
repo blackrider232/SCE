@@ -24,9 +24,10 @@ const GROUP_ORDER = Object.fromEntries(Object.keys(GUEST_GROUPS).map((g, i) => [
  * The list views the figures open: each keeps exactly the rows its figure counts, so "6 đã gửi thư mời" is the 6 rows
  * the list then shows (ui-rules L3).
  */
-type View = 'all' | 'invited' | 'notInvited' | 'attending' | 'seated' | 'unseated' | 'checkedIn' | 'noEmail' | 'banquet';
+type View = 'all' | 'vip' | 'invited' | 'notInvited' | 'attending' | 'seated' | 'unseated' | 'checkedIn' | 'noEmail' | 'banquet';
 const VIEWS: ReadonlyArray<{ value: View; label: string; keep: (g: RosterEntry) => boolean }> = [
   { value: 'all', label: 'Tất cả khách mời', keep: () => true },
+  { value: 'vip', label: 'Đại biểu VIP', keep: (g) => g.isVip },
   { value: 'invited', label: 'Đã gửi thư mời', keep: (g) => g.inviteStatus !== 'pending' },
   { value: 'notInvited', label: 'Chưa gửi thư mời', keep: (g) => g.inviteStatus === 'pending' },
   { value: 'attending', label: 'Đã xác nhận tham dự', keep: (g) => isAttending(g.rsvpStatus) },
@@ -52,6 +53,9 @@ export function useGuestActions(eventId: GuestScreenData['event']['id']) {
     }
     await run('guests.update', { eventId, id: g.id, version: g.version, patch: { rsvpStatus, ...(substituteName ? { substituteName } : {}) } }, { success: `Đã cập nhật phản hồi: ${g.name}` });
   };
+  const setVip = async (g: RosterEntry, isVip: boolean) => {
+    await run('guests.update', { eventId, id: g.id, version: g.version, patch: { isVip } }, { success: isVip ? `Đã đánh dấu VIP: ${g.name}` : `Đã bỏ đánh dấu VIP: ${g.name}` });
+  };
   const remove = async (g: RosterEntry) => {
     const ok = await dialogs.confirm({
       title: `Xóa khách mời ${g.name}?`,
@@ -62,6 +66,7 @@ export function useGuestActions(eventId: GuestScreenData['event']['id']) {
     if (ok) await run('guests.delete', { eventId, id: g.id, version: g.version }, { success: 'Đã xóa khách mời khỏi danh sách' });
   };
   const menu = (g: RosterEntry): RowMenuItem[] => [
+    { id: 'vip-toggle', label: g.isVip ? 'Bỏ đánh dấu VIP' : 'Đánh dấu Đại biểu VIP', icon: 'star', onSelect: () => void setVip(g, !g.isVip) },
     ...enumOptions(RSVP).map((o) => ({ id: `rsvp-${o.value}`, label: `Phản hồi: ${o.short}`, icon: 'check' as const, disabled: o.value === g.rsvpStatus && o.value !== 'substituted', onSelect: () => void setRsvp(g, o.value) })),
     { id: 'delete', label: 'Xóa khách mời', icon: 'trash', tone: 'danger', onSelect: () => void remove(g) },
   ];
@@ -103,6 +108,13 @@ function useBulkActions(eventId: GuestScreenData['event']['id'], clear: () => vo
     if (done > 0) toast.success(`Đã chuyển ${done} khách sang "${RSVP[status].short}"`);
     clear();
   };
+  const setVip = async (selected: ReadonlyArray<RosterEntry>, isVip: boolean) => {
+    const rows = selected.filter((g) => g.isVip !== isVip);
+    if (rows.length === 0) return toast.info(isVip ? 'Các khách đã chọn đều đang là Đại biểu VIP.' : 'Các khách đã chọn đều chưa đánh dấu VIP.');
+    const done = await each(rows, (g) => run('guests.update', { eventId, id: g.id, version: g.version, patch: { isVip } }));
+    if (done > 0) toast.success(isVip ? `Đã đánh dấu VIP cho ${done} đại biểu` : `Đã bỏ đánh dấu VIP cho ${done} đại biểu`);
+    clear();
+  };
   const remove = async (selected: ReadonlyArray<RosterEntry>) => {
     const ok = await dialogs.confirm({
       title: `Xóa ${selected.length} khách mời đã chọn?`,
@@ -115,7 +127,7 @@ function useBulkActions(eventId: GuestScreenData['event']['id'], clear: () => vo
     if (done > 0) toast.success(`Đã xóa ${done} khách mời khỏi danh sách`);
     clear();
   };
-  return { busy, setRsvp, remove };
+  return { busy, setRsvp, setVip, remove };
 }
 
 export function GuestsPage({ data, initialPopup }: { data: GuestScreenData; initialPopup: KpiPopup | null }) {
@@ -222,6 +234,16 @@ export function GuestsPage({ data, initialPopup }: { data: GuestScreenData; init
           label="Đổi phản hồi"
           icon="check"
           items={BULK_RSVP.map((s) => ({ id: s, label: RSVP[s].short, disabled: bulk.busy, onSelect: () => void bulk.setRsvp(selectedRows, s) }))}
+        />
+      )}
+      {canWrite && (
+        <MenuButton
+          label="Đánh dấu VIP"
+          icon="star"
+          items={[
+            { id: 'vip-on', label: 'Đánh dấu Đại biểu VIP', icon: 'star', disabled: bulk.busy, onSelect: () => void bulk.setVip(selectedRows, true) },
+            { id: 'vip-off', label: 'Bỏ đánh dấu VIP', icon: 'x', disabled: bulk.busy, onSelect: () => void bulk.setVip(selectedRows, false) },
+          ]}
         />
       )}
       {canWrite && <Button variant="ghost" icon="trash" loading={bulk.busy} onClick={() => void bulk.remove(selectedRows)}>Xóa</Button>}

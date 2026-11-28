@@ -12,7 +12,7 @@ const GIVEN = ['Nguyễn', 'Trần', 'Lê', 'Phạm', 'Hoàng', 'Đặng', 'Vũ'
 const LAST = ['An', 'Bình', 'Chi', 'Dũng', 'Hà', 'Khánh', 'Lan', 'Minh', 'Nam', 'Quang'];
 const contacts = (n: number): MasterContact[] =>
   Array.from({ length: n }, (_, i) => ({
-    id: newId<'MasterContact'>() as ContactId, name: `${GIVEN[i % 8]} Văn ${LAST[(i >> 3) % 10]} ${i}`, group: (['VIP', 'SoNganh', 'DoanhNghiep', 'QuocTe', 'BaoChi'] as const)[i % 5]!,
+    id: newId<'MasterContact'>() as ContactId, name: `${GIVEN[i % 8]} Văn ${LAST[(i >> 3) % 10]} ${i}`, group: (['DaiBieuTW', 'DaiBieuTinh', 'DaiBieuHaNoi', 'DoanhNghiep', 'QuocTe', 'ChuyenGia', 'BaoChi'] as const)[i % 7]!,
     title: i % 3 ? 'Giám đốc' : '', organization: `Công ty ${i % 200}`, phone: `09${String(10000000 + i)}`, email: `k${i}@example.com` as Email, address: '', taxCode: '', notes: '', hasBanquet: false,
     updatedAt: '' as never, version: 1 as never,
   }));
@@ -37,7 +37,7 @@ describe('big lists', () => {
     const csv = serializeCsv(rows, CONTACT_CSV_COLUMNS);
     return csv.text().then((text) => {
       const started = performance.now();
-      const preview = previewContactImport(text, { defaultGroup: 'VIP', existingKeys: new Set() });
+      const preview = previewContactImport(text, { defaultGroup: 'DaiBieuHaNoi', existingKeys: new Set() });
       const ms = performance.now() - started;
       expect(preview.error).toBeNull();
       expect(preview.counts).toMatchObject({ total: 2000, created: 2000, invalid: 0 });

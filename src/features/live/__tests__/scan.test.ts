@@ -12,7 +12,7 @@ interface ImportedGuest extends EventScopedRow {
   id: GuestId;
   legacyId: string;
   name: string;
-  group: 'VIP';
+  group: 'DaiBieuHaNoi';
   organization: string;
 }
 const importedGuests = defineTable<ImportedGuest>({
@@ -21,7 +21,7 @@ const importedGuests = defineTable<ImportedGuest>({
   eventScoped: true,
   columns: { group: 'guest_group' },
   row: z.object({
-    id: z.string().transform((v) => v as GuestId), eventId: z.string().transform((v) => v as EventId), legacyId: z.string(), name: z.string(), group: z.literal('VIP'), organization: z.string(),
+    id: z.string().transform((v) => v as GuestId), eventId: z.string().transform((v) => v as EventId), legacyId: z.string(), name: z.string(), group: z.literal('DaiBieuHaNoi'), organization: z.string(),
     version: z.number().transform((v) => v as Version), createdAt: z.string().transform((v) => v as Instant), createdBy: z.string().nullable().transform((v) => v as UserId | null),
     updatedAt: z.string().transform((v) => v as Instant), updatedBy: z.string().nullable().transform((v) => v as UserId | null),
   }),
@@ -89,7 +89,7 @@ describe('live.scan: every matchScan outcome against the live roster (m5 BUG-06,
       draft: { name: 'Hội nghị cũ', type: 'hoi_nghi', eventDate: '2026-12-15' as never, eventTime: '08:30' as never, location: '', department: 'Phòng Xúc tiến đầu tư', supportingDepartments: [], leadPerson: '', budget: null, targetGuests: 10, note: '', applyStandardTemplate: false },
     });
     const guestId = deterministicIds.idFor('Guest', 'gst_1710000000001_ab12', legacyEventId);
-    await memoryDb(h.seed, admin).table(importedGuests).insert({ id: guestId, eventId, legacyId: 'gst_1710000000001_ab12', name: 'Khách nhập từ bản cũ', group: 'VIP', organization: '' });
+    await memoryDb(h.seed, admin).table(importedGuests).insert({ id: guestId, eventId, legacyId: 'gst_1710000000001_ab12', name: 'Khách nhập từ bản cũ', group: 'DaiBieuHaNoi', organization: '' });
     const scan = async (raw: string, at: EventId = eventId) => (await h.ok(desk, 'live.scan', { eventId: at, raw })).value;
     expect(await scan(`SCE-CHK:${legacyEventId}:gst_1710000000001_ab12`)).toMatchObject({ kind: 'ok', guest: { id: guestId } });
     expect(await scan(`SCE-CHECKIN:gst_1710000000001_ab12:Khach:${legacyEventId}`)).toMatchObject({ kind: 'ok', guest: { id: guestId } });

@@ -207,7 +207,7 @@ describe('a server clock the database refuses', () => {
     expect(confirm).toMatchObject({ ok: false, kind: 'conflict' });
     expect(confirm.ok ? '' : confirm.message).toContain(SKEW);
     const walk = await h.runWith(desk, skewed(['insert']), 'live.walkIn', {
-      eventId, guestId: newId<'Guest'>(), guest: { name: 'Khách Mới', group: 'DoanhNghiep', title: '', organization: 'X', phone: '', hasBanquet: false },
+      eventId, guestId: newId<'Guest'>(), guest: { name: 'Khách Mới', group: 'DoanhNghiep', isVip: false, title: '', organization: 'X', phone: '', hasBanquet: false },
       zoneKey: null, confirmVipZone: false, giftGiven: false, allowDuplicate: true, desk: null,
     });
     expect(walk).toMatchObject({ ok: false, kind: 'conflict' });

@@ -16,7 +16,7 @@ export const devSeed: DevSeed = async (db, { id, now }) => {
   );
   const zones = [
     { key: 'A', name: 'Khu A: Đại biểu VIP (giả)', prefix: 'A-', seatCount: 6, color: 'red', assignedGroup: 'VIP', vipZone: true },
-    { key: 'B', name: 'Khu B: Sở ngành (giả)', prefix: 'B-', seatCount: 12, color: 'blue', assignedGroup: 'SoNganh', vipZone: false },
+    { key: 'B', name: 'Khu B: Đại biểu Hà Nội (giả)', prefix: 'B-', seatCount: 12, color: 'blue', assignedGroup: 'DaiBieuHaNoi', vipZone: false },
     { key: 'C', name: 'Khu C: Khách chung (giả)', prefix: 'C-', seatCount: 18, color: 'emerald', assignedGroup: 'all', vipZone: false },
   ] as const;
   const hallId = id('HallTemplate', 'venue-dev');

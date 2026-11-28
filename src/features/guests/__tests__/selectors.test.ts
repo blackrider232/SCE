@@ -59,12 +59,13 @@ describe('guest KPIs', () => {
 describe('print sets (m4a B38, m4b BUG-32)', () => {
   const vipZone = (code: SeatCode) => code.startsWith('V-');
 
-  it('VIP group or a VIP-zone seat gets a tent, everyone else a badge, nobody both, decliners neither', () => {
-    const vip = entry({ group: 'VIP' });
+  it('isVip or a VIP-zone seat gets a tent, everyone else a badge, nobody both, decliners neither', () => {
+    const vip = entry({ group: 'DaiBieuTW', isVip: true });
     const inVipZone = entry({ group: 'DoanhNghiep', seatCode: 'V-01' });
-    const rowA = entry({ group: 'SoNganh', seatCode: 'A-01' });
-    const declinedVip = entry({ group: 'VIP', rsvpStatus: 'declined' });
+    const rowA = entry({ group: 'DaiBieuHaNoi', seatCode: 'A-01' });
+    const declinedVip = entry({ group: 'DaiBieuTW', isVip: true, rsvpStatus: 'declined' });
     const press = entry({ group: 'BaoChi' });
+    expect(isNamecardGuest(vip, vipZone)).toBe(true);
     expect(isNamecardGuest(inVipZone, vipZone)).toBe(true);
     expect(isNamecardGuest(rowA, vipZone)).toBe(false);
     const sets = printSets([vip, inVipZone, rowA, declinedVip, press], vipZone);
@@ -101,7 +102,7 @@ describe('identity and dedupe (m4a B41)', () => {
 describe('one search and filter for every list (m4a B45)', () => {
   const roster = [
     entry({ name: 'Nguyễn Văn Bình', organization: 'Tập đoàn FPT', group: 'DoanhNghiep', rsvpStatus: 'confirmed' }),
-    entry({ name: 'Trần Thị Hoa', title: 'Phó Giám đốc', organization: 'Sở Ngoại vụ', group: 'SoNganh', email: 'hoa@hanoi.gov.vn', seatCode: 'B-02' }),
+    entry({ name: 'Trần Thị Hoa', title: 'Phó Giám đốc', organization: 'Sở Ngoại vụ', group: 'DaiBieuHaNoi', email: 'hoa@hanoi.gov.vn', seatCode: 'B-02' }),
     entry({ name: 'Lê Văn Cường', rsvpStatus: 'substituted', substituteName: 'Vũ Đăng' }),
   ];
   const names = (f: Partial<typeof NO_FILTER>) => filterGuests(roster, { ...NO_FILTER, ...f }).map((g) => g.name);
@@ -115,9 +116,9 @@ describe('one search and filter for every list (m4a B45)', () => {
   });
 
   it('filters by group and RSVP; pending matches every unanswered guest', () => {
-    expect(names({ group: 'SoNganh' })).toEqual(['Trần Thị Hoa']);
+    expect(names({ group: 'DaiBieuHaNoi' })).toEqual(['Trần Thị Hoa']);
     expect(names({ rsvp: 'pending' })).toEqual(['Trần Thị Hoa']);
-    expect(names({ rsvp: 'confirmed', group: 'SoNganh' })).toEqual([]);
+    expect(names({ rsvp: 'confirmed', group: 'DaiBieuHaNoi' })).toEqual([]);
   });
 });
 

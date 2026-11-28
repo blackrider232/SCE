@@ -21,7 +21,7 @@ const specs: Record<string, AnyCommandSpec> = {
     authorize: { perm: 'guests.write', event: (i) => (i as z.infer<typeof createInput>).eventId as EventId },
     async run(ctx, raw) {
       const i = raw as z.infer<typeof createInput>;
-      const g = await ctx.db.table(guestsTable).insert({ id: i.id as GuestId, eventId: i.eventId as EventId, name: i.name, group: 'VIP', organization: 'UBND', rsvpStatus: 'pending', checkinCode: 'K7M2PQ' });
+      const g = await ctx.db.table(guestsTable).insert({ id: i.id as GuestId, eventId: i.eventId as EventId, name: i.name, group: 'DaiBieuHaNoi', organization: 'UBND', rsvpStatus: 'pending', checkinCode: 'K7M2PQ' });
       return {
         value: g,
         audit: { action: 'THÊM KHÁCH MỜI', summary: i.name, eventId: g.eventId, entity: 'guest', entityId: g.id },
@@ -103,7 +103,7 @@ const specs: Record<string, AnyCommandSpec> = {
     authorize: { perm: 'guests.write', event: (i) => (i as { eventId: EventId }).eventId },
     async run(ctx, raw) {
       const i = raw as { eventId: EventId; id: GuestId; auditEvent?: EventId };
-      await ctx.db.table(guestsTable).insert({ id: i.id, eventId: i.eventId, name: 'A', group: 'VIP', organization: 'UBND', rsvpStatus: 'pending', checkinCode: 'K7M2PQ' });
+      await ctx.db.table(guestsTable).insert({ id: i.id, eventId: i.eventId, name: 'A', group: 'DaiBieuHaNoi', organization: 'UBND', rsvpStatus: 'pending', checkinCode: 'K7M2PQ' });
       throw new CommandError('conflict', 'Đã thêm khách nhưng chưa xếp được ghế.', undefined, {
         action: 'THÊM KHÁCH MỜI', summary: 'A; chưa xếp được ghế', eventId: i.auditEvent ?? i.eventId, entity: 'guest', entityId: i.id,
       });

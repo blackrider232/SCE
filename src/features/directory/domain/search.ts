@@ -106,7 +106,16 @@ export function rankContacts<C extends SearchableContact>(index: ReadonlyArray<I
 
 /** Contacts per group over the whole index, for the filter labels. */
 export function groupCounts(contacts: ReadonlyArray<Pick<MasterContact, 'group'>>): Record<GuestGroup | 'all', number> {
-  const counts: Record<GuestGroup | 'all', number> = { all: contacts.length, VIP: 0, SoNganh: 0, DoanhNghiep: 0, QuocTe: 0, BaoChi: 0 };
+  const counts: Record<GuestGroup | 'all', number> = {
+    all: contacts.length,
+    DaiBieuTW: 0,
+    DaiBieuTinh: 0,
+    DaiBieuHaNoi: 0,
+    DoanhNghiep: 0,
+    QuocTe: 0,
+    ChuyenGia: 0,
+    BaoChi: 0,
+  };
   for (const c of contacts) counts[c.group] += 1;
   return counts;
 }

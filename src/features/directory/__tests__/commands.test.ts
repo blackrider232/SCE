@@ -22,7 +22,7 @@ describe('directory.create', () => {
     expect(r.value).not.toHaveProperty('searchText');
     expect(h.rows()[0]).toMatchObject({ search_text: searchTextOf(r.value), legacy_id: null });
     expect(h.rows()[0]!.search_text).toBe('dang thi hong uy ban mau 0913.210.001 0913210001 hong@example.com');
-    expect(last(h)).toMatchObject({ action: 'THÊM ĐỐI TƯỢNG CSDL', summary: 'Thêm vào CSDL khách mời: "Đặng Thị Hồng" (Ủy ban Mẫu), nhóm VIP', entity: 'master_contact', entity_id: id });
+    expect(last(h)).toMatchObject({ action: 'THÊM ĐỐI TƯỢNG CSDL', summary: 'Thêm vào CSDL khách mời: "Đặng Thị Hồng" (Ủy ban Mẫu), nhóm Doanh nghiệp', entity: 'master_contact', entity_id: id });
     expect((await h.undo(admin, r.inverse)).ok).toBe(true);
     expect(h.rows()).toEqual([]);
     expect(last(h).action).toBe('XÓA ĐỐI TƯỢNG CSDL');

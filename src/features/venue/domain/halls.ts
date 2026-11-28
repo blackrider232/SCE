@@ -15,7 +15,7 @@ export const DEFAULT_SEATS_PER_ROW = 8;
 export const PREFIX_PATTERN = /^[A-Z0-9]{1,4}-$/;
 export const SEAT_CODE_PATTERN = /^[A-Z0-9]{1,4}-[0-9]{2,3}$/;
 
-export type ZoneGroup = GuestGroup | 'all';
+export type ZoneGroup = GuestGroup | 'VIP' | 'all';
 
 /** One seat's change, as the client saw it: the command refuses it when the seat no longer holds `from`. */
 export interface SeatChange {
@@ -38,9 +38,12 @@ export const ZONE_COLOR_VALUES = Object.keys(ZONE_COLORS) as [ZoneColor, ...Zone
 /** One label set for a zone's target group, replacing the four legacy maps (m4b BUG-01, BUG-31, §3.5). */
 export const ZONE_GROUPS: { readonly [G in ZoneGroup]: { short: string; long: string; icon: IconName } } = {
   VIP: { short: 'Đại biểu VIP', long: 'Đại biểu VIP (Biển tên chữ A để bàn)', icon: 'star' },
-  SoNganh: { short: 'Khối Sở ban ngành', long: 'Khối Sở, Ban, Ngành & Quận/Huyện', icon: 'landmark' },
+  DaiBieuTW: { short: 'Đại biểu Trung ương', long: 'Đại biểu Trung ương (Bộ, Ban, Ngành TW)', icon: 'landmark' },
+  DaiBieuTinh: { short: 'Đại biểu Tỉnh, Thành', long: 'Đại biểu Tỉnh, Thành phố trực thuộc TW', icon: 'map' },
+  DaiBieuHaNoi: { short: 'Đại biểu Hà Nội', long: 'Đại biểu Thành phố Hà Nội (Sở, Ngành, Xã/Phường)', icon: 'building' },
   QuocTe: { short: 'Ngoại giao & Quốc tế', long: 'Ngoại giao, Đại sứ quán & Quốc tế', icon: 'globe' },
   DoanhNghiep: { short: 'Doanh nghiệp & Nhà đầu tư', long: 'Doanh nghiệp, Hiệp hội & Nhà đầu tư', icon: 'briefcase' },
+  ChuyenGia: { short: 'Chuyên gia, Trường & Viện', long: 'Chuyên gia, Trường Đại học & Viện nghiên cứu', icon: 'users' },
   BaoChi: { short: 'Báo chí & Truyền thông', long: 'Phóng viên Báo chí & Truyền hình', icon: 'newspaper' },
   all: { short: 'Chung / Tất cả nhóm', long: 'Hỗn hợp / Không giới hạn nhóm', icon: 'users' },
 };
@@ -152,9 +155,9 @@ export function parseSeatCode(raw: unknown): SeatCode | null {
   return SEAT_CODE_PATTERN.test(code) ? (code as SeatCode) : null;
 }
 
-/** A VIP zone's seats go to VIP guests only, by any automatic path (m4b BUG-10, product question 7.3 default). */
-export function vipEligible(zone: HallZone, group: GuestGroup): boolean {
-  return !zone.vipZone || group === 'VIP';
+/** A VIP zone's seats go to event VIP guests only, by any automatic path (m4b BUG-10, product question 7.3 default). */
+export function vipEligible(zone: HallZone, isVip: boolean): boolean {
+  return !zone.vipZone || isVip;
 }
 
 const firstFree = (zones: ReadonlyArray<HallZone>, taken: ReadonlySet<SeatCode>) => {
@@ -171,18 +174,24 @@ const firstFree = (zones: ReadonlyArray<HallZone>, taken: ReadonlySet<SeatCode>)
  * isVipSeat). Without one, the first zone in hall order with a free seat that is not a VIP zone; a VIP guest falls
  * back to the VIP zones when every other zone is full.
  */
-export function findFreeSeat(hall: Pick<EventHall, 'zones'>, taken: ReadonlySet<SeatCode>, group: GuestGroup, preferredZone?: string): SeatCode | null {
+export function findFreeSeat(hall: Pick<EventHall, 'zones'>, taken: ReadonlySet<SeatCode>, isVip: boolean, preferredZone?: string): SeatCode | null {
   if (preferredZone !== undefined) return firstFree(hall.zones.filter((z) => z.key === preferredZone), taken);
-  return firstFree(hall.zones.filter((z) => !z.vipZone), taken) ?? (group === 'VIP' ? firstFree(hall.zones.filter((z) => z.vipZone), taken) : null);
+  return firstFree(hall.zones.filter((z) => !z.vipZone), taken) ?? (isVip ? firstFree(hall.zones.filter((z) => z.vipZone), taken) : null);
 }
 
 /**
- * The seat the seating screen's "Chưa xếp" shortcut opens with the guest picked (m4b §3.4): zones targeting the group,
- * then zones for everyone, then any zone; each tier in hall order, and a VIP zone only for a VIP guest.
+ * The seat the seating screen's "Chưa xếp" shortcut opens with the guest picked (m4b §3.4): VIP zones first for VIP
+ * guests, then zones targeting the group, then zones for everyone, then any zone; a VIP zone only for a VIP guest.
  */
-export function suggestSeat(hall: Pick<EventHall, 'zones'>, taken: ReadonlySet<SeatCode>, group: GuestGroup): SeatCode | null {
-  const allowed = hall.zones.filter((z) => vipEligible(z, group));
-  for (const zones of [allowed.filter((z) => z.assignedGroup === group), allowed.filter((z) => z.assignedGroup === 'all'), allowed]) {
+export function suggestSeat(hall: Pick<EventHall, 'zones'>, taken: ReadonlySet<SeatCode>, group: GuestGroup, isVip = false): SeatCode | null {
+  const allowed = hall.zones.filter((z) => vipEligible(z, isVip));
+  const tiers = [
+    ...(isVip ? [allowed.filter((z) => z.assignedGroup === 'VIP')] : []),
+    allowed.filter((z) => z.assignedGroup === group),
+    allowed.filter((z) => z.assignedGroup === 'all'),
+    allowed,
+  ];
+  for (const zones of tiers) {
     const free = firstFree(zones, taken);
     if (free) return free;
   }

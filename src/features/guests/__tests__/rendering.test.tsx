@@ -102,7 +102,7 @@ describe('print sheets (m4a B13, B35, B36, B37)', () => {
   });
 
   it('prints one A4 landscape tent per VIP with both faces, and markup stays text', () => {
-    const guests = [entry({ group: 'VIP', name: XSS }), entry({ group: 'VIP' })];
+    const guests = [entry({ group: 'DaiBieuTW', isVip: true, name: XSS }), entry({ group: 'DaiBieuHaNoi', isVip: true })];
     const { container } = renderUi(withAppContext(<PrintSheets kind="namecards" themeId="red_gold" eventId={EVENT} eventName="Hội nghị" org={org} guests={guests} guestId={null} />));
     expect(container.querySelectorAll('[data-print-page="A4-landscape"]')).toHaveLength(2);
     expect(screen.getAllByText(XSS)).toHaveLength(2);

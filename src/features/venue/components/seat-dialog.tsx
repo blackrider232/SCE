@@ -81,6 +81,7 @@ export function SeatDialog({ event, zone, code, occupant, guests, seatOf, presel
               <span className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
                 <span className="font-semibold">{g.name}</span>
                 <span className="text-ink-muted">{[g.title, g.organization].filter(Boolean).join(', ')}</span>
+                {g.isVip && <Badge tone="amber" icon="star">VIP</Badge>}
                 <Badge tone={GUEST_GROUPS[g.group].tone}>{GUEST_GROUPS[g.group].short}</Badge>
                 {!isAttending(g.rsvpStatus) && <Badge tone="slate">Chưa xác nhận</Badge>}
                 <span className="text-xs text-ink-muted">{seatOf.has(g.id) ? `Đang ở ${seatOf.get(g.id)}` : 'Chưa xếp'}</span>
@@ -93,14 +94,15 @@ export function SeatDialog({ event, zone, code, occupant, guests, seatOf, presel
           <div className="space-y-2" aria-live="polite">
             <p className="flex flex-wrap items-center gap-2 text-sm">
               <strong className="text-ink">{picked.name}</strong>
+              {picked.isVip && <Badge tone="amber" icon="star">VIP</Badge>}
               <Badge tone={GUEST_GROUPS[picked.group].tone}>{GUEST_GROUPS[picked.group].short}</Badge>
               <StatusBadge registry={RSVP} value={picked.rsvpStatus} size="sm" />
             </p>
             {!changed && <Alert tone="info">{picked.name} đang ngồi ghế này.</Alert>}
-            {changed && zone.assignedGroup !== 'all' && zone.assignedGroup !== picked.group && (
+            {changed && zone.assignedGroup !== 'all' && (zone.assignedGroup === 'VIP' ? !picked.isVip : zone.assignedGroup !== picked.group) && (
               <Alert tone="warning">Khu này dành cho {ZONE_GROUPS[zone.assignedGroup].short}; {picked.name} thuộc nhóm {GUEST_GROUPS[picked.group].short}.</Alert>
             )}
-            {changed && zone.vipZone && picked.group !== 'VIP' && <Alert tone="warning">Ghế thuộc khu VIP: đại biểu ngồi đây được in biển tên chữ A.</Alert>}
+            {changed && zone.vipZone && !picked.isVip && <Alert tone="warning">Ghế thuộc khu VIP: đại biểu ngồi đây được in biển tên chữ A.</Alert>}
             {changed && from && <Alert tone="info">Chuyển {picked.name} từ ghế {from} sang ghế {code}?{occupant ? ` ${occupant.name} sẽ chuyển sang ghế ${from}.` : ''}</Alert>}
             {changed && !from && occupant && <Alert tone="warning">{occupant.name} sẽ chưa có chỗ ngồi.</Alert>}
             {changed && !isAttending(picked.rsvpStatus) && <Alert tone="info">Đại biểu chưa xác nhận tham dự.</Alert>}

@@ -48,7 +48,7 @@ const opArgs = (call: Call, op: string) => call.ops.filter(([o]) => o === op).ma
 
 const G1 = 'aaaaaaaa-0000-4000-8000-000000000001' as GuestId;
 const guestRow = (over: Record<string, unknown> = {}) => ({
-  id: G1, event_id: E1, legacy_id: null, name: 'Nguyễn Văn A', guest_group: 'VIP', organization: 'UBND', rsvp_status: 'pending',
+  id: G1, event_id: E1, legacy_id: null, name: 'Nguyễn Văn A', guest_group: 'DaiBieuHaNoi', organization: 'UBND', rsvp_status: 'pending',
   checkin_code: 'K7M2PQ', version: 3, created_at: '2026-11-01T00:00:00+00:00', created_by: null, updated_at: '2026-11-02T00:00:00+00:00', updated_by: null,
   ...over,
 });
@@ -63,12 +63,12 @@ async function kindOf(p: Promise<unknown>): Promise<string | null> {
 describe('supabaseDb row mapping', () => {
   it('maps snake_case columns and overrides to the parsed domain row', async () => {
     const { client, calls } = fakeClient(() => ok([guestRow()]));
-    const rows = await supabaseDb(client, actor).table(guestsTable).list({ eventId: E1, group: ['VIP', 'BaoChi'], rsvpStatus: undefined });
-    expect(rows).toEqual([expect.objectContaining({ id: G1, eventId: E1, group: 'VIP', checkinCode: 'K7M2PQ', version: 3 })]);
+    const rows = await supabaseDb(client, actor).table(guestsTable).list({ eventId: E1, group: ['DaiBieuHaNoi', 'BaoChi'], rsvpStatus: undefined });
+    expect(rows).toEqual([expect.objectContaining({ id: G1, eventId: E1, group: 'DaiBieuHaNoi', checkinCode: 'K7M2PQ', version: 3 })]);
     const call = calls[0]!;
     expect(call.table).toBe('sce_tcsk_guests');
     expect(opArgs(call, 'eq')).toEqual([['event_id', E1]]);
-    expect(opArgs(call, 'in')).toEqual([['guest_group', ['VIP', 'BaoChi']]]);
+    expect(opArgs(call, 'in')).toEqual([['guest_group', ['DaiBieuHaNoi', 'BaoChi']]]);
     expect(opArgs(call, 'order')).toEqual([['name', { ascending: true }], ['id', { ascending: true }]]);
   });
 
@@ -138,7 +138,7 @@ describe('supabaseDb optimistic concurrency', () => {
 });
 
 describe('supabaseDb idempotent inserts', () => {
-  const insertDraft = { id: G1, eventId: E1, name: 'Nguyễn Văn A', group: 'VIP' as const, organization: 'UBND', rsvpStatus: 'pending', checkinCode: 'K7M2PQ' };
+  const insertDraft = { id: G1, eventId: E1, name: 'Nguyễn Văn A', group: 'DaiBieuHaNoi' as const, organization: 'UBND', rsvpStatus: 'pending', checkinCode: 'K7M2PQ' };
   const pkeyClash = fail('23505', 'duplicate key value violates unique constraint "sce_tcsk_guests_pkey"', 409);
 
   it('a retried insert with the same id and payload returns the stored row', async () => {
@@ -156,7 +156,7 @@ describe('supabaseDb idempotent inserts', () => {
     await supabaseDb(client, actor).table(guestsTable).insert({ ...insertDraft, id: undefined });
     const [[sent]] = opArgs(calls[0]!, 'insert') as [[Record<string, unknown>]];
     expect(sent.id).toMatch(/^[0-9a-f-]{36}$/);
-    expect(sent.guest_group).toBe('VIP');
+    expect(sent.guest_group).toBe('DaiBieuHaNoi');
   });
 
   it('insertMany ignores duplicates and returns every row in input order', async () => {

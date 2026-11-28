@@ -26,7 +26,7 @@ export const DEFAULT_HALL_TEMPLATES: ReadonlyArray<DefaultHall> = [
     description: 'Hội trường đa năng cấp quốc tế, âm thanh ánh sáng và bàn ghế tiêu chuẩn cao cấp',
     zones: [
       zone('A', 'Khu A: Đại biểu VIP (Bố trí Biển tên chữ A)', 18, 'red', 'VIP'),
-      zone('B', 'Khu B: Lãnh đạo các Ban, Bộ, Sở ngành & Quận/Huyện', 36, 'blue', 'SoNganh'),
+      zone('B', 'Khu B: Lãnh đạo các Ban, Bộ, Sở ngành & Địa phương', 36, 'blue', 'DaiBieuHaNoi'),
       zone('C', 'Khu C: Khách Ngoại giao, Đại sứ quán & Quốc tế', 24, 'emerald', 'QuocTe'),
       zone('D', 'Khu D: Doanh nghiệp, Hiệp hội & Báo chí', 36, 'slate', 'DoanhNghiep'),
     ],
@@ -38,7 +38,7 @@ export const DEFAULT_HALL_TEMPLATES: ReadonlyArray<DefaultHall> = [
     description: 'Hội trường giao ban và hội nghị kinh tế đối ngoại UBND Thành phố Hà Nội',
     zones: [
       zone('A', 'Khu A: Đoàn Chủ tịch & Lãnh đạo Thành phố VIP', 12, 'red', 'VIP'),
-      zone('B', 'Khu B: Giám đốc các Sở, Ban, Ngành & Đại diện Quận Huyện', 18, 'blue', 'SoNganh'),
+      zone('B', 'Khu B: Giám đốc các Sở, Ban, Ngành & Xã, Phường', 18, 'blue', 'DaiBieuHaNoi'),
       zone('C', 'Khu C: Doanh nghiệp tiêu biểu, Hiệp hội & Báo chí', 24, 'slate', 'DoanhNghiep'),
     ],
   },
@@ -49,7 +49,7 @@ export const DEFAULT_HALL_TEMPLATES: ReadonlyArray<DefaultHall> = [
     description: 'Phòng hội thảo chuyên đề kết nối đầu tư, hỗ trợ doanh nghiệp và xúc tiến thương mại',
     zones: [
       zone('A', 'Khu A: Bàn Chủ tọa & Khách mời VIP', 10, 'red', 'VIP'),
-      zone('B', 'Khu B: Khối Sở ban ngành & Tổ chức Quốc tế', 16, 'blue', 'SoNganh'),
+      zone('B', 'Khu B: Khối Bộ, Sở ban ngành & Tổ chức Quốc tế', 16, 'blue', 'DaiBieuHaNoi'),
       zone('C', 'Khu C: Đại diện Doanh nghiệp & Nhà đầu tư', 16, 'emerald', 'DoanhNghiep'),
     ],
   },

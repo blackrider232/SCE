@@ -22,7 +22,7 @@ export const SETTINGS = { ...DEFAULT_SETTINGS, version: 1 as Version };
 export const NOW = '2026-11-10T02:00:00.000Z' as Instant;
 
 export const GUEST: GuestDraft = {
-  name: 'Nguyễn Văn An', group: 'DoanhNghiep', title: '', organization: 'Công ty A', phone: '', email: null, sendMethod: 'direct',
+  name: 'Nguyễn Văn An', group: 'DoanhNghiep', isVip: false, title: '', organization: 'Công ty A', phone: '', email: null, sendMethod: 'direct',
   inviteStatus: 'pending', rsvpStatus: 'pending', rsvpSource: 'manual', substituteName: '', hasBanquet: false, notes: '', masterContactId: null,
 };
 

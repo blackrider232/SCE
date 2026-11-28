@@ -19,8 +19,8 @@ export const RSVP_FILTER = [{ value: 'all', label: 'Tất cả phản hồi' }, 
 export function NameCell({ g, contact = true }: { g: RosterEntry; contact?: boolean }) {
   return (
     <div className="min-w-0 space-y-0.5">
-      <p className="flex items-center gap-1 font-semibold text-ink">
-        {g.group === 'VIP' && <Icon name="star" size={14} />}
+      <p className="flex flex-wrap items-center gap-1.5 font-semibold text-ink">
+        {g.isVip && <Badge tone="amber" icon="star">VIP</Badge>}
         <span className="break-words">{g.name}</span>
       </p>
       {g.rsvpStatus === 'substituted' && g.substituteName && <p className="text-xs italic text-warning-ink">Người thay: {g.substituteName}</p>}

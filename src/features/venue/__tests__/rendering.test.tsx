@@ -23,9 +23,9 @@ const zones: EventHall['zones'] = [
 ];
 const template: HallTemplate = { id: T, name: `${XSS} Hội trường`, location: XSS, description: XSS, zones, version: v1 };
 const guests: SeatGuestView[] = [
-  { id: g(1), name: `${XSS} Nguyễn Văn A`, title: '', organization: "x');alert(1);//", group: 'VIP', rsvpStatus: 'confirmed' },
-  { id: g(2), name: 'Trần Thị B', title: '', organization: 'Sở X', group: 'SoNganh', rsvpStatus: 'confirmed' },
-  { id: g(3), name: 'Lê Văn Vắng', title: '', organization: '', group: 'BaoChi', rsvpStatus: 'declined' },
+  { id: g(1), name: `${XSS} Nguyễn Văn A`, title: '', organization: "x');alert(1);//", group: 'DaiBieuTW', isVip: true, rsvpStatus: 'confirmed' },
+  { id: g(2), name: 'Trần Thị B', title: '', organization: 'Sở X', group: 'DaiBieuHaNoi', isVip: false, rsvpStatus: 'confirmed' },
+  { id: g(3), name: 'Lê Văn Vắng', title: '', organization: '', group: 'BaoChi', isVip: false, rsvpStatus: 'declined' },
 ];
 
 function seating(over: Partial<SeatingScreenData> = {}): SeatingScreenData {

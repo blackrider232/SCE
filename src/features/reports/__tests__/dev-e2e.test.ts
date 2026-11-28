@@ -58,8 +58,8 @@ describe('seeded dev event -> dashboard -> issue -> idempotent -> frozen -> audi
     const plan = (await readEventPlan(ctx, eventId))!;
     expect(screen.figures!.overdueSteps).toBe(eventProgress(ctx.calendar, plan, screen.today).overdue);
     expect(screen.figures!.overdueSteps).toBeGreaterThan(0);
-    // guests seed: 9 guests; confirmed 4 + substituted 1 = 5 attending; 1 declined. Target 120 at 130% -> 156.
-    expect(screen.figures).toMatchObject({ guestsInvited: 9, guestsAttending: 5, guestsDeclined: 1, guestTarget: 120, guestQuota: 156, quotaReached: false });
+    // guests seed: 10 guests (every 7 groups); confirmed 5 + substituted 1 = 6 attending; 1 declined. Target 120 at 130% -> 156.
+    expect(screen.figures).toMatchObject({ guestsInvited: 10, guestsAttending: 6, guestsDeclined: 1, guestTarget: 120, guestQuota: 156, quotaReached: false });
     // venue seed: A01 confirmed, A02 reviewing, B01 available.
     expect(screen.figures).toMatchObject({ boothsConfirmed: 1, boothsReviewing: 1, boothsTotal: 3 });
     // reports seed: 120M won at 114M, 80M won at 84M (overrun), 40M not awarded -> 2.000.000 / 200.000.000 = 1,00%.
@@ -82,7 +82,7 @@ describe('seeded dev event -> dashboard -> issue -> idempotent -> frozen -> audi
     expect(first.value.already).toBe(false);
     expect(first.value.report).toMatchObject({ reportDate: '2026-12-08', workdaysToEvent: 8, progressPercent: 6, signatoryTitle: 'TRƯỞNG PHÒNG XÚC TIẾN ĐẦU TƯ' });
     const frozen = decodeFigures(first.value.report.figures);
-    expect(frozen).toMatchObject({ guestsInvited: 9, biddingSavingsPercent: 1, overdueSteps: (await reportsScreen(await as('admin'), (await readEvent(await as('admin'), eventId))!)).figures!.overdueSteps });
+    expect(frozen).toMatchObject({ guestsInvited: 10, biddingSavingsPercent: 1, overdueSteps: (await reportsScreen(await as('admin'), (await readEvent(await as('admin'), eventId))!)).figures!.overdueSteps });
 
     const second = await run('leader', 'reports.issueDailyReport', { eventId, id: newId<'DailyReport'>(), draft: { ...ISSUE, signatory: 'Người khác' } });
     expect(second).toMatchObject({ ok: true, value: { already: true, report: first.value.report } });
@@ -92,12 +92,12 @@ describe('seeded dev event -> dashboard -> issue -> idempotent -> frozen -> audi
     expect((await run('admin', 'progress.setStepDone', { eventId, stepId: open.id, done: true })).ok).toBe(true);
     expect((await run('admin', 'guests.create', {
       eventId, id: newId<'Guest'>(),
-      draft: { name: 'Khách mới (giả)', group: 'DoanhNghiep', title: '', organization: 'Công ty giả', phone: '', email: null, sendMethod: 'direct', inviteStatus: 'sent', rsvpStatus: 'confirmed', rsvpSource: 'manual', substituteName: '', hasBanquet: false, notes: '', masterContactId: null },
+      draft: { name: 'Khách mới (giả)', group: 'DoanhNghiep', isVip: false, title: '', organization: 'Công ty giả', phone: '', email: null, sendMethod: 'direct', inviteStatus: 'sent', rsvpStatus: 'confirmed', rsvpSource: 'manual', substituteName: '', hasBanquet: false, notes: '', masterContactId: null },
     })).ok).toBe(true);
 
     const ctx = await as('dept_leader');
     const after = await reportsScreen(ctx, (await readEvent(ctx, eventId))!);
-    expect(after.figures).toMatchObject({ stepsDone: 3, progressPercent: 9, guestsInvited: 10, guestsAttending: 6 });
+    expect(after.figures).toMatchObject({ stepsDone: 3, progressPercent: 9, guestsInvited: 11, guestsAttending: 7 });
     expect(after.reports).toHaveLength(1);
     expect(after.issuedToday).toEqual(first.value.report);
     expect(decodeFigures(after.reports[0]!.figures)).toEqual(frozen);
@@ -105,7 +105,7 @@ describe('seeded dev event -> dashboard -> issue -> idempotent -> frozen -> audi
     const audit = await (await as('admin')).db.rpc('sce_tcsk_list_audit', { limit: 50, eventId, action: 'PHÁT HÀNH BÁO CÁO HÀNG NGÀY' });
     expect(audit.map((a) => a.summary)).toEqual([
       'Báo cáo ngày 08/12/2026 đã phát hành lúc 08:00; không phát hành lại, số liệu giữ nguyên',
-      expect.stringMatching(/^Phát hành báo cáo ngày 08\/12\/2026 \(T-8\): tiến độ 6%, \d+ bước quá hạn, 9\/156 thư mời, 5 đại biểu tham dự; người ký TRƯỞNG PHÒNG XÚC TIẾN ĐẦU TƯ Cán bộ Dev$/),
+      expect.stringMatching(/^Phát hành báo cáo ngày 08\/12\/2026 \(T-8\): tiến độ 6%, \d+ bước quá hạn, 10\/156 thư mời, 6 đại biểu tham dự; người ký TRƯỞNG PHÒNG XÚC TIẾN ĐẦU TƯ Cán bộ Dev$/),
     ]);
     expect(audit.every((a) => a.eventId === eventId && a.entity === 'daily_report')).toBe(true);
   });

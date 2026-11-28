@@ -14,6 +14,7 @@ export interface GuestFixtureRow extends EventScopedRow {
   id: GuestId;
   name: string;
   group: GuestGroup;
+  isVip: boolean;
   organization: string;
   rsvpStatus: RsvpStatus;
   checkinCode: string;
@@ -33,7 +34,8 @@ export const guestFixtureTable = defineTable<GuestFixtureRow>({
     id: z.string().transform((v) => v as GuestId),
     eventId: z.string().transform((v) => v as EventId),
     name: z.string(),
-    group: z.enum(['VIP', 'SoNganh', 'DoanhNghiep', 'QuocTe', 'BaoChi']),
+    group: z.enum(['DaiBieuTW', 'DaiBieuTinh', 'DaiBieuHaNoi', 'DoanhNghiep', 'QuocTe', 'ChuyenGia', 'BaoChi']),
+    isVip: z.boolean(),
     organization: z.string(),
     rsvpStatus: z.enum(['pending', 'confirmed', 'substituted', 'declined']),
     checkinCode: z.string(),

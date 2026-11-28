@@ -15,7 +15,7 @@ const GROUP_OPTIONS = ZONE_GROUP_VALUES.map((value) => ({ value, label: ZONE_GRO
 /** The three zones a new template starts with (legacy openEditHallTemplateModal(null)). */
 const NEW_TEMPLATE_ZONES: ReadonlyArray<HallZone> = [
   { key: 'A', name: 'Khu A: Đại biểu VIP', prefix: 'A-', seatCount: 12, color: 'red', assignedGroup: 'VIP', vipZone: true },
-  { key: 'B', name: 'Khu B: Lãnh đạo Sở ngành & Quận/Huyện', prefix: 'B-', seatCount: 24, color: 'blue', assignedGroup: 'SoNganh', vipZone: false },
+  { key: 'B', name: 'Khu B: Đại biểu Hà Nội (Thành ủy, HĐND, UBND, Sở ngành, Xã/Phường)', prefix: 'B-', seatCount: 24, color: 'blue', assignedGroup: 'DaiBieuHaNoi', vipZone: false },
   { key: 'C', name: 'Khu C: Doanh nghiệp, Hiệp hội & Báo chí', prefix: 'C-', seatCount: 30, color: 'slate', assignedGroup: 'DoanhNghiep', vipZone: false },
 ];
 

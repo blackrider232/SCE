@@ -39,7 +39,7 @@ describe('guests legacy importer', () => {
 
   it('maps fields and leaves checkin_code and seats to the database and venue', () => {
     expect(byKey(DUP)).toEqual({
-      id: deterministicIds.idFor('Guest', DUP, 'evt_real'), event_id: EVENT, legacy_id: DUP, name: 'Lê Văn Một', guest_group: 'SoNganh', title: 'Giám đốc',
+      id: deterministicIds.idFor('Guest', DUP, 'evt_real'), event_id: EVENT, legacy_id: DUP, name: 'Lê Văn Một', guest_group: 'DaiBieuHaNoi', is_vip: false, title: 'Giám đốc',
       organization: 'Sở Ngoại vụ', phone: '0912.000.001', email: 'mot@hanoi.gov.vn', send_method: 'ems', invite_status: 'received', rsvp_status: 'confirmed',
       rsvp_source: 'import', rsvp_at: null, substitute_name: '', has_banquet: true, notes: 'Đón cửa A',
     });

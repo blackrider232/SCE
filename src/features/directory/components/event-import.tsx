@@ -10,7 +10,7 @@ import type { MasterContact } from '../contract';
 import { planEventImport } from '../domain/to-guest';
 import { buildIndex, groupCounts, rankContacts } from '../domain/search';
 import { MAX_BATCH } from '../domain/schemas';
-import { BanquetCell, ContactCell, GroupBadge, NameCell, OrgCell, TitleCell } from './cells';
+import { ContactCell, GroupBadge, NameCell, OrgCell, TitleCell } from './cells';
 
 const PAGE = 100;
 
@@ -102,7 +102,6 @@ export function BatchImportDialog({
     { id: 'name', header: 'Họ và tên', cell: (c) => <NameCell c={c} /> },
     { id: 'group', header: 'Nhóm', hideOnMobile: true, cell: (c) => <GroupBadge group={c.group} /> },
     { id: 'contact', header: 'Liên hệ', hideOnMobile: true, cell: (c) => <ContactCell c={c} /> },
-    { id: 'banquet', header: 'Tiệc', hideOnMobile: true, cell: (c) => <BanquetCell c={c} /> },
     {
       id: 'status', header: 'Trạng thái',
       cell: (c) => (existing === null ? <span className="text-xs text-ink-muted">{failed ? 'Chưa kiểm tra được' : 'Đang kiểm tra…'}</span> : existing.has(c.id) ? <Badge tone="amber">Đã có trong sự kiện</Badge> : <Badge tone="emerald">Chưa thêm</Badge>),

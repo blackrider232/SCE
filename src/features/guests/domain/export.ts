@@ -75,11 +75,13 @@ const GRID: Partial<Borders> = { top: thin('FFCBD5E1'), left: thin('FFCBD5E1'), 
 
 /** Legacy font colours per value; fills of the groups come from the registry. */
 const GROUP_FONT: Readonly<Record<GuestGroup, Partial<Font>>> = {
-  VIP: font(9.5, { bold: true, color: color('FF92400E') }),
-  SoNganh: font(9.5, { bold: true, color: color('FF5B21B6') }),
-  DoanhNghiep: font(9.5, { color: color('FF0369A1') }),
+  DaiBieuTW: font(9.5, { bold: true, color: color('FF3730A3') }),
+  DaiBieuTinh: font(9.5, { bold: true, color: color('FF0369A1') }),
+  DaiBieuHaNoi: font(9.5, { bold: true, color: color('FF5B21B6') }),
+  DoanhNghiep: font(9.5, { color: color('FF047857') }),
   QuocTe: font(9.5, { color: color('FF6B21A8') }),
-  BaoChi: font(9.5, { color: color('FF166534') }),
+  ChuyenGia: font(9.5, { color: color('FF0F766E') }),
+  BaoChi: font(9.5, { color: color('FFBE123C') }),
 };
 const SEND_STYLE: Readonly<Record<SendMethod, { fill?: string; font: Partial<Font> }>> = {
   direct: { fill: 'FFFEF3C7', font: font(9.5, { bold: true, color: color('FF92400E') }) },
@@ -105,6 +107,7 @@ function statsLine(roster: ReadonlyArray<RosterEntry>): string {
   const pct = n > 0 ? Math.round((attending / n) * 100) : 0;
   return [
     `THỐNG KÊ: Tổng số ${n} đại biểu`,
+    `Đại biểu VIP: ${roster.filter((g) => g.isVip).length}`,
     ...(Object.keys(GUEST_GROUPS) as GuestGroup[]).map((g) => `${GUEST_GROUPS[g].short}: ${of(g)}`),
     `Đã xác nhận (RSVP): ${attending}/${n} (${pct}%)`,
     `Dự tiệc: ${roster.filter(isBanquetGuest).length}`,
@@ -204,7 +207,10 @@ export async function buildGuestWorkbook(input: GuestListExport): Promise<Workbo
     put(2, g.name, left, { font: font(10.5, { bold: true, color: color('FF0F172A') }) });
     put(3, g.title, left);
     put(4, g.organization, left);
-    put(5, GUEST_GROUPS[g.group].label, center, { font: GROUP_FONT[g.group], fill: GUEST_GROUPS[g.group].exportFill });
+    put(5, g.isVip ? `${GUEST_GROUPS[g.group].label} (VIP)` : GUEST_GROUPS[g.group].label, center, {
+      font: g.isVip ? font(9.5, { bold: true, color: color('FF92400E') }) : GROUP_FONT[g.group],
+      fill: g.isVip ? 'FFFEF3C7' : GUEST_GROUPS[g.group].exportFill,
+    });
     // Text format keeps a leading 0; the value is a string cell either way.
     put(6, g.phone, center).numFmt = '@';
     put(7, g.email ?? '', left, { font: font(9.5, { color: color('FF2563EB') }) });

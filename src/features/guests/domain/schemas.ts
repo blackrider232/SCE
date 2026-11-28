@@ -9,7 +9,7 @@ import { normalizePhone, parseEmail } from '@/core/text';
 import type { GuestGroup, InviteStatus, RsvpStatus, SendMethod } from '@/core/vocab';
 import type { GuestDraft, RsvpSource } from '../contract';
 
-export const GUEST_GROUP_VALUES = ['VIP', 'SoNganh', 'DoanhNghiep', 'QuocTe', 'BaoChi'] as const satisfies ReadonlyArray<GuestGroup>;
+export const GUEST_GROUP_VALUES = ['DaiBieuTW', 'DaiBieuTinh', 'DaiBieuHaNoi', 'DoanhNghiep', 'QuocTe', 'ChuyenGia', 'BaoChi'] as const satisfies ReadonlyArray<GuestGroup>;
 export const RSVP_VALUES = ['pending', 'confirmed', 'substituted', 'declined'] as const satisfies ReadonlyArray<RsvpStatus>;
 export const INVITE_VALUES = ['pending', 'sent', 'received'] as const satisfies ReadonlyArray<InviteStatus>;
 export const SEND_METHOD_VALUES = ['direct', 'ems', 'email'] as const satisfies ReadonlyArray<SendMethod>;
@@ -56,6 +56,7 @@ const phoneSchema = text(40).refine((v) => {
 export const guestFields = z.object({
   name: required(200, 'Nhập họ và tên khách mời'),
   group: z.enum(GUEST_GROUP_VALUES, { error: 'Chọn nhóm khách mời' }),
+  isVip: z.boolean(),
   title: text(300),
   organization: required(300, 'Nhập cơ quan / đơn vị công tác'),
   phone: phoneSchema,
@@ -94,7 +95,8 @@ export type GuestSnapshot = z.output<typeof guestSnapshotSchema>;
 /** What a new guest starts as: nobody has been invited or answered yet (m4a B40, Q4). */
 export const NEW_GUEST_DEFAULTS: GuestDraft = {
   name: '',
-  group: 'VIP',
+  group: 'DoanhNghiep',
+  isVip: false,
   title: '',
   organization: '',
   phone: '',

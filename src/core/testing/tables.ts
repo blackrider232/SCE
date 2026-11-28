@@ -15,7 +15,7 @@ const base = {
 export interface TestGuest extends EventScopedRow {
   id: GuestId;
   name: string;
-  group: 'VIP' | 'SoNganh' | 'DoanhNghiep' | 'QuocTe' | 'BaoChi';
+  group: 'DaiBieuTW' | 'DaiBieuTinh' | 'DaiBieuHaNoi' | 'DoanhNghiep' | 'QuocTe' | 'ChuyenGia' | 'BaoChi';
   organization: string;
   rsvpStatus: string;
   checkinCode: string;
@@ -31,7 +31,7 @@ export const guestsTable = defineTable<TestGuest>({
     id: z.string().transform((v) => v as GuestId),
     eventId: z.string().transform((v) => v as EventId),
     name: z.string(),
-    group: z.enum(['VIP', 'SoNganh', 'DoanhNghiep', 'QuocTe', 'BaoChi']),
+    group: z.enum(['DaiBieuTW', 'DaiBieuTinh', 'DaiBieuHaNoi', 'DoanhNghiep', 'QuocTe', 'ChuyenGia', 'BaoChi']),
     organization: z.string(),
     rsvpStatus: z.string(),
     checkinCode: z.string(),

@@ -295,7 +295,7 @@ describe('the no-double-send rules on Postgres, for an officer writing to the ta
   });
 
   it('deleting a guest with a sent delivery still works: the delivery keeps its record', async () => {
-    const guest = (await as(OFFICER, () => db.query<{ id: string }>(`insert into public.sce_tcsk_guests (event_id, name, guest_group) values ('${eventId}', 'Khách', 'VIP') returning id`))).rows[0]!.id;
+    const guest = (await as(OFFICER, () => db.query<{ id: string }>(`insert into public.sce_tcsk_guests (event_id, name, guest_group) values ('${eventId}', 'Khách', 'DaiBieuHaNoi') returning id`))).rows[0]!.id;
     const id = (await as(OFFICER, () => delivery(', claim_token, guest_id', `'g11@x.vn', 'queued', ${hashOf(RUN)}, '${guest}'`))).rows[0]!.id;
     await update(OFFICER, id, `status = 'sent', sent_at = now(), provider_message_id = 'msg-g11', claim_proof = '${RUN}'`);
     expect((await as(OFFICER, () => db.query(`delete from public.sce_tcsk_guests where id = '${guest}' returning id`))).rows).toHaveLength(1);

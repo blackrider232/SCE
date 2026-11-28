@@ -22,7 +22,6 @@ export const CONTACT_CSV_COLUMNS: ReadonlyArray<CsvColumn<MasterContact>> = [
   { header: 'Email', value: (c) => c.email ?? '' },
   { header: 'Địa Chỉ', value: (c) => c.address ?? '' },
   { header: 'Mã Số Thuế / Ngành', value: (c) => c.taxCode ?? '' },
-  { header: 'Tiệc VIP', value: (c) => (c.hasBanquet ? 'Có' : 'Không') },
   { header: 'Ghi Chú Lễ Tân', value: (c) => c.notes ?? '' },
 ];
 
@@ -46,7 +45,7 @@ const FIELD_LABEL: Record<Field, string> = {
  * with one); among a header's matches the exact one wins, then the first rule.
  */
 const HEADER_RULES: ReadonlyArray<readonly [Field | 'ignore', ReadonlyArray<string>]> = [
-  ['ignore', ['stt', 'ma dinh danh', 'id']],
+  ['ignore', ['stt', 'ma dinh danh', 'id', 'tiec', 'tiec vip']],
   ['group', ['nhom']],
   ['name', ['ho va ten', 'ho ten', 'ten', 'name']],
   ['title', ['chuc danh', 'chuc vu', 'title']],
@@ -55,7 +54,6 @@ const HEADER_RULES: ReadonlyArray<readonly [Field | 'ignore', ReadonlyArray<stri
   ['email', ['email', 'hop thu']],
   ['address', ['dia chi', 'address']],
   ['taxCode', ['ma so thue', 'mst']],
-  ['hasBanquet', ['tiec']],
   ['notes', ['ghi chu', 'notes']],
 ];
 
@@ -114,11 +112,28 @@ export function mapHeaders(header: ReadonlyArray<string>): ColumnMap {
 /** Folded code, short label and long label of every group, plus the plain Vietnamese names people type. */
 const GROUP_LOOKUP: ReadonlyMap<string, GuestGroup> = new Map([
   ...GROUP_VALUES.flatMap((g) => [[foldVi(g), g], [foldVi(GUEST_GROUPS[g].short), g], [foldVi(GUEST_GROUPS[g].label), g]] as const),
-  ['so ban nganh', 'SoNganh'],
-  ['khoi so ban nganh & quan huyen', 'SoNganh'],
-  ['khoi so ban nganh & xa phuong', 'SoNganh'],
+  ['trung uong', 'DaiBieuTW'],
+  ['tw', 'DaiBieuTW'],
+  ['tinh', 'DaiBieuTinh'],
+  ['tinh thanh', 'DaiBieuTinh'],
+  ['dai bieu tinh', 'DaiBieuTinh'],
+  ['dai bieu tinh thanh', 'DaiBieuTinh'],
+  ['ha noi', 'DaiBieuHaNoi'],
+  ['so ban nganh', 'DaiBieuHaNoi'],
+  ['so nganh', 'DaiBieuHaNoi'],
+  ['songanh', 'DaiBieuHaNoi'],
+  ['khoi so ban nganh & quan huyen', 'DaiBieuHaNoi'],
+  ['khoi so ban nganh & xa phuong', 'DaiBieuHaNoi'],
+  ['khoi so, ban, nganh & xa, phuong', 'DaiBieuHaNoi'],
+  ['vip', 'DaiBieuHaNoi'],
+  ['dai bieu vip', 'DaiBieuHaNoi'],
+  ['dai bieu vip (lanh dao tp, bo nganh)', 'DaiBieuHaNoi'],
+  ['doanh nghiep', 'DoanhNghiep'],
   ['quoc te', 'QuocTe'],
   ['ngoai giao', 'QuocTe'],
+  ['chuyen gia', 'ChuyenGia'],
+  ['chuyen gia truong vien', 'ChuyenGia'],
+  ['truong vien', 'ChuyenGia'],
   ['bao chi', 'BaoChi'],
   ['truyen hinh', 'BaoChi'],
 ]);
@@ -193,11 +208,7 @@ export function previewContactImport(text: string, opts: ImportOptions): ImportP
     const errors: string[] = [];
     const rawGroup = cell(cells, 'group');
     const group = rawGroup ? parseGroupCell(rawGroup) : opts.defaultGroup;
-    if (!group) errors.push(`${FIELD_LABEL.group}: "${rawGroup}" không có trong danh mục (VIP, Sở ngành, Doanh nghiệp, Quốc tế, Báo chí)`);
-    const rawBanquet = cell(cells, 'hasBanquet');
-    const banquet = parseBanquetCell(rawBanquet);
-    if (banquet === undefined) errors.push(`${FIELD_LABEL.hasBanquet}: "${rawBanquet}" không đọc được (nhập Có hoặc Không)`);
-
+    if (!group) errors.push(`${FIELD_LABEL.group}: "${rawGroup}" không có trong danh mục (Đại biểu TW, Tỉnh/Thành, Hà Nội, Doanh nghiệp, Quốc tế, Chuyên gia, Báo chí)`);
     const result = contactFields.safeParse({
       name: cell(cells, 'name'),
       group: group ?? opts.defaultGroup,
@@ -208,7 +219,7 @@ export function previewContactImport(text: string, opts: ImportOptions): ImportP
       address: cell(cells, 'address'),
       taxCode: cell(cells, 'taxCode'),
       notes: cell(cells, 'notes'),
-      hasBanquet: banquet ?? defaultBanquet(group ?? opts.defaultGroup),
+      hasBanquet: defaultBanquet(group ?? opts.defaultGroup),
     });
     if (!result.success) {
       for (const issue of result.error.issues) errors.push(`${FIELD_LABEL[issue.path[0] as Field] ?? 'Dòng'}: ${issue.message}`);

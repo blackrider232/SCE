@@ -36,7 +36,7 @@ const spec = (id: string, perm: string, run?: AnyCommandSpec['run']): AnyCommand
 const specs: Record<string, AnyCommandSpec> = {
   'guests.applyRsvp': spec('guests.applyRsvp', 'guests.write', async (ctx, raw) => {
     const { eventId } = raw as { eventId: EventId };
-    await ctx.db.table(guestsTable).insert({ id: G1, eventId, name: 'A', group: 'VIP', organization: 'UBND', rsvpStatus: 'confirmed', checkinCode: 'K7M2PQ' });
+    await ctx.db.table(guestsTable).insert({ id: G1, eventId, name: 'A', group: 'DaiBieuHaNoi', organization: 'UBND', rsvpStatus: 'confirmed', checkinCode: 'K7M2PQ' });
     return { value: 'ran', audit: { action: 'CẬP NHẬT RSVP', summary: 'Cập nhật RSVP từ phản hồi: A', eventId, entity: 'guest', entityId: G1 } };
   }),
   'comms.syncForm': spec('comms.syncForm', 'comms.rsvp.manage', async (ctx, raw) => {

@@ -13,6 +13,7 @@ export interface SeatGuestView {
   title: string;
   organization: string;
   group: GuestGroup;
+  isVip: boolean;
   rsvpStatus: RsvpStatus;
 }
 

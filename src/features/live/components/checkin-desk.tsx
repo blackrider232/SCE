@@ -23,14 +23,18 @@ const STATUS_FILTER = [
   { value: 'checked_in', label: 'Đã đến' },
   { value: 'not_yet', label: 'Chưa đến' },
 ];
-const GROUP_FILTER = [{ value: 'all', label: 'Tất cả nhóm' }, ...enumOptions(GUEST_GROUPS).map((o) => ({ value: o.value, label: o.label }))];
+const GROUP_FILTER = [
+  { value: 'all', label: 'Tất cả nhóm' },
+  { value: 'VIP', label: 'Đại biểu VIP' },
+  ...enumOptions(GUEST_GROUPS).map((o) => ({ value: o.value, label: o.label })),
+];
 
 /** Every value is React text: markup in a guest's name shows as typed (m5 BUG-12, BUG-14). */
 function GuestCell({ g, now }: { g: RosterEntry; now: LiveScreenData['now'] }) {
   return (
     <div className="min-w-0 space-y-1">
       <p className="flex items-center gap-1 font-semibold text-ink">
-        {g.group === 'VIP' && <span className="text-warning-ink" title="Đại biểu VIP"><Icon name="star" size={14} /></span>}
+        {g.isVip && <span className="text-warning-ink" title="Đại biểu VIP"><Icon name="star" size={14} /></span>}
         <span className="break-words">{g.name}</span>
       </p>
       {g.rsvpStatus === 'substituted' && g.substituteName && <p className="text-xs italic text-warning-ink">Người thay: {g.substituteName}</p>}

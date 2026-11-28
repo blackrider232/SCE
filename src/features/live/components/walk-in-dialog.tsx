@@ -17,7 +17,7 @@ import { substituteFields, walkInFields, type WalkInFields } from '../domain/sch
 import type { LiveScreenData } from '../domain/screen';
 import { useDesk } from './desk-actions';
 
-const GROUP_OPTIONS = (['DoanhNghiep', 'SoNganh', 'QuocTe', 'BaoChi', 'VIP'] as const).map((value) => ({ value, label: GUEST_GROUPS[value].label }));
+const GROUP_OPTIONS = (['DoanhNghiep', 'DaiBieuTW', 'DaiBieuTinh', 'DaiBieuHaNoi', 'QuocTe', 'ChuyenGia', 'BaoChi'] as const).map((value) => ({ value, label: GUEST_GROUPS[value].label }));
 const NO_SEAT = '';
 
 function zonesWithFree(hall: EventHall | null, seats: LiveScreenData['seats']): ReadonlyArray<{ zone: HallZone; free: number }> {
@@ -27,7 +27,7 @@ function zonesWithFree(hall: EventHall | null, seats: LiveScreenData['seats']): 
 /** Decision 10's default: the first zone with a free seat that is not a VIP zone. */
 function defaultZone(hall: EventHall | null, seats: LiveScreenData['seats']): string {
   if (!hall) return NO_SEAT;
-  const code = findFreeSeat(hall, new Set(seats.map((s) => s.seatCode)), 'DoanhNghiep');
+  const code = findFreeSeat(hall, new Set(seats.map((s) => s.seatCode)), false);
   return (code && zoneOfSeat(hall, code)?.key) || NO_SEAT;
 }
 
@@ -52,9 +52,9 @@ function NewGuestForm({ data, onClose }: { data: LiveScreenData; onClose: () => 
   const [guestId] = useState(() => newId<'Guest'>());
   const zones = zonesWithFree(data.hall, data.seats);
   const form = useZodForm(walkInFields, {
-    defaultValues: { name: '', group: 'DoanhNghiep', title: '', organization: '', phone: '', hasBanquet: false, giftGiven: false, zoneKey: defaultZone(data.hall, data.seats) },
+    defaultValues: { name: '', group: 'DoanhNghiep', isVip: false, title: '', organization: '', phone: '', hasBanquet: false, giftGiven: false, zoneKey: defaultZone(data.hall, data.seats) },
   });
-  const group = useWatch({ control: form.control, name: 'group' });
+  const isVip = useWatch({ control: form.control, name: 'isVip' });
 
   const submit = async (v: WalkInFields) => {
     const draft = { name: v.name, organization: v.organization, phone: v.phone, email: null };
@@ -71,14 +71,14 @@ function NewGuestForm({ data, onClose }: { data: LiveScreenData; onClose: () => 
     }
     const zone = data.hall?.zones.find((z) => z.key === v.zoneKey) ?? null;
     let confirmVipZone = false;
-    if (zone?.vipZone && v.group !== 'VIP') {
-      confirmVipZone = await dialogs.confirm({ title: `Xếp vào ${zone.name}?`, text: 'Đây là khu VIP, còn đại biểu không thuộc nhóm VIP.', confirmLabel: 'Vẫn xếp vào khu VIP', tone: 'warning' });
+    if (zone?.vipZone && !v.isVip) {
+      confirmVipZone = await dialogs.confirm({ title: `Xếp vào ${zone.name}?`, text: 'Đây là khu VIP, còn đại biểu chưa được đánh dấu Đại biểu VIP.', confirmLabel: 'Vẫn xếp vào khu VIP', tone: 'warning' });
       if (!confirmVipZone) return;
     }
     const r = await run('live.walkIn', {
       eventId: data.event.id,
       guestId,
-      guest: { name: v.name, group: v.group, title: v.title, organization: v.organization, phone: v.phone, hasBanquet: v.hasBanquet },
+      guest: { name: v.name, group: v.group, isVip: v.isVip, title: v.title, organization: v.organization, phone: v.phone, hasBanquet: v.hasBanquet },
       zoneKey: zone?.key ?? null,
       confirmVipZone,
       giftGiven: v.giftGiven,
@@ -87,7 +87,7 @@ function NewGuestForm({ data, onClose }: { data: LiveScreenData; onClose: () => 
     });
     if (!r) return;
     if (r.seatProblem) toast.warning(r.seatProblem);
-    desk.arrived({ name: v.name, group: v.group, title: v.title, organization: v.organization, seatCode: r.seatCode }, r.checkIn.checkedInAt as Instant);
+    desk.arrived({ name: v.name, group: v.group, isVip: v.isVip, title: v.title, organization: v.organization, seatCode: r.seatCode }, r.checkIn.checkedInAt as Instant);
     onClose();
   };
 
@@ -117,10 +117,11 @@ function NewGuestForm({ data, onClose }: { data: LiveScreenData; onClose: () => 
       <FormField label="Số điện thoại liên hệ" name="phone">
         <TextInput name="phone" type="tel" placeholder="0912.xxx.xxx" />
       </FormField>
-      <FormField label="Khu vực ghế" name="zoneKey" hint={group === 'VIP' ? undefined : 'Khu VIP chỉ dành cho đại biểu VIP, trừ khi xác nhận.'}>
+      <FormField label="Khu vực ghế" name="zoneKey" hint={isVip ? undefined : 'Khu VIP chỉ dành cho đại biểu VIP, trừ khi xác nhận.'}>
         <Select name="zoneKey" options={zoneOptions} />
       </FormField>
       <div className="sm:col-span-2">
+        <Checkbox name="isVip" label="Đánh dấu Đại biểu VIP của sự kiện" />
         <Checkbox name="hasBanquet" label="Đăng ký suất tiệc chiêu đãi" />
         <Checkbox name="giftGiven" label="Đã phát túi quà & tài liệu" />
       </div>

@@ -15,7 +15,7 @@ export type CheckinStatusFilter = 'all' | 'checked_in' | 'not_yet';
 export interface DeskFilter {
   q: string;
   status: CheckinStatusFilter;
-  group: GuestGroup | 'all';
+  group: GuestGroup | 'VIP' | 'all';
 }
 export const NO_DESK_FILTER: DeskFilter = { q: '', status: 'all', group: 'all' };
 
@@ -26,7 +26,7 @@ export const NO_DESK_FILTER: DeskFilter = { q: '', status: 'all', group: 'all' }
 export function filterDesk(roster: ReadonlyArray<RosterEntry>, f: DeskFilter): RosterEntry[] {
   return roster.filter(
     (g) =>
-      (f.group === 'all' || g.group === f.group) &&
+      (f.group === 'all' || (f.group === 'VIP' ? g.isVip : g.group === f.group)) &&
       (f.status === 'all' || (f.status === 'checked_in') === (g.checkedInAt !== null)) &&
       matchesQuery(f.q, g.name, g.title, g.organization, g.phone, g.seatCode, g.substituteName),
   );
@@ -61,7 +61,7 @@ export interface LiveKpis {
 
 export function liveKpis(roster: ReadonlyArray<RosterEntry>, targetGuests: number, staff: ReadonlyArray<DutyStaff>, incidents: ReadonlyArray<Incident>): LiveKpis {
   const arrived = roster.filter((g) => g.checkedInAt !== null);
-  const vipArrived = arrived.filter((g) => g.group === 'VIP').length;
+  const vipArrived = arrived.filter((g) => g.isVip).length;
   const open = incidents.filter(isOpenIncident);
   return {
     checkedIn: arrived.length,
@@ -71,8 +71,8 @@ export function liveKpis(roster: ReadonlyArray<RosterEntry>, targetGuests: numbe
     awaited: roster.filter((g) => isAttending(g.rsvpStatus) && g.checkedInAt === null).length,
     expected: roster.filter((g) => isAttending(g.rsvpStatus) || g.checkedInAt !== null).length,
     vipCheckedIn: vipArrived,
-    vipExpected: roster.filter((g) => g.group === 'VIP' && g.rsvpStatus !== 'declined').length,
-    vipTotal: roster.filter((g) => g.group === 'VIP' && (g.rsvpStatus !== 'declined' || g.checkedInAt !== null)).length,
+    vipExpected: roster.filter((g) => g.isVip && g.rsvpStatus !== 'declined').length,
+    vipTotal: roster.filter((g) => g.isVip && (g.rsvpStatus !== 'declined' || g.checkedInAt !== null)).length,
     otherCheckedIn: arrived.length - vipArrived,
     gifts: arrived.filter((g) => g.giftGivenAt !== null).length,
     openIncidents: open.length,
@@ -117,4 +117,4 @@ export function seatLabel(hall: Pick<EventHall, 'zones'> | null, code: SeatCode)
 export const formatAt = (at: Instant, now: Instant) => (todayVN(at) === todayVN(now) ? formatVNTime(at) : formatVNTime(at, { withDate: true }));
 
 /** One pass per VIP guest who has not declined (m5 §3.7, BUG-32). */
-export const carPassGuests = (roster: ReadonlyArray<RosterEntry>) => roster.filter((g) => g.group === 'VIP' && g.rsvpStatus !== 'declined');
+export const carPassGuests = (roster: ReadonlyArray<RosterEntry>) => roster.filter((g) => g.isVip && g.rsvpStatus !== 'declined');

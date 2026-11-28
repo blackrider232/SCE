@@ -26,13 +26,13 @@ export const desk = testActor('dept_leader', XTDT);
 export const other = testActor('dept_leader', 'Phòng Phát triển doanh nghiệp');
 
 const BLANK: GuestDraft = {
-  name: '', group: 'DoanhNghiep', title: '', organization: '', phone: '', email: null, sendMethod: 'direct', inviteStatus: 'pending',
+  name: '', group: 'DoanhNghiep', isVip: false, title: '', organization: '', phone: '', email: null, sendMethod: 'direct', inviteStatus: 'pending',
   rsvpStatus: 'confirmed', rsvpSource: 'manual', substituteName: '', hasBanquet: false, notes: '', masterContactId: null,
 };
 
 export const ZONES: HallZone[] = [
   { key: 'A', name: 'Khu A: VIP', prefix: 'A-', seatCount: 2, color: 'red', assignedGroup: 'VIP', vipZone: true },
-  { key: 'B', name: 'Khu B: Sở ngành', prefix: 'B-', seatCount: 3, color: 'blue', assignedGroup: 'SoNganh', vipZone: false },
+  { key: 'B', name: 'Khu B: Đại biểu Hà Nội', prefix: 'B-', seatCount: 3, color: 'blue', assignedGroup: 'DaiBieuHaNoi', vipZone: false },
   { key: 'C', name: 'Khu C: Chung', prefix: 'C-', seatCount: 4, color: 'emerald', assignedGroup: 'all', vipZone: false },
 ];
 

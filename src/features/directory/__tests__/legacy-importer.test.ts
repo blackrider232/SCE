@@ -26,8 +26,8 @@ describe('directory legacy importer', () => {
   it('skips the seed records the legacy app wrote by itself, and keeps the ones an admin edited (decision 13, m4c B29)', () => {
     expect(rows().map((r) => r.legacy_id)).not.toContain('mdb_vip_01');
     expect(issuesOf('mdb_vip_01')).toEqual([expect.objectContaining({ severity: 'skipped_demo' })]);
-    expect(byLegacy('mdb_sn_02')).toMatchObject({ name: 'Giám đốc Sở Đã Sửa', updated_at: '2026-08-01T03:00:00.000Z' });
-    expect(issuesOf('mdb_sn_02')).toEqual([expect.objectContaining({ severity: 'coerced', message: expect.stringContaining('đã được Admin chỉnh sửa') })]);
+    expect(byLegacy('mdb_sn_02')).toMatchObject({ name: 'Giám đốc Sở Đã Sửa', guest_group: 'DaiBieuHaNoi', has_banquet: false, updated_at: '2026-08-01T03:00:00.000Z' });
+    expect(issuesOf('mdb_sn_02')).toEqual(expect.arrayContaining([expect.objectContaining({ severity: 'coerced', message: expect.stringContaining('đã được Admin chỉnh sửa') })]));
     expect(rows(plan(blob, { ...ctx, includeDemo: true })).map((r) => r.legacy_id)).toContain('mdb_vip_01');
   });
 

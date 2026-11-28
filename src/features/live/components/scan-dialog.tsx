@@ -56,8 +56,9 @@ function GuestFacts({ guest, hall }: { guest: RosterEntry; hall: EventHall | nul
       </div>
       <div className="min-w-0">
         <dt className="text-xs text-ink-muted">Nhóm khách</dt>
-        <dd className="mt-1 text-base font-semibold break-words">
-          {guest.group === 'VIP' ? <Badge tone="amber" icon="star">VIP</Badge> : GUEST_GROUPS[guest.group].label}
+        <dd className="mt-1 flex flex-wrap items-center gap-1 text-base font-semibold break-words">
+          {guest.isVip && <Badge tone="amber" icon="star">VIP</Badge>}
+          <span>{GUEST_GROUPS[guest.group].label}</span>
         </dd>
       </div>
       <div className="min-w-0">

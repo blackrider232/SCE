@@ -199,10 +199,10 @@ describe('comms.syncForm', () => {
   });
 
   it.each([
-    ['Sở Tài chính Hà Nội', 'SoNganh'],
-    ['So Ke hoach va Dau tu', 'SoNganh'],
-    ['Ủy ban nhân dân quận Hoàn Kiếm', 'SoNganh'],
-    ['UBND phường Tràng Tiền', 'SoNganh'],
+    ['Sở Tài chính Hà Nội', 'DaiBieuHaNoi'],
+    ['So Ke hoach va Dau tu', 'DaiBieuHaNoi'],
+    ['Ủy ban nhân dân quận Hoàn Kiếm', 'DaiBieuHaNoi'],
+    ['UBND phường Tràng Tiền', 'DaiBieuHaNoi'],
     ['Công ty TNHH Sở Hữu Trí Tuệ', 'DoanhNghiep'],
     ['Công ty Cổ phần Ban Mai', 'DoanhNghiep'],
   ])('auto-add files "%s" under %s', async (organization, group) => {

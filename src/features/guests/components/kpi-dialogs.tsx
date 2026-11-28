@@ -96,7 +96,7 @@ export function KpiDialog({ popup, data, sets, onClose, onAdd }: { popup: KpiPop
             orgCol,
             { id: 'group', header: 'Nhóm', cell: (g) => <GroupCell g={g} />, hideOnMobile: true },
             { id: 'seat', header: 'Ghế hội trường', cell: (g) => <SeatCell g={g} empty="Hội trường" linked={data.canSeeSeating} />, hideOnMobile: true },
-            { id: 'table', header: 'Bàn tiệc / phục vụ', cell: (g) => (g.group === 'VIP' ? 'Bàn VIP chủ tọa' : 'Bàn tiệc khách mời') },
+            { id: 'table', header: 'Bàn tiệc / phục vụ', cell: (g) => (g.isVip ? 'Bàn VIP chủ tọa' : 'Bàn tiệc khách mời') },
             { id: 'notes', header: 'Yêu cầu đặc biệt', cell: (g) => g.notes || `Tiêu chuẩn ${settings.agencyShortName}`, hideOnMobile: true },
           ]} />
       </Dialog>

@@ -102,7 +102,7 @@ assert.equal(adminAal2.rows.length, 1, 'admin with aal2 sees all');
 await as(ids.xtdt, 'aal1', () => db.exec(`update public.sce_tcsk_events set supporting_departments = '{"Phòng Phát triển doanh nghiệp"}' where id = '${eventId}'`));
 assert.equal((await as(ids.ptdn, 'aal1', () => db.query(`select id from public.sce_tcsk_events`))).rows.length, 0, 'a supporting chuyên viên with no step of the event does not see it');
 await assert.rejects(
-  as(ids.ptdn, 'aal1', () => db.query(`insert into public.sce_tcsk_guests (event_id, name, guest_group, organization) values ('${eventId}', 'Nguyễn Văn A', 'VIP', 'UBND')`)),
+  as(ids.ptdn, 'aal1', () => db.query(`insert into public.sce_tcsk_guests (event_id, name, guest_group, organization) values ('${eventId}', 'Nguyễn Văn A', 'DaiBieuHaNoi', 'UBND')`)),
   /row-level security/,
   'nor writes its child tables',
 );
@@ -111,7 +111,7 @@ await as(ids.admin, 'aal2', () => db.exec(`
   insert into public.sce_tcsk_steps (event_id, group_id, name, assignee_user_id) values ('${eventId}', '00000000-0000-4000-8000-0000000000f1', 'Bước của PTDN', '${ids.ptdn}');
 `));
 const g = await as(ids.ptdn, 'aal1', () =>
-  db.query(`insert into public.sce_tcsk_guests (event_id, name, guest_group, organization) values ('${eventId}', 'Nguyễn Văn A', 'VIP', 'UBND') returning id, checkin_code`),
+  db.query(`insert into public.sce_tcsk_guests (event_id, name, guest_group, organization) values ('${eventId}', 'Nguyễn Văn A', 'DaiBieuHaNoi', 'UBND') returning id, checkin_code`),
 );
 const guestId = g.rows[0].id;
 assert.match(g.rows[0].checkin_code, /^[0-9A-HJKMNP-TV-Z]{6}$/, 'checkin code generated');
@@ -161,7 +161,7 @@ const softId = (
     db.query(`insert into public.sce_tcsk_events (name, type, event_date, department, supporting_departments) values ('HN xóa thử', 'hoi_nghi', '2026-12-20', 'Phòng Xúc tiến đầu tư', '{"Phòng Phát triển doanh nghiệp"}') returning id`),
   )
 ).rows[0].id;
-await as(ids.xtdtLead, 'aal1', () => db.exec(`insert into public.sce_tcsk_guests (event_id, name, guest_group, organization) values ('${softId}', 'Trần Thị B', 'VIP', 'UBND')`));
+await as(ids.xtdtLead, 'aal1', () => db.exec(`insert into public.sce_tcsk_guests (event_id, name, guest_group, organization) values ('${softId}', 'Trần Thị B', 'DaiBieuHaNoi', 'UBND')`));
 const visibleTo = async (user, aal, sql) => (await as(user, aal, () => db.query(sql))).rows.length;
 const softEvent = `select id from public.sce_tcsk_events where id = '${softId}'`;
 const softGuests = `select id from public.sce_tcsk_guests where event_id = '${softId}'`;

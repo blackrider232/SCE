@@ -37,6 +37,7 @@ export const guestsTable = defineTable<GuestRow>({
     legacyId: z.string().nullable(),
     name: z.string(),
     group: z.enum(GUEST_GROUP_VALUES),
+    isVip: z.boolean(),
     title: z.string(),
     organization: z.string(),
     phone: z.string(),

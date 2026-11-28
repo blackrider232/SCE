@@ -4,12 +4,12 @@ import { serializeCsv } from '../domain/csv';
 import { CONTACT_CSV_COLUMNS, mapHeaders, parseBanquetCell, parseGroupCell, previewContactImport, type ImportOptions } from '../domain/csv-import';
 
 const opts = (over: Partial<ImportOptions> = {}): ImportOptions => ({ defaultGroup: 'DoanhNghiep', existingKeys: new Set(), ...over });
-const HEADER = 'Họ Và Tên,Nhóm Đối Tượng,Cơ Quan / Doanh Nghiệp,Số Điện Thoại,Email,Tiệc VIP';
+const HEADER = 'Họ Và Tên,Nhóm Đối Tượng,Cơ Quan / Doanh Nghiệp,Số Điện Thoại,Email';
 
 describe('header mapping', () => {
   it('reads the export headers, the legacy form labels and plain English', () => {
-    const m = mapHeaders(['STT', 'Mã Định Danh', 'Nhóm Đối Tượng', 'Họ Và Tên', 'Chức Danh', 'Cơ Quan / Doanh Nghiệp', 'Số Điện Thoại', 'Email', 'Địa Chỉ', 'Mã Số Thuế / Ngành', 'Tiệc VIP', 'Ghi Chú Lễ Tân']);
-    expect(m.fields).toEqual({ group: 2, name: 3, title: 4, organization: 5, phone: 6, email: 7, address: 8, taxCode: 9, hasBanquet: 10, notes: 11 });
+    const m = mapHeaders(['STT', 'Mã Định Danh', 'Nhóm Đối Tượng', 'Họ Và Tên', 'Chức Danh', 'Cơ Quan / Doanh Nghiệp', 'Số Điện Thoại', 'Email', 'Địa Chỉ', 'Mã Số Thuế / Ngành', 'Ghi Chú Lễ Tân']);
+    expect(m.fields).toEqual({ group: 2, name: 3, title: 4, organization: 5, phone: 6, email: 7, address: 8, taxCode: 9, notes: 10 });
     expect(m.unknown).toEqual([]);
     expect(mapHeaders(['name', 'organization', 'phone']).fields).toEqual({ name: 0, organization: 1, phone: 2 });
     expect(mapHeaders(['Họ và Tên Đại Biểu / Đầu Mối *', 'Hộp Thư Điện Tử (Email)', 'Cơ quan']).fields).toEqual({ name: 0, email: 1, organization: 2 });
@@ -47,8 +47,10 @@ describe('a preview never reads a column silently in place of another (m4c B22)'
 
 describe('cells', () => {
   it.each([
-    ['VIP', 'VIP'], ['vip', 'VIP'], ['Sở ngành', 'SoNganh'], ['SoNganh', 'SoNganh'], ['Khối Sở ban ngành & Quận huyện', 'SoNganh'], ['Khối Sở, ban, ngành & Xã, phường', 'SoNganh'],
-    ['Doanh nghiệp', 'DoanhNghiep'], ['Doanh nghiệp & HTX', 'DoanhNghiep'], ['Quốc tế', 'QuocTe'], ['Khách Quốc tế / Ngoại giao', 'QuocTe'], ['Báo chí', 'BaoChi'], ['Báo chí, Truyền hình', 'BaoChi'],
+    ['TW', 'DaiBieuTW'], ['Đại biểu Trung ương', 'DaiBieuTW'], ['Tỉnh', 'DaiBieuTinh'], ['Đại biểu Tỉnh, Thành', 'DaiBieuTinh'],
+    ['Hà Nội', 'DaiBieuHaNoi'], ['Đại biểu Hà Nội', 'DaiBieuHaNoi'], ['VIP', 'DaiBieuHaNoi'], ['Sở ngành', 'DaiBieuHaNoi'], ['SoNganh', 'DaiBieuHaNoi'],
+    ['Doanh nghiệp', 'DoanhNghiep'], ['Doanh nghiệp & HTX', 'DoanhNghiep'], ['Quốc tế', 'QuocTe'], ['Khách Quốc tế / Ngoại giao', 'QuocTe'],
+    ['Chuyên gia', 'ChuyenGia'], ['Chuyên gia, Trường & Viện', 'ChuyenGia'], ['Báo chí', 'BaoChi'], ['Báo chí, Truyền hình', 'BaoChi'],
   ])('group %s', (raw, expected) => expect(parseGroupCell(raw)).toBe(expected));
   it('writes an empty Mã Định Danh cell when a template row has no id', async () => {
     const csv = await serializeCsv([{ name: 'Trần Văn Mẫu', group: 'DoanhNghiep', organization: 'Công ty Mẫu', hasBanquet: false } as never], CONTACT_CSV_COLUMNS).text();
@@ -65,34 +67,33 @@ describe('previewContactImport', () => {
     const existing = guestIdentityKey({ name: 'Cũ', organization: 'Sở A', email: null, phone: '' });
     const text = [
       HEADER,
-      'Mới Một,VIP,Sở Mới,0912345678,mot@example.com,Có',
-      'Cũ,Sở ngành,Sở A,,,',
-      'Mới Một Bản Sao,VIP,Sở Mới,0900000000,MOT@example.com,',
-      'Thiếu cơ quan,VIP,,,,',
-      'Email xấu,VIP,Sở B,,khong-phai-email,',
-      'Nhóm lạ,Khác,Sở C,,,',
-      'Có tiệc lạ,VIP,Sở D,,,có thể',
-      'Điện thoại xấu,VIP,Sở E,abc,,',
+      'Mới Một,Đại biểu TW,Sở Mới,0912345678,mot@example.com',
+      'Cũ,Đại biểu Hà Nội,Sở A,,',
+      'Mới Một Bản Sao,Đại biểu TW,Sở Mới,0900000000,MOT@example.com',
+      'Thiếu cơ quan,Đại biểu TW,,,',
+      'Email xấu,Đại biểu TW,Sở B,,khong-phai-email',
+      'Nhóm lạ,Khác,Sở C,,',
+      'Điện thoại xấu,Đại biểu TW,Sở E,abc,',
     ].join('\n');
     const p = previewContactImport(text, opts({ existingKeys: new Set([existing]) }));
     expect(p.error).toBeNull();
-    expect(p.counts).toEqual({ total: 8, created: 1, duplicateExisting: 1, duplicateInFile: 1, invalid: 5 });
-    expect(p.rows.map((r) => r.status)).toEqual(['new', 'duplicate_existing', 'duplicate_in_file', 'invalid', 'invalid', 'invalid', 'invalid', 'invalid']);
+    expect(p.counts).toEqual({ total: 7, created: 1, duplicateExisting: 1, duplicateInFile: 1, invalid: 4 });
+    expect(p.rows.map((r) => r.status)).toEqual(['new', 'duplicate_existing', 'duplicate_in_file', 'invalid', 'invalid', 'invalid', 'invalid']);
   });
 
   it('says what is wrong with each invalid row, with its line number', () => {
-    const p = previewContactImport([HEADER, 'A,VIP,,,,', 'B,Khác,Sở,,,', 'C,VIP,Sở,,xấu,'].join('\n'), opts());
+    const p = previewContactImport([HEADER, 'A,Đại biểu TW,,,', 'B,Khác,Sở,,', 'C,Đại biểu TW,Sở,,xấu'].join('\n'), opts());
     expect(p.rows.map((r) => r.errors)).toEqual([
       ['Dòng 2: Cơ quan / doanh nghiệp: Nhập cơ quan / doanh nghiệp'],
-      ['Dòng 3: Nhóm đối tượng: "Khác" không có trong danh mục (VIP, Sở ngành, Doanh nghiệp, Quốc tế, Báo chí)'],
+      ['Dòng 3: Nhóm đối tượng: "Khác" không có trong danh mục (Đại biểu TW, Tỉnh/Thành, Hà Nội, Doanh nghiệp, Quốc tế, Chuyên gia, Báo chí)'],
       ['Dòng 4: Email: Email không hợp lệ (ví dụ daibieu@domain.vn)'],
     ]);
     expect(p.rows.every((r) => r.draft === null)).toBe(true);
   });
 
-  it('uses the default group for an empty group cell and the group default for an empty banquet cell', () => {
-    const p = previewContactImport(['Họ tên,Cơ quan,Nhóm,Tiệc', 'A,Sở 1,,', 'B,Sở 2,VIP,', 'C,Sở 3,Báo chí,Có'].join('\n'), opts({ defaultGroup: 'QuocTe' }));
-    expect(p.rows.map((r) => [r.draft?.group, r.draft?.hasBanquet])).toEqual([['QuocTe', false], ['VIP', true], ['BaoChi', true]]);
+  it('uses the default group for an empty group cell and always sets hasBanquet false in directory', () => {
+    const p = previewContactImport(['Họ tên,Cơ quan,Nhóm,Tiệc VIP', 'A,Sở 1,,', 'B,Sở 2,Đại biểu TW,Có', 'C,Sở 3,Báo chí,Có'].join('\n'), opts({ defaultGroup: 'QuocTe' }));
+    expect(p.rows.map((r) => [r.draft?.group, r.draft?.hasBanquet])).toEqual([['QuocTe', false], ['DaiBieuTW', false], ['BaoChi', false]]);
   });
 
   it('reads a leading-zero phone as text and a guarded cell back without its apostrophe', () => {

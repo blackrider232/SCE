@@ -12,7 +12,7 @@ import { legacyScanKey } from '@/core/checkin-code';
 import { combineVN, parseHHmm, parseInstant, parseIsoDate } from '@/core/dates';
 import { isDemoLegacyEvent, isDemoLegacyId, type ImportContext, type ImportIssue, type LegacyBlob, type LegacyImporter } from '@/core/legacy';
 import { foldVi, parseEmail } from '@/core/text';
-import type { GuestGroup, InviteStatus, RsvpStatus, SendMethod } from '@/core/vocab';
+import { GUEST_GROUPS, type GuestGroup, type InviteStatus, type RsvpStatus, type SendMethod } from '@/core/vocab';
 import { legacyImporter as progressImporter } from '@/features/progress/server';
 import { GUEST_GROUP_VALUES, RSVP_VALUES } from '../domain/schemas';
 
@@ -114,8 +114,21 @@ function parseGuests(blob: LegacyBlob, ctx: ImportContext): { guests: ParsedGues
       const legacyKey = key(rawId);
       if (legacyKey !== rawId) issue('coerced', rawId, `Mã khách mời "${rawId}" bị trùng trong sự kiện ${legacyEventId} (lỗi tạo mã cũ); "${name}" nhận mã ${legacyKey}. Sơ đồ chỗ ngồi và check-in cũ gắn với mã này thuộc về khách đầu tiên.`);
 
-      const group = GUEST_GROUP_VALUES.includes(raw.group as GuestGroup) ? (raw.group as GuestGroup) : 'DoanhNghiep';
-      if (group !== raw.group) issue('coerced', legacyKey, `Nhóm khách "${str(raw.group)}" của "${name}" không có trong danh mục; gán Doanh nghiệp.`);
+      const rawGroup = str(raw.group);
+      let group: GuestGroup = 'DoanhNghiep';
+      let isVip = raw.isVip === true;
+      if (GUEST_GROUP_VALUES.includes(rawGroup as GuestGroup)) {
+        group = rawGroup as GuestGroup;
+      } else if (rawGroup === 'VIP') {
+        group = 'DaiBieuHaNoi';
+        isVip = true;
+        issue('coerced', legacyKey, `Nhóm cũ "VIP" của "${name}" được chuyển sang ${GUEST_GROUPS[group].short} (đánh dấu Đại biểu VIP).`);
+      } else if (rawGroup === 'SoNganh') {
+        group = 'DaiBieuHaNoi';
+        issue('coerced', legacyKey, `Nhóm cũ "SoNganh" của "${name}" được chuyển sang ${GUEST_GROUPS[group].short}.`);
+      } else {
+        issue('coerced', legacyKey, `Nhóm khách "${rawGroup}" của "${name}" không có trong danh mục; gán Doanh nghiệp.`);
+      }
       const sendMethod = sendMethodOf(raw.sendMethod) ?? 'direct';
       if (sendMethodOf(raw.sendMethod) === null) issue('coerced', legacyKey, `Hình thức gửi "${str(raw.sendMethod)}" của "${name}" không đọc được; gán Đưa tận tay.`);
       const inviteStatus = inviteStatusOf(raw.inviteStatus) ?? 'pending';
@@ -155,6 +168,7 @@ function parseGuests(blob: LegacyBlob, ctx: ImportContext): { guests: ParsedGues
           legacy_id: legacyKey,
           name,
           guest_group: group,
+          is_vip: isVip,
           title: str(raw.title),
           organization: str(raw.organization),
           phone: str(raw.phone),

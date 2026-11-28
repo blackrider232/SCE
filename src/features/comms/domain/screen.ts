@@ -23,6 +23,7 @@ export interface GuestRecipient {
   title: string;
   organization: string;
   group: GuestGroup;
+  isVip: boolean;
   email: Email | null;
   rsvpStatus: RsvpStatus;
   seatCode: SeatCode | null;
