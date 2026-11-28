@@ -20,8 +20,8 @@ const STATUS_VIEWS: ReadonlyArray<{ value: StatusFilter; label: string }> = [
   { value: 'has_overdue', label: 'Có việc quá hạn' },
   { value: 'completed', label: 'Đã hoàn thành' },
 ];
-const TYPE_OPTIONS = [{ value: 'all', label: 'Tất cả' }, ...enumOptions(EVENT_TYPES).map((o) => ({ value: o.value, label: o.short }))];
-const DEPT_OPTIONS = [{ value: 'all', label: 'Tất cả' }, ...DEPARTMENTS.filter((d) => d.canChairEvents).map((d) => ({ value: d.name, label: d.shortName }))];
+const TYPE_OPTIONS = [{ value: 'all', label: 'Loại: Tất cả' }, ...enumOptions(EVENT_TYPES).map((o) => ({ value: o.value, label: o.short }))];
+const DEPT_OPTIONS = [{ value: 'all', label: 'Phòng: Tất cả' }, ...DEPARTMENTS.filter((d) => d.canChairEvents).map((d) => ({ value: d.name, label: d.shortName }))];
 
 export function EventsDashboard({ data, initialPopup }: { data: PlanScreenData; initialPopup: KpiPopup | null }) {
   return (
@@ -69,58 +69,62 @@ function Dashboard({ initialPopup }: { initialPopup: KpiPopup | null }) {
   const canCreate = data.createDepartments.length > 0;
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-2.5">
       <StatStrip
+        compact
         label="Số liệu tiến độ sự kiện"
         items={[
-          { id: 'upcoming', label: 'Sự kiện sắp tới', value: stats.upcomingEvents, caption: `Trên tổng ${stats.totalEvents} sự kiện`, onClick: () => setPopup('all') },
+          { id: 'upcoming', label: 'Sắp tới', value: `${stats.upcomingEvents}/${stats.totalEvents}`, caption: `Trên tổng ${stats.totalEvents} sự kiện`, onClick: () => setPopup('all') },
           {
-            id: 'daily', label: 'Cần báo cáo hằng ngày', value: stats.dailyReport, tone: stats.dailyReport > 0 ? 'amber' : undefined,
+            id: 'daily', label: 'Báo cáo ngày', value: stats.dailyReport, tone: stats.dailyReport > 0 ? 'amber' : undefined,
             caption: `Diễn ra trong ${settings.dailyReportThresholdDays} ngày làm việc tới`, onClick: () => setPopup('daily'),
           },
           {
-            id: 'completed', label: 'Bước việc hoàn thành', value: stats.upcomingDone, ofTotal: stats.upcomingSteps, caption: 'Của các sự kiện sắp tới',
-            progress: { value: stats.upcomingDone, max: stats.upcomingSteps }, onClick: () => setPopup('completed'),
+            id: 'completed', label: 'Bước xong', value: stats.upcomingDone, ofTotal: stats.upcomingSteps, caption: 'Của các sự kiện sắp tới',
+            onClick: () => setPopup('completed'),
           },
           {
-            id: 'overdue', label: 'Việc quá hạn', value: stats.overdueSteps, tone: stats.overdueSteps > 0 ? 'rose' : undefined,
+            id: 'overdue', label: 'Quá hạn', value: stats.overdueSteps, tone: stats.overdueSteps > 0 ? 'rose' : undefined,
             caption: 'Bước việc chưa xong đã qua hạn chót', onClick: () => setPopup('overdue'),
           },
         ]}
+        trailing={
+          <>
+            <MenuButton label="Xuất" icon="download" items={[
+              { id: 'xlsx', label: 'Xuất Excel', icon: 'file-spreadsheet', onSelect: () => void exportXlsx() },
+              { id: 'csv', label: 'Xuất CSV', icon: 'download', onSelect: exportCsv },
+              { id: 'print', label: 'In tổng hợp (A4)', icon: 'printer', href: '/events/summary' },
+            ]} />
+            {canCreate && <Button icon="plus" href="/events/new">Tạo sự kiện</Button>}
+          </>
+        }
       />
 
       <FilterBar
-        search={{ value: filter.q, onChange: (q) => changeFilter({ q }), placeholder: 'Tên sự kiện, nhóm việc, bước việc, cán bộ, ghi chú...' }}
+        compact
+        search={{ value: filter.q, onChange: (q) => changeFilter({ q }), placeholder: 'Tìm sự kiện, công việc, cán bộ...' }}
         filters={[
           { id: 'type', label: 'Loại hình', value: filter.type, options: TYPE_OPTIONS, onChange: (v) => changeFilter({ type: v as 'all' | EventType }) },
           { id: 'dept', label: 'Phòng chủ trì', value: filter.department, options: DEPT_OPTIONS, onChange: (v) => changeFilter({ department: v as 'all' | DepartmentName }) },
         ]}
         trailing={
           <>
-            {canCreate && <Button icon="plus" href="/events/new">Tạo sự kiện</Button>}
-            <MenuButton label="Xuất" icon="download" items={[
-              { id: 'xlsx', label: 'Xuất Excel', icon: 'file-spreadsheet', onSelect: () => void exportXlsx() },
-              { id: 'csv', label: 'Xuất CSV', icon: 'download', onSelect: exportCsv },
-              { id: 'print', label: 'In tổng hợp (A4)', icon: 'printer', href: '/events/summary' },
-            ]} />
+            <div className="min-w-0 max-w-full">
+              <Tabs
+                variant="segmented"
+                value={filter.status}
+                onChange={(status) => changeFilter({ status: status as StatusFilter })}
+                items={STATUS_VIEWS.map((o) => ({ id: o.value, label: o.label, count: filterSummaries(summaries, { ...filter, status: o.value }).length }))}
+              />
+            </div>
+            {filtered && (
+              <Button variant="ghost" icon="x" onClick={() => changeFilter(NO_FILTER)}>
+                Xóa bộ lọc ({visible.length}/{summaries.length})
+              </Button>
+            )}
           </>
         }
       />
-
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="min-w-0 max-w-full">
-          <Tabs
-            variant="segmented"
-            value={filter.status}
-            onChange={(status) => changeFilter({ status: status as StatusFilter })}
-            items={STATUS_VIEWS.map((o) => ({ id: o.value, label: o.label, count: filterSummaries(summaries, { ...filter, status: o.value }).length }))}
-          />
-        </div>
-        <p className="flex items-center gap-2 text-sm text-ink-muted" aria-live="polite">
-          {visible.length}/{summaries.length} sự kiện
-          {filtered && <Button variant="ghost" icon="x" onClick={() => changeFilter(NO_FILTER)}>Xóa bộ lọc</Button>}
-        </p>
-      </div>
 
       {visible.length === 0 ? (
         <div className="rounded-card border border-line bg-surface">

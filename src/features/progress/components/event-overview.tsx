@@ -55,25 +55,14 @@ function Overview({ guests }: { guests: OverviewGuests | null }) {
   ];
 
   return (
-    <article aria-label={event.name} className="space-y-4">
-      <div className="flex flex-wrap items-center gap-2">
-        <div className="flex w-full flex-wrap items-center gap-2 text-sm text-ink-2 sm:w-auto sm:flex-1">
-          <StatusBadge registry={EVENT_TYPES} value={event.type} size="sm" />
-          {isToday && <Badge tone="emerald" pulse>Hôm nay diễn ra</Badge>}
-          {summary.inDailyWindow && !isToday && <Badge tone="amber" icon="bell">Báo cáo hằng ngày</Badge>}
-          {summary.complete && <Badge tone="emerald" icon="check">Đã hoàn thành</Badge>}
-          <span className={summary.inDailyWindow ? 'text-warning-ink' : 'text-ink-muted'}>{isToday ? 'Hôm nay' : formatCountdown(summary.countdown)}</span>
-        </div>
-        <Button href={planHref} icon="list-check">Mở kế hoạch</Button>
-        {actions.length > 0 && <MenuButton label="Thao tác" items={actions} />}
-      </div>
-
+    <article aria-label={event.name} className="space-y-2.5">
       <StatStrip
+        compact
         label="Số liệu của sự kiện"
         items={[
           {
             id: 'progress', label: 'Tiến độ', value: progress.done, ofTotal: progress.total, caption: `${progress.percent}% bước việc đã xong`,
-            progress: { value: progress.done, max: progress.total }, href: planHref,
+            href: planHref,
           },
           {
             id: 'overdue', label: 'Việc quá hạn', value: progress.overdue, tone: progress.overdue > 0 ? 'rose' : undefined,
@@ -90,6 +79,17 @@ function Overview({ guests }: { guests: OverviewGuests | null }) {
             },
           ] : []),
         ]}
+        trailing={
+          <div className="flex flex-wrap items-center gap-2 text-xs text-ink-2">
+            <StatusBadge registry={EVENT_TYPES} value={event.type} size="sm" />
+            {isToday && <Badge tone="emerald" pulse>Hôm nay diễn ra</Badge>}
+            {summary.inDailyWindow && !isToday && <Badge tone="amber" icon="bell">Báo cáo hằng ngày</Badge>}
+            {summary.complete && <Badge tone="emerald" icon="check">Đã hoàn thành</Badge>}
+            <span className={summary.inDailyWindow ? 'text-warning-ink' : 'text-ink-muted'}>{isToday ? 'Hôm nay' : formatCountdown(summary.countdown)}</span>
+            <Button href={planHref} icon="list-check">Mở kế hoạch</Button>
+            {actions.length > 0 && <MenuButton label="Thao tác" items={actions} />}
+          </div>
+        }
       />
 
       <div className="grid gap-4 lg:grid-cols-5">

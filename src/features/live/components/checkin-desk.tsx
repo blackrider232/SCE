@@ -127,14 +127,14 @@ export function CheckinDesk({ data, can: allowed, online, onOpen }: Props) {
 
   const vipLeft = Math.max(0, k.vipTotal - k.vipCheckedIn);
   return (
-    <div className="space-y-3 max-md:pb-20">
+    <div className="space-y-2.5 max-md:pb-20">
       <div className="max-md:hidden">
         <StatStrip
+          compact
           label="Số liệu check-in"
           items={[
             {
               id: 'checked-in', label: 'Đã check-in', value: k.checkedIn, ofTotal: k.expected,
-              progress: { value: k.checkedIn, max: Math.max(k.expected, 1) },
               caption: `${k.expected - k.checkedIn} khách tham dự chưa đến${event.targetGuests > 0 ? ` • mục tiêu ${event.targetGuests} khách` : ''}`,
             },
             {
@@ -157,6 +157,7 @@ export function CheckinDesk({ data, can: allowed, online, onOpen }: Props) {
       </p>
 
       <FilterBar
+        compact
         search={{
           value: filter.q, onChange: (q) => setFilter({ ...filter, q }), onSubmit: (q) => void onEnter(q),
           label: 'Tìm hoặc quét mã', placeholder: 'Tên, cơ quan, số điện thoại hoặc mã thẻ (Enter để check-in)',

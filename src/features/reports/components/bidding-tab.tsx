@@ -191,8 +191,9 @@ export function BiddingTab({ data }: { data: ReportsScreenData }) {
           </div>
         </section>
       )}
-      {packages.length > 0 && <StatStrip label="Tổng hợp gói thầu" items={totalsStrip(biddingTotals(shown), packages.length)} />}
+      {packages.length > 0 && <StatStrip compact label="Tổng hợp gói thầu" items={totalsStrip(biddingTotals(shown), packages.length)} />}
       <FilterBar
+        compact
         search={{ value: query, onChange: setQuery, placeholder: 'Mã, tên gói, nhà thầu, phòng', label: 'Tìm gói thầu' }}
         filters={[{ id: 'status', label: 'Tiến độ hợp đồng', value: status, onChange: setStatus, options: [{ value: ALL, label: 'Tất cả' }, ...STATUS_OPTIONS] }]}
         trailing={

@@ -135,7 +135,7 @@ export function DirectoryScreen({ contacts, canAdmin, events }: DirectoryScreenP
   );
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-2.5">
       {contacts.length === 0 ? (
         <div className="rounded-card border border-line bg-surface">
           <EmptyState
@@ -154,6 +154,7 @@ export function DirectoryScreen({ contacts, canAdmin, events }: DirectoryScreenP
       ) : (
         <>
           <FilterBar
+            compact
             search={{ value: q, onChange: (v) => { setQ(v); setShown(PAGE); }, placeholder: 'Họ tên, chức danh, cơ quan, điện thoại, email...' }}
             filters={[{ id: 'group', label: 'Nhóm khách', value: group, onChange: (v) => { setGroup(v); setShown(PAGE); }, options: groupOptions }]}
             trailing={trailing}

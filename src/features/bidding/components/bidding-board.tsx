@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useMemo, useState } from 'react';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import {
   Badge, Button, Checkbox, DateInput, EmptyState, FilterBar, Icon, IconButton, MenuButton, ProgressBar, RowMenu, StatStrip, cn, downloadXlsx, useDialogs, xlsxSheet,
   type RowMenuItem,
@@ -134,51 +134,51 @@ export function BiddingBoard({ data, today, me, perms, officers }: BiddingBoardP
 
   const confirm = (title: string, text: string, label = 'Xóa', tone: 'danger' | 'primary' = 'danger') => dialogs.confirm({ title, text, confirmLabel: label, tone });
 
+  const hasDateFilter = Boolean(filter.fromDate || filter.toDate);
+  const dateLabel = hasDateFilter
+    ? `${filter.fromDate ? formatVNDate(filter.fromDate) : '...'} – ${filter.toDate ? formatVNDate(filter.toDate) : '...'}`
+    : 'Lọc ngày';
+
   return (
-    <div className="space-y-4">
+    <div className="space-y-2.5">
       <StatStrip
+        compact
         label="Số liệu đấu thầu"
         items={[
-          { id: 'missions', label: 'Nhiệm vụ đang triển khai', value: figures.missions, onClick: () => set({ quick: 'all' }) },
-          { id: 'doing', label: 'Gói thầu đang thực hiện', value: figures.doing, tone: 'blue', onClick: () => quick('doing') },
-          { id: 'overdue', label: 'Chậm tiến độ', value: figures.overdue, tone: 'red', caption: figures.overdue > 0 ? 'Có bước quá hạn chót' : 'Không có', onClick: () => quick('overdue') },
-          { id: 'done', label: 'Đã xong', value: figures.done, tone: 'emerald', onClick: () => quick('done') },
+          { id: 'missions', label: 'Nhiệm vụ', value: figures.missions, active: filter.quick === 'all', onClick: () => set({ quick: 'all' }) },
+          { id: 'doing', label: 'Đang làm', value: figures.doing, tone: 'blue', active: filter.quick === 'doing', onClick: () => quick('doing') },
+          { id: 'overdue', label: 'Chậm tiến độ', value: figures.overdue, tone: 'red', active: filter.quick === 'overdue', caption: figures.overdue > 0 ? 'Có bước quá hạn chót' : 'Không có', onClick: () => quick('overdue') },
+          { id: 'done', label: 'Đã xong', value: figures.done, tone: 'emerald', active: filter.quick === 'done', onClick: () => quick('done') },
         ]}
+        trailing={
+          <>
+            <MenuButton label="Xuất" icon="download" items={[
+              { id: 'xlsx', label: 'Excel theo bộ lọc hiện tại', icon: 'file-spreadsheet', onSelect: exportXlsx },
+              { id: 'print', label: 'In báo cáo tình hình đấu thầu', icon: 'printer', href: '/bidding/print' },
+            ]} />
+            {perms.work && <Button icon="plus" onClick={() => setOpen({ kind: 'mission', mission: null })}>Tạo nhiệm vụ</Button>}
+          </>
+        }
       />
       <FilterBar
-        search={{ value: filter.q, onChange: (q) => set({ q }), placeholder: 'Nhiệm vụ, gói thầu, nhà thầu, ghi chú, tên bước' }}
+        compact
+        search={{ value: filter.q, onChange: (q) => set({ q }), placeholder: 'Tìm nhiệm vụ, gói thầu, nhà thầu, ghi chú...' }}
         filters={[
           ...(perms.departmentScope === null ? [{ id: 'dept', label: 'Phòng', value: scopedFilter.department, onChange: (department: string) => set({ department }), options: [{ value: '', label: 'Tất cả phòng' }, ...DEPARTMENTS.filter((d) => d.canChairEvents).map((d) => ({ value: d.name, label: d.shortName }))] }] : []),
-          ...(perms.ownerScope === null ? [{ id: 'owner', label: 'Chuyên viên', value: scopedFilter.owner, onChange: (owner: string) => set({ owner }), options: [{ value: '', label: 'Tất cả' }, ...owners.map((o) => ({ value: o, label: o }))] }] : []),
+          ...(perms.ownerScope === null ? [{ id: 'owner', label: 'Chuyên viên', value: scopedFilter.owner, onChange: (owner: string) => set({ owner }), options: [{ value: '', label: 'Chuyên viên: Tất cả' }, ...owners.map((o) => ({ value: o, label: o }))] }] : []),
           { id: 'shelf', label: 'Hồ sơ', value: filter.shelf, onChange: (s) => set({ shelf: s as Shelf }), options: [{ value: 'active', label: 'Đang chạy' }, { value: 'archived', label: 'Lưu trữ' }, { value: 'all', label: 'Tất cả' }] },
         ]}
+        trailing={
+          <>
+            <DateFilterPopover fromDate={filter.fromDate ?? ''} toDate={filter.toDate ?? ''} label={dateLabel} active={hasDateFilter} onChange={set} />
+            <div role="group" aria-label="Chế độ hiển thị cây công việc" className="inline-flex h-9 items-center rounded-control border border-control-border bg-surface p-0.5">
+              <IconButton icon="chevron-right" label="Thu gọn tất cả" pressed={viewMode === 'collapse'} onClick={() => applyViewMode('collapse')} />
+              <IconButton icon="layers" label="Mở rộng nhiệm vụ" pressed={viewMode === 'missions'} onClick={() => applyViewMode('missions')} />
+              <IconButton icon="chevron-down" label="Mở rộng toàn bộ chi tiết" pressed={viewMode === 'all'} onClick={() => applyViewMode('all')} />
+            </div>
+          </>
+        }
       />
-      <div className="flex flex-wrap items-end gap-2">
-        <div className="flex flex-wrap items-center gap-1.5">
-          <Button type="button" variant="ghost" icon="chevron-right" pressed={viewMode === 'collapse'} onClick={() => applyViewMode('collapse')}>Thu gọn tất cả</Button>
-          <Button type="button" variant="ghost" icon="layers" pressed={viewMode === 'missions'} onClick={() => applyViewMode('missions')}>Mở rộng nhiệm vụ</Button>
-          <Button type="button" variant="ghost" icon="chevron-down" pressed={viewMode === 'all'} onClick={() => applyViewMode('all')}>Mở rộng toàn bộ chi tiết</Button>
-        </div>
-        <div className="flex flex-wrap items-center gap-2 text-xs text-ink-muted">
-          <label htmlFor="bid-filter-from" className="font-medium">Hạn bước từ</label>
-          <div className="w-36">
-            <DateInput id="bid-filter-from" name="fromDate" value={filter.fromDate ?? ''} onChange={(fromDate) => set({ fromDate })} />
-          </div>
-          <label htmlFor="bid-filter-to" className="font-medium">đến</label>
-          <div className="w-36">
-            <DateInput id="bid-filter-to" name="toDate" value={filter.toDate ?? ''} onChange={(toDate) => set({ toDate })} />
-          </div>
-          {(filter.fromDate || filter.toDate) && (
-            <Button type="button" variant="ghost" onClick={() => set({ fromDate: '', toDate: '' })}>Xóa ngày</Button>
-          )}
-        </div>
-        <span className="flex-1" />
-        <MenuButton label="Xuất" icon="download" items={[
-          { id: 'xlsx', label: 'Excel theo bộ lọc hiện tại', icon: 'file-spreadsheet', onSelect: exportXlsx },
-          { id: 'print', label: 'In báo cáo tình hình đấu thầu', icon: 'printer', href: '/bidding/print' },
-        ]} />
-        {perms.work && <Button icon="plus" onClick={() => setOpen({ kind: 'mission', mission: null })}>Tạo nhiệm vụ</Button>}
-      </div>
 
       {shown.length === 0 ? (
         <div className="rounded-card border border-line bg-surface">
@@ -187,7 +187,7 @@ export function BiddingBoard({ data, today, me, perms, officers }: BiddingBoardP
             : <EmptyState icon="search" title="Không có gói thầu phù hợp" text="Thử từ khóa khác hoặc bỏ bớt bộ lọc." />}
         </div>
       ) : (
-        <div className="space-y-4">
+        <div className="space-y-3">
           {shown.map((m) => (
             <section key={m.mission.id} aria-label={m.mission.name} className="overflow-hidden rounded-card border border-line bg-surface shadow-card">
               <header className="flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3">
@@ -507,5 +507,68 @@ function StepRow({
         )}
       </div>
     </li>
+  );
+}
+
+function DateFilterPopover({ fromDate, toDate, label, active, onChange }: {
+  fromDate: IsoDate | '';
+  toDate: IsoDate | '';
+  label: string;
+  active: boolean;
+  onChange: (patch: Partial<BoardFilter>) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const rootRef = useRef<HTMLDivElement>(null);
+  const panelId = useId();
+
+  useEffect(() => {
+    if (!open) return;
+    const onDown = (e: MouseEvent) => {
+      if (rootRef.current && !rootRef.current.contains(e.target as Node)) setOpen(false);
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setOpen(false);
+    };
+    document.addEventListener('mousedown', onDown);
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('mousedown', onDown);
+      document.removeEventListener('keydown', onKey);
+    };
+  }, [open]);
+
+  return (
+    <div ref={rootRef} className="relative">
+      <Button
+        type="button"
+        variant={active ? 'secondary' : 'ghost'}
+        icon="calendar"
+        pressed={open || active}
+        onClick={() => setOpen((v) => !v)}
+      >
+        {label}
+      </Button>
+      {open && (
+        <div id={panelId} role="region" aria-label="Lọc theo hạn chót bước" className="absolute right-0 top-full z-30 mt-1.5 w-80 rounded-card border border-line bg-surface p-3 shadow-pop">
+          <p className="mb-2 text-xs font-semibold text-ink">Lọc theo hạn chót bước (dd/mm/yyyy)</p>
+          <div className="grid grid-cols-2 gap-2">
+            <div>
+              <label htmlFor="bid-filter-from" className="mb-1 block text-xs text-ink-muted">Từ ngày</label>
+              <DateInput id="bid-filter-from" name="fromDate" value={fromDate} onChange={(next) => onChange({ fromDate: next })} />
+            </div>
+            <div>
+              <label htmlFor="bid-filter-to" className="mb-1 block text-xs text-ink-muted">Đến ngày</label>
+              <DateInput id="bid-filter-to" name="toDate" value={toDate} onChange={(next) => onChange({ toDate: next })} />
+            </div>
+          </div>
+          <div className="mt-3 flex items-center justify-between gap-2">
+            {active
+              ? <Button type="button" variant="ghost" onClick={() => onChange({ fromDate: '', toDate: '' })}>Xóa ngày</Button>
+              : <span />}
+            <Button type="button" variant="secondary" onClick={() => setOpen(false)}>Đóng</Button>
+          </div>
+        </div>
+      )}
+    </div>
   );
 }

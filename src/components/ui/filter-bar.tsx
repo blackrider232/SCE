@@ -7,14 +7,14 @@ import { controlClass, filterLabelClass } from './control-class';
 import { SelectFrame, selectClass } from './select-frame';
 import { cn } from './shadcn/utils';
 
-export function FilterBar({ search, filters, trailing }: FilterBarProps) {
+export function FilterBar({ search, filters, trailing, compact }: FilterBarProps) {
   const searchId = useId();
   return (
-    <search className="flex flex-wrap items-end gap-x-3 gap-y-2">
-      <div className="min-w-0 flex-1 basis-56">
-        <label htmlFor={searchId} className={`mb-1 ${filterLabelClass}`}>{search.label ?? 'Tìm kiếm'}</label>
+    <search className={cn('flex flex-wrap gap-x-2.5 gap-y-2', compact ? 'items-center' : 'items-end gap-x-3')}>
+      <div className={cn('min-w-0 flex-1', compact ? 'basis-52' : 'basis-56')}>
+        <label htmlFor={searchId} className={compact ? 'sr-only' : `mb-1 ${filterLabelClass}`}>{search.label ?? 'Tìm kiếm'}</label>
         <div className="relative">
-          <span className="pointer-events-none absolute inset-y-0 left-4 flex items-center text-ink-muted">
+          <span className={cn('pointer-events-none absolute inset-y-0 flex items-center text-ink-muted', compact ? 'left-3' : 'left-4')}>
             <Icon name="search" size={16} />
           </span>
           <input
@@ -33,25 +33,25 @@ export function FilterBar({ search, filters, trailing }: FilterBarProps) {
             autoCorrect="off"
             autoCapitalize="none"
             spellCheck={false}
-            className={cn(controlClass, 'pl-10')}
+            className={cn(controlClass, compact ? 'h-9 pl-9 text-sm' : 'pl-10')}
           />
         </div>
       </div>
       {filters?.map((f) => (
-        <FilterSelect key={f.id} filter={f} />
+        <FilterSelect key={f.id} filter={f} compact={compact} />
       ))}
-      {trailing && <div className="flex flex-wrap items-center gap-2">{trailing}</div>}
+      {trailing && <div className={cn('flex flex-wrap items-center', compact ? 'gap-1.5' : 'gap-2')}>{trailing}</div>}
     </search>
   );
 }
 
-function FilterSelect({ filter }: { filter: NonNullable<FilterBarProps['filters']>[number] }) {
+function FilterSelect({ filter, compact }: { filter: NonNullable<FilterBarProps['filters']>[number]; compact?: boolean }) {
   const id = useId();
   return (
-    <div className="min-w-36 flex-1 basis-40 sm:flex-none">
-      <label htmlFor={id} className={`mb-1 ${filterLabelClass}`}>{filter.label}</label>
+    <div className={compact ? 'min-w-0 flex-none' : 'min-w-36 flex-1 basis-40 sm:flex-none'}>
+      <label htmlFor={id} className={compact ? 'sr-only' : `mb-1 ${filterLabelClass}`}>{filter.label}</label>
       <SelectFrame>
-        <select id={id} value={filter.value} onChange={(e) => filter.onChange(e.target.value)} className={selectClass}>
+        <select id={id} value={filter.value} onChange={(e) => filter.onChange(e.target.value)} className={cn(selectClass, compact && 'h-9 text-sm')}>
           {filter.options.map((o) => (
             <option key={o.value} value={o.value}>{o.label}</option>
           ))}

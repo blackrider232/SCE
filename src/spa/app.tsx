@@ -191,7 +191,7 @@ function EventScopedFrame({
     actions.push(<PrintLink key="progress:print-plan" href={`/events/${chrome.id}/plan/print`} label="In kế hoạch" />);
   }
   return (
-    <div className="space-y-4">
+    <div className="space-y-2.5">
       <EventHeader
         title={chrome.name}
         meta={chrome.meta}

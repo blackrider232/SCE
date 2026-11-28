@@ -221,6 +221,7 @@ export function FormPage({ data }: { data: FormScreenData }) {
       {/* Figures count answers on the Form, not guests: one guest can answer twice and a stranger can answer too. */}
       {data.responses.length > 0 && (
         <StatStrip
+          compact
           label="Số liệu phản hồi Google Form"
           items={[
             { id: 'all', label: 'Phản hồi đã nhận', value: data.responses.length, caption: 'Lượt trả lời trên Form, không phải số khách' },
@@ -247,6 +248,7 @@ export function FormPage({ data }: { data: FormScreenData }) {
         <div className="space-y-3">
           {data.responses.length > 0 && (
             <FilterBar
+              compact
               search={{ value: q, onChange: setQ, placeholder: 'Tìm theo tên, email, cơ quan...' }}
               trailing={<Button variant="secondary" icon="file-spreadsheet" onClick={() => void exportXlsx()}>Xuất Excel</Button>}
             />

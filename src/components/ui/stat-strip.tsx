@@ -43,8 +43,43 @@ function Cell({ item }: { item: StatItem }) {
   return <div className={cls}>{body}</div>;
 }
 
-/** Headline figures as one bordered band of cells: denser and calmer than a row of cards. */
-export function StatStrip({ items, label }: StatStripProps) {
+function CompactPill({ item }: { item: StatItem }) {
+  const interactive = Boolean(item.onClick || item.href);
+  const body = (
+    <>
+      {item.tone && <span data-tone={item.tone} aria-hidden="true" className="size-2 shrink-0 rounded-full bg-(--tone-solid)" />}
+      <span>{item.label}</span>
+      <span className="font-semibold tabular-nums text-ink">{item.value}</span>
+      {item.ofTotal !== undefined && <span className="tabular-nums text-ink-muted">/ {item.ofTotal}</span>}
+      {item.caption && <span className="sr-only"> {item.caption}</span>}
+    </>
+  );
+  const cls = cn(
+    'inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium transition-colors',
+    item.active ? 'border-primary bg-selected text-link' : 'border-line bg-surface text-ink-2 shadow-card',
+    interactive && !item.active && 'hover:bg-surface-2 hover:text-ink',
+  );
+  if (item.href) return <Link href={item.href} title={item.caption} className={cls}>{body}</Link>;
+  if (item.onClick) return <button type="button" onClick={item.onClick} title={item.caption} aria-pressed={item.active || undefined} className={cls}>{body}</button>;
+  return <div title={item.caption} className={cls}>{body}</div>;
+}
+
+/** Headline figures as one bordered band of cells, or a compact inline pill strip with trailing actions. */
+export function StatStrip({ items, label, compact, trailing }: StatStripProps) {
+  if (compact) {
+    return (
+      <section aria-label={label} className="flex flex-wrap items-center gap-2">
+        <ul className="flex min-w-0 flex-wrap items-center gap-1.5">
+          {items.map((item) => (
+            <li key={item.id} className="min-w-0">
+              <CompactPill item={item} />
+            </li>
+          ))}
+        </ul>
+        {trailing && <div className="ml-auto flex shrink-0 flex-wrap items-center gap-2">{trailing}</div>}
+      </section>
+    );
+  }
   return (
     <section aria-label={label} className="overflow-hidden rounded-card border border-line bg-surface shadow-card">
       {/* Cell rules are right and bottom shadows; the band clips the ones on its outer edge, so a short last row stays clean. */}

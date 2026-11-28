@@ -237,6 +237,8 @@ export interface StatItem {
   /** Clickable cells open a dialog or a filtered view. */
   onClick?: () => void;
   href?: string;
+  /** Marks the pill as currently selected when used as a quick filter. */
+  active?: boolean;
 }
 /**
  * Headline figures of a screen as one compact band of cells, instead of a row of cards.
@@ -246,6 +248,10 @@ export interface StatStripProps {
   items: ReadonlyArray<StatItem>;
   /** Accessible name of the band, e.g. 'Số liệu khách mời'. */
   label: string;
+  /** Render as a 1-row horizontal pill strip instead of full-height cards. */
+  compact?: boolean;
+  /** Optional right-aligned actions placed on the same row in compact mode. */
+  trailing?: ReactNode;
 }
 export interface EmptyStateProps {
   icon: IconName;
@@ -291,6 +297,8 @@ export interface FilterBarProps {
   search: { value: string; onChange: (v: string) => void; placeholder: string; label?: string; /** Enter in the search box, for a bar that searches on demand instead of on every keystroke. */ onSubmit?: (v: string) => void };
   filters?: ReadonlyArray<{ id: string; label: string; value: string; options: ReadonlyArray<{ value: string; label: string }>; onChange: (v: string) => void }>;
   trailing?: ReactNode;
+  /** Single-row dense bar: hides vertical label rows with sr-only and tightens control heights. */
+  compact?: boolean;
 }
 
 // ---------- forms ----------

@@ -20,10 +20,10 @@ export function PageHeader({
 }) {
   return (
     <div data-shell className="px-4 sm:px-6">
-      <div className="flex flex-wrap items-end gap-x-4 gap-y-2 pb-4 pt-4">
-        <div className="min-w-0 flex-1 basis-72">
-          <h1 className="text-xl font-bold leading-8 tracking-tight text-ink sm:truncate sm:text-2xl">{title}</h1>
-          {subtitle && <p className="mt-0.5 line-clamp-2 max-w-3xl text-sm text-ink-muted">{subtitle}</p>}
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 pb-2 pt-2.5">
+        <div className="flex min-w-0 flex-1 basis-72 flex-wrap items-baseline gap-x-3 gap-y-0.5">
+          <h1 className="text-lg font-bold leading-7 tracking-tight text-ink sm:truncate sm:text-xl">{title}</h1>
+          {subtitle && <p className="hidden truncate text-xs text-ink-muted 2xl:inline">{subtitle}</p>}
         </div>
         <div className="flex shrink-0 flex-wrap items-center gap-1">
           {badge}
@@ -31,7 +31,7 @@ export function PageHeader({
           {headerActions.length > 0 && <div className="ml-1 flex flex-wrap items-center gap-2">{headerActions}</div>}
         </div>
       </div>
-      {subTabs && <div className="mb-4">{subTabs}</div>}
+      {subTabs && <div className="mb-2.5">{subTabs}</div>}
     </div>
   );
 }

@@ -7,6 +7,7 @@ import { FilterBar } from '../filter-bar';
 import { Icon } from '../icons';
 import { KpiCard } from '../kpi-card';
 import { ProgressBar, progressPercent } from '../progress-bar';
+import { StatStrip } from '../stat-strip';
 import { LinkTabs, Tabs } from '../tabs';
 import { renderUi } from './helpers';
 
@@ -127,6 +128,36 @@ describe('FilterBar', () => {
     expect(onSubmit).not.toHaveBeenCalled();
     await user.keyboard('{Enter}');
     expect(onSubmit).toHaveBeenCalledExactlyOnceWith('an');
+  });
+
+  it('compact mode keeps accessible labels on search and selects while rendering StatStrip compact pills with trailing actions', async () => {
+    const picked = vi.fn();
+    const { user } = renderUi(
+      <>
+        <StatStrip
+          compact
+          label="Số liệu"
+          items={[
+            { id: 'a', label: 'Đang làm', value: 5, active: true, onClick: picked },
+            { id: 'b', label: 'Đã xong', value: 8, ofTotal: 10, caption: 'Tổng cộng' },
+          ]}
+          trailing={<button type="button">Tạo mới</button>}
+        />
+        <FilterBar
+          compact
+          search={{ value: '', onChange: () => {}, placeholder: 'Tìm nhanh' }}
+          filters={[{ id: 'g', label: 'Nhóm', value: 'all', options: [{ value: 'all', label: 'Tất cả' }], onChange: () => {} }]}
+        />
+      </>,
+    );
+    await user.click(screen.getByRole('button', { name: /Đang làm/ }));
+    expect(picked).toHaveBeenCalledTimes(1);
+    expect(screen.getByText('/ 10')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Tạo mới' })).toBeInTheDocument();
+    expect(screen.getByRole('searchbox', { name: 'Tìm kiếm' })).toBeInTheDocument();
+    expect(screen.getByRole('combobox', { name: 'Nhóm' })).toBeInTheDocument();
+    expect(screen.getByText('Tìm kiếm')).toHaveClass('sr-only');
+    expect(screen.getByText('Nhóm')).toHaveClass('sr-only');
   });
 });
 

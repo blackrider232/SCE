@@ -124,6 +124,7 @@ export function MediaTab({ data }: { data: ReportsScreenData }) {
     <div className="space-y-6">
       <ListSection title="Tin bài và phóng sự" count={data.clippings.length}>
         <FilterBar
+          compact
           search={{ value: query, onChange: setQuery, placeholder: 'Tiêu đề, cơ quan báo chí, phóng viên', label: 'Tìm tin bài' }}
           filters={[{ id: 'type', label: 'Loại hình', value: type, onChange: setType, options: [{ value: 'all', label: 'Tất cả loại hình' }, ...TYPE_OPTIONS] }]}
           trailing={

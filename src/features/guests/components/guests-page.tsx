@@ -251,10 +251,8 @@ export function GuestsPage({ data, initialPopup }: { data: GuestScreenData; init
     </>
   );
 
-  // One toolbar over the table: the page's actions, or, while rows are selected, what can be done to them.
-  const actions = (
+  const headerActions = (
     <>
-      <span className="text-sm text-ink-muted" aria-live="polite">{filtered ? `Đang hiển thị ${rows.length} / ${kpis.total} khách mời` : `${kpis.total} khách mời`}</span>
       <Button variant="secondary" icon="printer" href={`${guestsHref}/namecards`}>Biển tên & thẻ</Button>
       {canWrite && data.canReadDirectory && <Button variant="secondary" icon="contact" href={`${guestsHref}?import=1`}>Nhập từ danh bạ</Button>}
       <MenuButton
@@ -269,26 +267,53 @@ export function GuestsPage({ data, initialPopup }: { data: GuestScreenData; init
     </>
   );
 
+  const vipCount = count(roster, 'vip');
   const emptyRoster = roster.length === 0;
   return (
-    <div className="space-y-4">
-      {!emptyRoster && <StatStrip label="Số liệu khách mời" items={stats} />}
+    <div className="space-y-2.5">
+      {!emptyRoster && <StatStrip compact label="Số liệu khách mời" items={stats} trailing={selectedRows.length === 0 ? headerActions : undefined} />}
 
       <FilterBar
-        search={{ value: filter.q, onChange: (q) => setFilter({ ...filter, q }), placeholder: 'Tìm theo họ tên, chức danh, cơ quan, điện thoại...' }}
+        compact
+        search={{ value: filter.q, onChange: (q) => setFilter({ ...filter, q }), placeholder: 'Tìm họ tên, chức danh, cơ quan, điện thoại...' }}
         filters={[
           { id: 'group', label: 'Nhóm', value: filter.group, options: GROUP_FILTER, onChange: (v) => setFilter({ ...filter, group: v as GuestFilter['group'] }) },
           { id: 'rsvp', label: 'Phản hồi', value: filter.rsvp, options: RSVP_FILTER, onChange: (v) => setFilter({ ...filter, rsvp: v as GuestFilter['rsvp'] }) },
           { id: 'view', label: 'Hiển thị', value: view, options: VIEWS.map(({ value, label }) => ({ value, label })), onChange: (v) => setView(v as View) },
         ]}
+        trailing={
+          <>
+            {!emptyRoster && (
+              <Button
+                type="button"
+                variant={view === 'vip' ? 'primary' : 'secondary'}
+                icon="star"
+                pressed={view === 'vip'}
+                onClick={() => setView(view === 'vip' ? 'all' : 'vip')}
+              >
+                {`Đại biểu VIP (${vipCount})`}
+              </Button>
+            )}
+            {emptyRoster && headerActions}
+          </>
+        }
       />
       <DataTable
         rows={rows}
         columns={columns}
         rowKey={(g) => g.id}
+        numbered
         stickyHeader
         selection={canSelect ? { selected, onChange: setSelected } : undefined}
-        toolbar={bulkBar || actions}
+        toolbar={
+          bulkBar ||
+          (filtered ? (
+            <div className="flex items-center gap-2 text-xs text-ink-muted" aria-live="polite">
+              <span>{`Đang hiển thị ${rows.length} / ${kpis.total} khách mời`}</span>
+              <Button variant="ghost" icon="x" onClick={() => show('all')}>Bỏ lọc</Button>
+            </div>
+          ) : undefined)
+        }
         empty={
           emptyRoster
             ? {

@@ -29,7 +29,7 @@ export default async function EventLayout({ children, params }: { children: Reac
   }));
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-2.5">
       <EventHeader
         title={event.name}
         meta={[`${formatVNDate(event.eventDate, { weekday: true })}, ${event.eventTime}`, event.location, event.department].filter(Boolean)}

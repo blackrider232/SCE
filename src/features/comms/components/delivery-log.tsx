@@ -105,6 +105,7 @@ export function DeliveryLog({ data }: { data: DeliveryLogData }) {
       <InvitationTabs eventId={data.event.id} active="log" />
       {data.rows.length > 0 && (
         <StatStrip
+          compact
           label="Số liệu nhật ký gửi"
           items={[
             { id: 'all', label: 'Thư đã ghi nhận', value: data.rows.length, caption: queued > 0 ? `${queued} đang gửi` : `${data.campaigns.length} đợt gửi`, onClick: () => pick('all') },
@@ -122,6 +123,7 @@ export function DeliveryLog({ data }: { data: DeliveryLogData }) {
       {data.rows.length > 0 && (
         <>
           <FilterBar
+            compact
             trailing={
               failedCampaign && data.canSend ? (
                 <Button icon="refresh" href={`/events/${data.event.id}/invitations?retry=${failedCampaign}`}>Gửi lại thư lỗi</Button>

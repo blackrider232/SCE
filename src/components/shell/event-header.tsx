@@ -18,10 +18,10 @@ export function EventHeader({
 }) {
   return (
     <section aria-label="Thông tin sự kiện" className="rounded-card border border-line bg-surface px-4 shadow-card sm:px-5">
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 py-3.5">
-        <div className="flex min-w-0 flex-1 basis-64 items-start gap-3">
-          <span className="mt-0.5 flex size-10 shrink-0 items-center justify-center rounded-control bg-selected text-link">
-            <Icon name="calendar-check" size={20} />
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 py-2">
+        <div className="flex min-w-0 flex-1 basis-64 items-center gap-2.5">
+          <span className="flex size-8 shrink-0 items-center justify-center rounded-control bg-selected text-link">
+            <Icon name="calendar-check" size={16} />
           </span>
           <div className="min-w-0">
           <h2 className="text-md font-semibold text-ink">{title}</h2>
@@ -34,7 +34,7 @@ export function EventHeader({
         </div>
         {actions && actions.length > 0 && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
       </div>
-      {tabs && <div className="pb-4">{tabs}</div>}
+      {tabs && <div className="pb-2.5">{tabs}</div>}
     </section>
   );
 }

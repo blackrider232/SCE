@@ -54,7 +54,7 @@ export function DashboardTab({ data }: { data: ReportsScreenData }) {
           Chưa đọc được dữ liệu của phân hệ {data.missing.join(', ')}. Các số liệu tổng hợp sẽ hiển thị khi phân hệ hoạt động.
         </Alert>
       ) : (
-        <StatStrip label="Số liệu tổng hợp của sự kiện" items={headline(data, f)} />
+        <StatStrip compact label="Số liệu tổng hợp của sự kiện" items={headline(data, f)} />
       )}
       <SectionCard title="Tiến độ theo nhóm công việc" subtitle={`${data.groups.length} nhóm công việc của sự kiện`} icon="layers">
         {data.groups.length === 0 ? (

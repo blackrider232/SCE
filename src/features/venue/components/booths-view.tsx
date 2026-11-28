@@ -161,6 +161,7 @@ function BoothList({ data, onOpen }: { data: BoothsScreenData; onOpen: (b: Booth
   return (
     <div className="space-y-3">
       <FilterBar
+        compact
         search={{ value: filter.q, onChange: (q) => setFilter({ ...filter, q }), placeholder: 'Mã gian, doanh nghiệp, sản phẩm...' }}
         filters={[
           { id: 'status', label: 'Trạng thái', value: filter.status, options: STATUS_FILTERS, onChange: (v) => setFilter({ ...filter, status: v as BoothFilter['status'] }) },
