@@ -47,6 +47,17 @@ describe('useCommand', () => {
     expect(notes).toEqual([]);
   });
 
+  it('skips router.refresh when refresh: false is passed for read-only queries', async () => {
+    dispatch.mockResolvedValueOnce({ ok: true, value: ['hit'] });
+    const { result } = hooks();
+    let value: unknown;
+    await act(async () => {
+      value = await result.current.run('directory.search' as never, {} as never, { undoable: false, refresh: false });
+    });
+    expect(value).toEqual(['hit']);
+    expect(refresh).not.toHaveBeenCalled();
+  });
+
   it('always toasts failures; a conflict warns and reloads (core B15)', async () => {
     dispatch.mockResolvedValueOnce({ ok: false, kind: 'conflict', message: 'Dữ liệu đã được người khác cập nhật. Đang tải lại…' });
     dispatch.mockResolvedValueOnce({ ok: false, kind: 'forbidden', message: 'Bạn không có quyền thực hiện thao tác này.' });

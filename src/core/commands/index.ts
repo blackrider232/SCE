@@ -121,6 +121,8 @@ export interface RunOptions {
   success?: string;
   /** Pushes result.inverse on the per-session undo stack (depth 30). Default true for mutations. */
   undoable?: boolean;
+  /** Calls router.refresh() on success. Default true; pass false for read-only queries. */
+  refresh?: boolean;
 }
 /**
  * Client hooks. Both call dispatch, toast failures (conflict -> "Dữ liệu đã được

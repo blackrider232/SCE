@@ -38,6 +38,7 @@ const show = (d: GuestScreenData) => renderUi(withAppContext(<GuestsPage data={d
 
 beforeEach(() => {
   dispatch.mockReset();
+  router.refresh.mockReset();
   router.push.mockReset();
   router.replace.mockReset();
 });
@@ -81,6 +82,7 @@ describe('the add-guest form looks people up in the directory', () => {
     await user.click(option);
 
     expect(dispatch).toHaveBeenCalledWith('directory.search', expect.objectContaining({ q: 'tran' }));
+    expect(router.refresh).not.toHaveBeenCalled();
     expect(within(dialog).getByLabelText(/^Họ và tên/)).toHaveValue('Bà Trần Thị 1');
     expect(within(dialog).getByLabelText(/Cơ quan \/ đơn vị công tác/)).toHaveValue('Sở Mẫu 1');
     expect(within(dialog).getByLabelText(/Chức danh/)).toHaveValue('Giám đốc');
@@ -135,6 +137,7 @@ describe('"Nhập từ danh bạ" copies directory contacts into the event', () 
     expect(within(dialog).getByText('Bà Trần Thị 1')).toBeInTheDocument();
     expect(within(dialog).getByText('Bà Trần Thị 2')).toBeInTheDocument();
     await waitFor(() => expect(dispatch).toHaveBeenCalledWith('directory.eventMatches', { eventId: EVENT }));
+    expect(router.refresh).not.toHaveBeenCalled();
     await user.click(within(dialog).getByRole('button', { name: 'Hủy' }));
     expect(router.replace).toHaveBeenCalledWith(`/events/${EVENT}/guests`, { scroll: false });
     expect(screen.queryByRole('dialog')).toBeNull();

@@ -107,7 +107,7 @@ export function DeskProvider({ eventId, hall, online, children }: { eventId: Eve
   const scan = useCallback(async (raw: string): Promise<ScanDone | null> => {
     const code = raw.trim();
     if (!code) return null;
-    const outcome = await run('live.scan', { eventId, raw: code }, { undoable: false });
+    const outcome = await run('live.scan', { eventId, raw: code }, { undoable: false, refresh: false });
     if (!outcome) {
       fail();
       return null;

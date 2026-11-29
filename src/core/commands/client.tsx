@@ -82,7 +82,7 @@ export function useCommandResult(): <K extends CommandId>(id: K, input: InputOf<
       if (result.inverse && opts?.undoable !== false) {
         setHistory({ undo: [...history.undo, result.inverse].slice(-UNDO_DEPTH), redo: [] });
       }
-      router.refresh();
+      if (opts?.refresh !== false) router.refresh();
       return result;
     },
     [feedback, router],

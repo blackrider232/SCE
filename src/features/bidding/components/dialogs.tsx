@@ -678,7 +678,7 @@ export function ActivityDialog({ pkg, onClose }: { pkg: BidPackage; onClose: () 
   const [items, setItems] = useState<ReadonlyArray<Activity> | null>(null);
   useEffect(() => {
     let live = true;
-    void run('bidding.packages.activity', { id: pkg.id }, { undoable: false }).then((r) => live && setItems(r ?? []));
+    void run('bidding.packages.activity', { id: pkg.id }, { undoable: false, refresh: false }).then((r) => live && setItems(r ?? []));
     return () => { live = false; };
   }, [pkg.id, run]);
   return (

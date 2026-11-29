@@ -24,7 +24,7 @@ export function useContactSearch(limit: number) {
       const key = `${group ?? ''}|${limit}|${q}`;
       const hit = cache.current.get(key);
       if (hit) return hit;
-      const found = await run('directory.search', { q, ...(group ? { group } : {}), limit }, { undoable: false });
+      const found = await run('directory.search', { q, ...(group ? { group } : {}), limit }, { undoable: false, refresh: false });
       if (!found) throw new Error('search failed');
       if (cache.current.size > 100) cache.current.clear();
       cache.current.set(key, found);

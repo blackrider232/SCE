@@ -503,16 +503,23 @@ function renderRouteContent(payload: RoutePayload, actor: Actor): { isPrint: boo
 export function SpaApp() {
   const [loc, setLoc] = useState(currentLocationParts);
   const [refreshTick, setRefreshTick] = useState(0);
+  const [bootstrapRefreshTick, setBootstrapRefreshTick] = useState(0);
   const [authTick, setAuthTick] = useState(0);
   const [bootstrapState, setBootstrapState] = useState<{
-    tick: number;
+    authTick: number;
     data: BootstrapPayload | null;
     error: string | null;
-  }>({ tick: -1, data: null, error: null });
-  const bootstrap = bootstrapState.tick === authTick ? bootstrapState.data : null;
-  const bootstrapError = bootstrapState.tick === authTick ? bootstrapState.error : null;
-  const [routeState, setRouteState] = useState<{ key: string; payload: RoutePayload | null; error: string | null }>({
-    key: '',
+  }>({ authTick: -1, data: null, error: null });
+  const bootstrap = bootstrapState.authTick === authTick ? bootstrapState.data : null;
+  const bootstrapError = bootstrapState.authTick === authTick ? bootstrapState.error : null;
+  const [routeState, setRouteState] = useState<{
+    location: string;
+    authTick: number;
+    payload: RoutePayload | null;
+    error: string | null;
+  }>({
+    location: '',
+    authTick: -1,
     payload: null,
     error: null,
   });
@@ -556,7 +563,7 @@ export function SpaApp() {
       replace: (href, opts) => navigate(href, 'replace', opts?.scroll !== false),
       back: () => window.history.back(),
       refresh: () => {
-        setAuthTick((n) => n + 1);
+        setBootstrapRefreshTick((n) => n + 1);
         setRefreshTick((n) => n + 1);
       },
       prefetch: () => {},
@@ -570,13 +577,13 @@ export function SpaApp() {
       try {
         if (isDemoMode()) {
           const data = await demoBootstrap();
-          if (!cancelled) setBootstrapState({ tick: authTick, data, error: null });
+          if (!cancelled) setBootstrapState({ authTick, data, error: null });
           return;
         }
         if (!getNasToken()) {
           if (!cancelled) {
             setBootstrapState({
-              tick: authTick,
+              authTick,
               data: {
                 gate: { kind: 'login' },
                 app: null,
@@ -590,14 +597,18 @@ export function SpaApp() {
           return;
         }
         const data = await nasFetchJson<BootstrapPayload>('/api/rpc/bootstrap');
-        if (!cancelled) setBootstrapState({ tick: authTick, data, error: null });
+        if (!cancelled) setBootstrapState({ authTick, data, error: null });
       } catch (err) {
         if (!cancelled) {
-          setBootstrapState({
-            tick: authTick,
-            data: null,
-            error: err instanceof Error ? err.message : 'Không kết nối được tới máy chủ Synology NAS.',
-          });
+          setBootstrapState((prev) =>
+            prev.authTick === authTick && prev.data
+              ? prev
+              : {
+                  authTick,
+                  data: null,
+                  error: err instanceof Error ? err.message : 'Không kết nối được tới máy chủ Synology NAS.',
+                },
+          );
         }
       }
     };
@@ -605,10 +616,11 @@ export function SpaApp() {
     return () => {
       cancelled = true;
     };
-  }, [authTick]);
+  }, [authTick, bootstrapRefreshTick]);
 
   const gate: Gate = useMemo(() => bootstrap?.gate ?? { kind: 'login' }, [bootstrap]);
-  const routeKey = `${loc.pathname}?${loc.search}#${refreshTick}#${authTick}`;
+  const locationKey = `${loc.pathname}?${loc.search}`;
+  const isAuthed = bootstrap?.gate.kind === 'ok';
   const isSpecialRoute = loc.pathname === '/dev/kit' || loc.pathname === '/dev/role' || AUTH_PATHS.has(loc.pathname);
 
   // 2. Enforce auth gate redirects & route-level redirects cleanly
@@ -655,7 +667,7 @@ export function SpaApp() {
 
   // 3. Load page data when authenticated & on a workspace/print route
   useEffect(() => {
-    if (!bootstrap || bootstrap.gate.kind !== 'ok' || isSpecialRoute) return;
+    if (!isAuthed || isSpecialRoute) return;
     let cancelled = false;
     const spRecord = searchToRecord(loc.search);
     const loadPage = async () => {
@@ -671,14 +683,19 @@ export function SpaApp() {
           navigate(data.to, 'replace');
           return;
         }
-        setRouteState({ key: routeKey, payload: data, error: null });
+        setRouteState({ location: locationKey, authTick, payload: data, error: null });
       } catch (err) {
         if (!cancelled) {
-          setRouteState({
-            key: routeKey,
-            payload: null,
-            error: err instanceof Error ? err.message : 'Không tải được dữ liệu trang.',
-          });
+          setRouteState((prev) =>
+            prev.location === locationKey && prev.authTick === authTick && prev.payload
+              ? prev
+              : {
+                  location: locationKey,
+                  authTick,
+                  payload: null,
+                  error: err instanceof Error ? err.message : 'Không tải được dữ liệu trang.',
+                },
+          );
         }
       }
     };
@@ -686,7 +703,7 @@ export function SpaApp() {
     return () => {
       cancelled = true;
     };
-  }, [bootstrap, isSpecialRoute, loc.pathname, loc.search, navigate, routeKey]);
+  }, [authTick, isAuthed, isSpecialRoute, loc.pathname, loc.search, locationKey, navigate, refreshTick]);
 
   const content = (): ReactNode => {
     if (loc.pathname === '/dev/kit') {
@@ -825,8 +842,8 @@ export function SpaApp() {
     const model = buildClientShellModel(bootstrap.app.actor, appCtx);
     const slots = buildClientSlots(bootstrap.badges);
 
-    const payload = routeState.key === routeKey ? routeState.payload : null;
-    const pageError = routeState.key === routeKey ? routeState.error : null;
+    const payload = routeState.location === locationKey && routeState.authTick === authTick ? routeState.payload : null;
+    const pageError = routeState.location === locationKey && routeState.authTick === authTick ? routeState.error : null;
 
     if (pageError) {
       return (

@@ -28,7 +28,7 @@ export function BackupsScreen({ backups, canRestore }: { backups: ReadonlyArray<
   };
 
   const download = async (b: BackupSummary) => {
-    const r = await run('core.backups.download', { id: b.id });
+    const r = await run('core.backups.download', { id: b.id }, { undoable: false, refresh: false });
     if (!r) return;
     downloadBlob(new Blob([JSON.stringify(r.data, null, 2)], { type: 'application/json' }), r.fileName);
     toast.success(`Đã tải bản #${b.id} về máy`);

@@ -74,7 +74,7 @@ export function BatchImportDialog({
 
   useEffect(() => {
     let live = true;
-    void run('directory.eventMatches', { eventId }, { undoable: false }).then((r) => {
+    void run('directory.eventMatches', { eventId }, { undoable: false, refresh: false }).then((r) => {
       if (!live) return;
       if (r) setExisting(new Set(r.existingIds));
       else setFailed(true);
