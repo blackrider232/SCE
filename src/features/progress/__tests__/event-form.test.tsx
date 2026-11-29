@@ -98,13 +98,14 @@ describe('event wizard default department (m2 §1.7, review finding 4)', () => {
     await user.click(screen.getByRole('button', { name: /Tạo sự kiện/ }));
 
     await waitFor(() => expect(onDone).toHaveBeenCalledTimes(1));
-    expect(dispatch).toHaveBeenCalledTimes(1);
-    expect(dispatch).toHaveBeenCalledWith('progress.createEvent', expect.objectContaining({
+    expect(dispatch).toHaveBeenCalledTimes(2);
+    expect(dispatch).toHaveBeenNthCalledWith(1, 'progress.createEvent', expect.objectContaining({
       draft: expect.objectContaining({
         name: 'Sự kiện ngoài hội trường',
         location: 'Khách sạn JW Marriott Hà Nội',
       }),
     }));
+    expect(dispatch).toHaveBeenNthCalledWith(2, 'comms.provisionForm', expect.objectContaining({ eventId: expect.any(String) }));
   });
 });
 
@@ -200,7 +201,7 @@ describe('NewEvent 2-step wizard: work-group assignment gate', () => {
 
     // Now finish creating the event
     await user.click(screen.getByRole('button', { name: /Hoàn tất & Tạo sự kiện/ }));
-    await waitFor(() => expect(dispatch).toHaveBeenCalledTimes(3));
+    await waitFor(() => expect(dispatch).toHaveBeenCalledTimes(4));
 
     expect(dispatch).toHaveBeenNthCalledWith(1, 'progress.createEvent', expect.objectContaining({
       draft: expect.objectContaining({
@@ -228,6 +229,7 @@ describe('NewEvent 2-step wizard: work-group assignment gate', () => {
       templateId: HALL_NCC.id,
       seats: 'release',
     });
+    expect(dispatch).toHaveBeenNthCalledWith(4, 'comms.provisionForm', { eventId: createdId.id });
     expect(push).toHaveBeenCalledWith(`/events/${createdId.id}/plan`);
   });
 });

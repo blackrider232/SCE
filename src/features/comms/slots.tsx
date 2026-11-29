@@ -2,14 +2,23 @@
 
 import { requestContext } from '@/core/auth/server';
 import { defineSlots } from '@/core/registry';
+import { FormProvisionerAdmin } from './components/form-provisioner-admin';
 import { MailboxesAdmin } from './components/mailboxes-admin';
-import { mailboxesScreenData } from './server/screen-data';
+import { formProvisionerScreenData, mailboxesScreenData } from './server/screen-data';
 
 async function MailboxesSection() {
   const ctx = await requestContext();
   return <MailboxesAdmin data={await mailboxesScreenData(ctx)} />;
 }
 
+async function FormProvisionerSection() {
+  const ctx = await requestContext();
+  return <FormProvisionerAdmin data={await formProvisionerScreenData(ctx)} />;
+}
+
 export const commsSlots = defineSlots('comms', {
-  settingsSections: [{ id: 'mailboxes', order: 50, permission: 'comms.mailboxes.admin', render: MailboxesSection }],
+  settingsSections: [
+    { id: 'mailboxes', order: 50, permission: 'comms.mailboxes.admin', render: MailboxesSection },
+    { id: 'form-provisioner', order: 60, permission: 'comms.mailboxes.admin', render: FormProvisionerSection },
+  ],
 });

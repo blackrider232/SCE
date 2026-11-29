@@ -44,10 +44,28 @@ export const mailboxesTable = defineTable<MailboxRow>({
   }),
 });
 
+export interface FormProvisionerRow extends BaseRow {
+  id: string;
+  webAppUrl: SafeUrl | null;
+  sharedSecret: string | null;
+}
+export const formProvisionerTable = defineTable<FormProvisionerRow>({
+  name: 'sce_tcsk_form_provisioner',
+  owner: 'comms',
+  eventScoped: false,
+  row: z.object({
+    ...managed,
+    id: z.string(),
+    webAppUrl: z.string().nullable().transform((v) => v as SafeUrl | null),
+    sharedSecret: z.string().nullable(),
+  }),
+});
+
 export interface FormRow extends BaseRow {
   id: string;
   eventId: EventId;
   formUrl: SafeUrl | null;
+  formEditUrl: SafeUrl | null;
   sheetCsvUrl: SafeUrl | null;
   autoSync: boolean;
   autoAddNewGuests: boolean;
@@ -69,6 +87,7 @@ export const formsTable = defineTable<FormRow>({
     id: z.string(),
     eventId,
     formUrl: z.string().nullable().transform((v) => v as SafeUrl | null),
+    formEditUrl: z.string().nullable().optional().transform((v) => (v ?? null) as SafeUrl | null),
     sheetCsvUrl: z.string().nullable().transform((v) => v as SafeUrl | null),
     autoSync: z.boolean(),
     autoAddNewGuests: z.boolean(),

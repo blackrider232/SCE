@@ -3,7 +3,7 @@ import type { Instant } from '@/core/brand';
 import { detectColumns, type ColumnMap } from '../domain/columns';
 import { CsvError, parseCsv } from '../domain/csv';
 import { detectDateOrder, parseColumnMap, parseResponseRow, parseSheetTimestamp } from '../domain/responses';
-import { isSheetCsvUrl, parseFormUrl, toSheetCsvUrl } from '../domain/sheet-url';
+import { isSheetCsvUrl, parseAppsScriptUrl, parseFormUrl, toSheetCsvUrl, toSheetViewUrl } from '../domain/sheet-url';
 
 describe('parseCsv', () => {
   it.each([
@@ -68,6 +68,20 @@ describe('toSheetCsvUrl', () => {
     expect(parseFormUrl('http://forms.gle/abc')).toBeNull();
     expect(parseFormUrl('https://evil.com/forms/x')).toBeNull();
     expect(parseFormUrl('javascript:alert(1)')).toBeNull();
+  });
+  it('converts CSV export URLs into friendly Google Sheet view URLs', () => {
+    expect(toSheetViewUrl(`https://docs.google.com/spreadsheets/d/${ID}/export?format=csv&gid=123` as never)).toBe(
+      `https://docs.google.com/spreadsheets/d/${ID}/edit#gid=123`,
+    );
+    expect(toSheetViewUrl(`https://docs.google.com/spreadsheets/d/e/2PACX-${ID}/pub?output=csv&gid=5&single=true` as never)).toBe(
+      `https://docs.google.com/spreadsheets/d/e/2PACX-${ID}/pubhtml?gid=5&single=true`,
+    );
+    expect(toSheetViewUrl(null)).toBeNull();
+  });
+  it('accepts only https://script.google.com Web App URLs', () => {
+    expect(parseAppsScriptUrl('https://script.google.com/macros/s/abc123/exec')).toBe('https://script.google.com/macros/s/abc123/exec');
+    expect(parseAppsScriptUrl('https://evil.com/macros/s/abc/exec')).toBeNull();
+    expect(parseAppsScriptUrl('http://script.google.com/macros/s/abc/exec')).toBeNull();
   });
 });
 

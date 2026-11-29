@@ -20,6 +20,7 @@ export const devSeed: DevSeed = async (db, { id }) => {
   await db.table(formsTable).insert({
     eventId: id('Event', 'progress-dev') as EventId,
     formUrl: 'https://forms.gle/devFormExample' as SafeUrl,
+    formEditUrl: null,
     sheetCsvUrl: DEV_SHEET_URL as SafeUrl,
     autoSync: false,
     autoAddNewGuests: false,

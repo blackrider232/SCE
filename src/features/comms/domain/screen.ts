@@ -82,7 +82,9 @@ export interface DeliveryLogData {
 
 export interface FormView {
   formUrl: SafeUrl | null;
+  formEditUrl: SafeUrl | null;
   sheetCsvUrl: SafeUrl | null;
+  sheetViewUrl: SafeUrl | null;
   autoSync: boolean;
   autoAddNewGuests: boolean;
   /** The saved map, or null when the columns are detected from the headers. */
@@ -124,6 +126,8 @@ export interface FormScreenData {
   /** For placing a response by hand. */
   guests: ReadonlyArray<{ id: GuestId; name: string; organization: string; email: Email | null; phone: string }>;
   canManage: boolean;
+  isAdmin: boolean;
+  provisionerConfigured: boolean;
   /** A scheduled server sync can run (a system identity and CRON_SECRET); until then auto sync is labelled as not working. */
   serverSync: boolean;
 }
@@ -131,6 +135,13 @@ export interface FormScreenData {
 export interface MailboxesScreenData {
   mailboxes: ReadonlyArray<SenderMailbox & { id: MailboxId }>;
   googleClientId: string | null;
+}
+
+export interface FormProvisionerScreenData {
+  webAppUrl: SafeUrl | null;
+  sharedSecret: string | null;
+  version: Version | null;
+  envConfigured: boolean;
 }
 
 /** A response no rule could place, waiting for a person: no guest, or no readable time. */

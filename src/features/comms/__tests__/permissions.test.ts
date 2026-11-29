@@ -3,8 +3,9 @@ import { newId, type Email, type EventId, type Version } from '@/core/brand';
 import type { CommandId } from '@/core/commands';
 import { PTDN, testActor } from '@/core/testing/actors';
 import { commands } from '../server/commands';
+import { fakeFormProvisioner } from '../server/form-provisioner';
 import { fakeSheetSource } from '../server/sheet-source';
-import { harness, xtdtUser } from './harness';
+import { admin, harness, xtdtUser } from './harness';
 
 // Every role holds comms.read, comms.send and comms.rsvp.manage alike, so no actor in the matrix tells them apart.
 // This stands in for a role that lacks exactly one, and shows each command asks for its own permission.
@@ -24,6 +25,7 @@ const SHEET_CSV_URL = 'https://docs.google.com/spreadsheets/d/1AbCdEfGhIjKlMnOpQ
 const answering = () => fakeSheetSource({ [SHEET_CSV_URL]: 'Dấu thời gian,Họ và tên,Email,Xác nhận tham dự\n04/11/2026 10:00:00,An,an@a.vn,Có' });
 const EVENT_COMMANDS = {
   saveForm: 'comms.rsvp.manage',
+  provisionForm: 'comms.rsvp.manage',
   saveColumnMap: 'comms.rsvp.manage',
   saveAnswerLabels: 'comms.rsvp.manage',
   syncForm: 'comms.rsvp.manage',
@@ -45,6 +47,7 @@ async function fixture() {
   const claim = (await h.ok(xtdtUser, 'comms.startCampaign', { eventId, senderEmail: 'btc@x.vn' as Email, subject: 's', body: '<p>a</p>', attachQr: false, runToken: RUN, takeOver: false, recipients: [{ guestId: null, email: 'a@x.vn' as Email, recipientName: '' }] })).value;
   const inputs: Record<keyof typeof EVENT_COMMANDS, unknown> = {
     saveForm: { eventId, version: form.version + 2, config: { formUrl: 'https://forms.gle/x', sheetUrl: SHEET, autoSync: true, autoAddNewGuests: false } },
+    provisionForm: { eventId },
     saveColumnMap: { eventId, version: form.version + 2, columnMap: { name: 0, email: 1 } },
     saveAnswerLabels: { eventId, version: form.version + 2, labels: { 'Có, tôi sẽ tham dự': 'confirmed' } },
     syncForm: { eventId },
@@ -69,7 +72,7 @@ const state = (h: ReturnType<typeof harness>) => ({
 
 describe('every event command asks for its own permission', () => {
   it('covers every command of the feature', () => {
-    expect(Object.keys(commands).sort()).toEqual([...Object.keys(EVENT_COMMANDS), 'deleteMailbox', 'restoreMailbox', 'saveMailbox'].sort());
+    expect(Object.keys(commands).sort()).toEqual([...Object.keys(EVENT_COMMANDS), 'deleteMailbox', 'restoreMailbox', 'saveFormProvisioner', 'saveMailbox'].sort());
   });
 
   it.each(Object.entries(EVENT_COMMANDS))('comms.%s is refused without %s, with RLS bypassed, and writes nothing', async (verb, perm) => {
@@ -120,5 +123,39 @@ describe('every event command asks for its own permission', () => {
     expect((h.rows('sce_tcsk_email_deliveries') as Array<{ status: string }>).map((d) => d.status)).toEqual(['sent']);
     expect(await h.guest(eventId, g.id)).toMatchObject({ inviteStatus: 'pending' });
     expect(h.audits().at(-1)!.summary).toContain('chưa cập nhật được trạng thái giấy mời của 1 khách, cần cập nhật thủ công');
+  });
+
+  it('saveFormProvisioner is Admin-only and provisionForm saves formUrl, formEditUrl and sheetCsvUrl', async () => {
+    const provisioner = fakeFormProvisioner();
+    const h = harness({ provisioner });
+    const eventId = await h.createEvent();
+
+    const denied = await h.run(xtdtUser, 'comms.saveFormProvisioner', {
+      version: null,
+      draft: { webAppUrl: 'https://script.google.com/macros/s/abc/exec' as never, sharedSecret: 'sec' },
+    });
+    expect(denied).toMatchObject({ ok: false, kind: 'forbidden' });
+
+    await h.ok(admin, 'comms.saveFormProvisioner', {
+      version: null,
+      draft: { webAppUrl: 'https://script.google.com/macros/s/abc/exec' as never, sharedSecret: 'sec' },
+    });
+
+    const created = await h.ok(xtdtUser, 'comms.provisionForm', { eventId });
+    expect(created.value).toMatchObject({
+      status: 'created',
+      formUrl: expect.stringMatching(/^https:\/\/docs\.google\.com\/forms\/d\/e\/dev-/),
+      formEditUrl: expect.stringMatching(/^https:\/\/docs\.google\.com\/forms\/d\/dev-.*\/edit$/),
+      sheetCsvUrl: expect.stringMatching(/^https:\/\/docs\.google\.com\/spreadsheets\/d\/dev.*\/export\?format=csv$/),
+    });
+    expect(provisioner.calls).toHaveLength(1);
+    expect(provisioner.calls[0]!.config).toEqual({
+      webAppUrl: 'https://script.google.com/macros/s/abc/exec',
+      secret: 'sec',
+    });
+
+    const second = await h.ok(xtdtUser, 'comms.provisionForm', { eventId });
+    expect(second.value.status).toBe('exists');
+    expect(provisioner.calls).toHaveLength(1);
   });
 });

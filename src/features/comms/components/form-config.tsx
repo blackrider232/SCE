@@ -15,7 +15,13 @@ export function FormConfigCard({ eventId, form, canManage, serverSync }: { event
   const run = useCommand();
   const toast = useToast();
   const f = useZodForm(formConfigSchema, {
-    defaultValues: { formUrl: form?.formUrl ?? '', sheetUrl: form?.sheetCsvUrl ?? '', autoSync: form?.autoSync ?? false, autoAddNewGuests: form?.autoAddNewGuests ?? false },
+    defaultValues: {
+      formUrl: form?.formUrl ?? '',
+      formEditUrl: form?.formEditUrl ?? '',
+      sheetUrl: form?.sheetCsvUrl ?? '',
+      autoSync: form?.autoSync ?? false,
+      autoAddNewGuests: form?.autoAddNewGuests ?? false,
+    },
   });
   const save = async (config: z.output<typeof formConfigSchema>) => {
     await run('comms.saveForm', { eventId, version: form?.version ?? null, config }, { success: 'Đã lưu cấu hình Google Form' });
@@ -56,6 +62,9 @@ export function FormConfigCard({ eventId, form, canManage, serverSync }: { event
             <TextInput name="sheetUrl" type="url" placeholder="https://docs.google.com/spreadsheets/d/.../edit#gid=0" />
           </FormField>
         </div>
+        <FormField label="Link chỉnh sửa Google Form (tùy chọn cho Admin)" name="formEditUrl" hint="Dùng để mở trực tiếp trang chỉnh sửa biểu mẫu cho sự kiện nhập thủ công.">
+          <TextInput name="formEditUrl" type="url" placeholder="https://docs.google.com/forms/d/.../edit" />
+        </FormField>
         <div className="grid items-start gap-x-4 gap-y-1 lg:grid-cols-2">
           {serverSync ? (
             <Checkbox name="autoSync" label="Tự động kiểm tra mỗi 5 phút" description="Máy chủ đồng bộ theo lịch, kể cả khi không ai mở phần mềm." />

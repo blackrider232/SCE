@@ -112,6 +112,8 @@ export function NewEvent({
         );
       }
 
+      await run('comms.provisionForm', { eventId: id }, { undoable: false, refresh: false });
+
       toast.success(`Đã tạo sự kiện "${draft.name}" và phân công đủ ${normalizedGroups.length} nhóm việc!`);
       router.push(`/events/${id}/plan`);
     } finally {

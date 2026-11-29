@@ -3,12 +3,12 @@
  * Chức năng: Nhận thông tin sự kiện qua POST -> Tự động tạo Google Form chuẩn RSVP,
  * tạo Google Sheet lưu phản hồi, gắn Form -> Sheet và bật quyền xem công khai (CSV sync).
  *
- * Cách triển khai:
+ * Cách triển khai (Quản trị viên thực hiện 1 lần cho toàn hệ thống):
  * 1. Truy cập https://script.google.com -> Dự án mới.
  * 2. Dán toàn bộ mã này vào Code.gs.
  * 3. (Tùy chọn bảo mật) Vào Project Settings -> Script properties -> thêm key SCE_PROVISION_SECRET.
  * 4. Bấm Deploy -> New deployment -> Web app -> Execute as: "Me" -> Who has access: "Anyone".
- * 5. Sao chép Web App URL dán vào mục "Tự động tạo Google Form & Google Sheets" trên phần mềm SCE.
+ * 5. Vào mục "Quản trị → Hòm thư gửi thư" (/admin/settings/integrations) trên phần mềm SCE và dán Web App URL.
  */
 
 function doPost(e) {
@@ -67,7 +67,15 @@ function doPost(e) {
     var ss = SpreadsheetApp.create('Phản hồi RSVP - ' + eventName);
     form.setDestination(FormApp.DestinationType.SPREADSHEET, ss.getId());
 
-    // Bật quyền xem cho bất kỳ ai có liên kết để phần mềm SCE đọc được dữ liệu phản hồi CSV
+    // Bật quyền chỉnh sửa cho biểu mẫu để chuyên viên bấm "Chỉnh sửa link đăng ký đại biểu" sửa trực tiếp
+    DriveApp.getFileById(form.getId()).setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.EDIT);
+    if (payload.editorEmail) {
+      try {
+        form.addEditor(String(payload.editorEmail).trim());
+      } catch (ignore) {}
+    }
+
+    // Bật quyền xem cho bất kỳ ai có liên kết để phần mềm SCE đọc được dữ liệu phản hồi CSV và chuyên viên mở xem Sheet
     DriveApp.getFileById(ss.getId()).setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
 
     return jsonOut({

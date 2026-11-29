@@ -6,21 +6,24 @@
 
 import { createHash } from 'node:crypto';
 import { z } from 'zod';
-import { newId, type EventId, type GuestId, type Instant } from '@/core/brand';
+import { newId, type EventId, type GuestId, type Instant, type SafeUrl } from '@/core/brand';
 import { CommandError, type CommandContext, type CommandSpec, type InputOf, type OutputOf } from '@/core/commands';
+import { formatVNDate } from '@/core/dates';
 import { DbError, type DraftOf } from '@/core/db';
 import { normalizePhone } from '@/core/text';
 import { readRoster, type GuestDraft, type RosterEntry } from '@/features/guests/server';
+import { readEvent } from '@/features/progress/server';
 import { normalizeAnswer, readRsvpAnswer, substituteName, type AnswerLabels, type AnswerStatus, type RsvpReading } from '../domain/answers';
 import { canIdentify, detectColumns, hasPhrase, words } from '../domain/columns';
 import { CsvError, parseCsv } from '../domain/csv';
 import { buildMatchIndex, matchResponse, type MatchIndex } from '../domain/matching';
 import { detectDateOrder, parseAnswerLabels, parseColumnMap, parseResponseRow } from '../domain/responses';
 import type { SyncReport } from '../domain/sync-report';
-import { columnMapSchema, eventIdSchema, formConfigSchema, guestIdSchema, responseIdSchema, versionSchema } from '../domain/schemas';
+import { columnMapSchema, eventIdSchema, formConfigSchema, formProvisionerSchema, guestIdSchema, responseIdSchema, versionSchema } from '../domain/schemas';
 import { asSchema, audit, failureReason, inverse } from './command-kit';
+import { FORM_PROVISIONER_ID, readProvisionerRow, resolveProvisionerConfig, type FormProvisioner } from './form-provisioner';
 import type { SheetSource } from './sheet-source';
-import { formsTable, responsesTable, type FormRow, type ResponseRow } from './tables';
+import { formProvisionerTable, formsTable, responsesTable, type FormProvisionerRow, type FormRow, type ResponseRow } from './tables';
 
 const manage = { perm: 'comms.rsvp.manage', event: (i: { eventId: EventId }) => i.eventId } as const;
 
@@ -35,7 +38,8 @@ export const saveForm: CommandSpec<InputOf<'comms.saveForm'>, FormRow> = {
   async run(ctx, { eventId, version, config }) {
     const before = await formOf(ctx, eventId);
     if ((before === null) !== (version === null) || (before && before.version !== version)) throw new DbError('conflict');
-    const fields = { formUrl: config.formUrl, sheetCsvUrl: config.sheetUrl, autoSync: config.autoSync, autoAddNewGuests: config.autoAddNewGuests };
+    const formEditUrl = config.formEditUrl !== undefined ? config.formEditUrl : (before?.formEditUrl ?? null);
+    const fields = { formUrl: config.formUrl, formEditUrl, sheetCsvUrl: config.sheetUrl, autoSync: config.autoSync, autoAddNewGuests: config.autoAddNewGuests };
     // A different sheet has different columns: its mapping starts over.
     const sheetChanged = before !== null && before.sheetCsvUrl !== config.sheetUrl;
     const row = before
@@ -49,8 +53,130 @@ export const saveForm: CommandSpec<InputOf<'comms.saveForm'>, FormRow> = {
         ? {
             inverse: inverse(
               'comms.saveForm',
-              { eventId, version: row.version, config: { formUrl: before.formUrl, sheetUrl: before.sheetCsvUrl, autoSync: before.autoSync, autoAddNewGuests: before.autoAddNewGuests } },
+              {
+                eventId,
+                version: row.version,
+                config: {
+                  formUrl: before.formUrl,
+                  ...(before.formEditUrl ? { formEditUrl: before.formEditUrl } : {}),
+                  sheetUrl: before.sheetCsvUrl,
+                  autoSync: before.autoSync,
+                  autoAddNewGuests: before.autoAddNewGuests,
+                },
+              },
               'Cấu hình Google Form',
+            ),
+          }
+        : {}),
+    };
+  },
+};
+
+export type ProvisionFormResult =
+  | { status: 'created'; formUrl: SafeUrl; formEditUrl: SafeUrl | null; sheetCsvUrl: SafeUrl }
+  | { status: 'exists'; formUrl: SafeUrl; formEditUrl: SafeUrl | null; sheetCsvUrl: SafeUrl | null }
+  | { status: 'not_configured' }
+  | { status: 'error'; message: string };
+
+export const provisionFormWith = (provisioner: FormProvisioner): CommandSpec<InputOf<'comms.provisionForm'>, ProvisionFormResult> => ({
+  kind: 'mutation',
+  input: asSchema(z.object({ eventId: eventIdSchema, force: z.boolean().optional() })),
+  authorize: manage,
+  async run(ctx, { eventId, force }) {
+    const before = await formOf(ctx, eventId);
+    if (before?.formUrl && !force) {
+      return {
+        value: { status: 'exists', formUrl: before.formUrl, formEditUrl: before.formEditUrl, sheetCsvUrl: before.sheetCsvUrl },
+        audit: audit('TẠO GOOGLE FORM', 'Sự kiện đã có Google Form đăng ký', eventId, 'rsvp_form', before.id),
+      };
+    }
+    const cfg = await resolveProvisionerConfig(ctx);
+    if (!cfg) {
+      return {
+        value: { status: 'not_configured' },
+        audit: audit('TẠO GOOGLE FORM', 'Chưa cấu hình dịch vụ tự động tạo Google Form', eventId, 'rsvp_form', eventId),
+      };
+    }
+    const event = await readEvent(ctx, eventId);
+    if (!event) throw new DbError('not_found');
+    const res = await provisioner.provision(
+      { webAppUrl: cfg.webAppUrl, secret: cfg.secret },
+      {
+        eventId,
+        eventName: event.name,
+        eventDate: formatVNDate(event.eventDate),
+        eventTime: event.eventTime || '',
+        location: event.location,
+        orgName: ctx.settings.agencyName,
+        editorEmail: ctx.actor.profile.email,
+      },
+    );
+    if (!res.ok) {
+      return {
+        value: { status: 'error', message: res.message },
+        audit: audit('TẠO GOOGLE FORM', `Tự động tạo Google Form thất bại: ${res.message}`, eventId, 'rsvp_form', eventId),
+      };
+    }
+    const sheetChanged = before !== null && before.sheetCsvUrl !== res.sheetCsvUrl;
+    const row = before
+      ? await ctx.db.table(formsTable).update(
+          before.id,
+          {
+            formUrl: res.formUrl,
+            formEditUrl: res.formEditUrl,
+            sheetCsvUrl: res.sheetCsvUrl,
+            ...(sheetChanged ? { columnMap: null, sheetHeaders: [] } : {}),
+          },
+          { expectedVersion: before.version },
+        )
+      : await ctx.db.table(formsTable).insert({
+          eventId,
+          formUrl: res.formUrl,
+          formEditUrl: res.formEditUrl,
+          sheetCsvUrl: res.sheetCsvUrl,
+          autoSync: false,
+          autoAddNewGuests: true,
+          columnMap: null,
+          lastSyncAt: null,
+          lastAttemptAt: null,
+          lastSyncError: null,
+          sheetHeaders: [],
+          answerLabels: {},
+        });
+    return {
+      value: { status: 'created', formUrl: res.formUrl, formEditUrl: res.formEditUrl, sheetCsvUrl: res.sheetCsvUrl },
+      audit: audit('TẠO GOOGLE FORM', 'Tự động tạo Google Form đăng ký đại biểu và Google Sheet liên kết', eventId, 'rsvp_form', row.id),
+    };
+  },
+});
+
+export const saveFormProvisioner: CommandSpec<InputOf<'comms.saveFormProvisioner'>, FormProvisionerRow> = {
+  kind: 'mutation',
+  input: asSchema(z.object({ version: versionSchema.nullable(), draft: formProvisionerSchema })),
+  authorize: { perm: 'comms.mailboxes.admin', global: true },
+  async run(ctx, { version, draft }) {
+    const before = await readProvisionerRow(ctx);
+    if ((before === null) !== (version === null) || (before && before.version !== version)) throw new DbError('conflict');
+    const row = before
+      ? await ctx.db.table(formProvisionerTable).update(
+          before.id,
+          { webAppUrl: draft.webAppUrl, sharedSecret: draft.sharedSecret },
+          { expectedVersion: before.version },
+        )
+      : await ctx.db.table(formProvisionerTable).insert({
+          id: FORM_PROVISIONER_ID,
+          webAppUrl: draft.webAppUrl,
+          sharedSecret: draft.sharedSecret,
+        });
+    return {
+      value: row,
+      audit: audit('CẤU HÌNH GOOGLE FORM', draft.webAppUrl ? 'Cập nhật dịch vụ Google Apps Script tự động tạo Form' : 'Gỡ dịch vụ Google Apps Script tự động tạo Form', null, 'form_provisioner', row.id),
+      ...(before
+        ? {
+            inverse: inverse(
+              'comms.saveFormProvisioner',
+              { version: row.version, draft: { webAppUrl: before.webAppUrl, sharedSecret: before.sharedSecret } },
+              'Cấu hình dịch vụ Google Apps Script',
             ),
           }
         : {}),

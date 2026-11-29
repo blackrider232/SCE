@@ -20,7 +20,7 @@ import { registry } from '@/core/registry';
 import { ROLES } from '@/core/vocab';
 import { KitGallery } from '@/app/dev/kit/kit-gallery';
 import { BiddingBoard, LegalScreen, PrintBiddingReport, ProcessesScreen } from '@/features/bidding';
-import { DeliveryLog, FormPage, InvitationsPage, MailboxesAdmin } from '@/features/comms';
+import { DeliveryLog, FormPage, FormProvisionerAdmin, InvitationsPage, MailboxesAdmin } from '@/features/comms';
 import {
   AuditScreen, AuthCard, AuthSignOut, BackupsScreen, DepartmentsCard, HolidaysEditor, LANDING,
   LoginForm, MfaChallengeForm, PendingScreen, ProfileScreen, RegisterForm, RequiredEnroll, ResetPasswordForm,
@@ -334,8 +334,11 @@ function renderRouteContent(payload: RoutePayload, actor: Actor): { isPrint: boo
         isPrint: false,
         node: (
           <div className="space-y-4">
-            {payload.mailboxes ? (
-              <MailboxesAdmin data={payload.mailboxes} />
+            {payload.mailboxes || payload.formProvisioner ? (
+              <>
+                {payload.mailboxes && <MailboxesAdmin data={payload.mailboxes} />}
+                {payload.formProvisioner && <FormProvisionerAdmin data={payload.formProvisioner} />}
+              </>
             ) : (
               <EmptyState icon="mail" title="Chưa có mục nào để cấu hình" text="Bạn chưa được cấp quyền quản lý hòm thư gửi thư." />
             )}

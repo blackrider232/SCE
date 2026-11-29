@@ -140,6 +140,7 @@ export function EventForm({ event, initialDraft, initialHallTemplateId, submitLa
       if (template) {
         await run('venue.setEventHall', { eventId: id, version: null, templateId: template.id, seats: 'release' });
       }
+      await run('comms.provisionForm', { eventId: id }, { undoable: false, refresh: false });
       onDone?.(id);
       return;
     }

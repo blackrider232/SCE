@@ -10,10 +10,12 @@ import { readRoster } from '@/features/guests/server';
 import { eventScope, readEvent } from '@/features/progress/server';
 import { detectColumns } from '../domain/columns';
 import { parseAnswerLabels, parseColumnMap } from '../domain/responses';
-import type { DeliveryLogData, FormScreenData, InvitationScreenData, MailboxesScreenData, ScreenEvent } from '../domain/screen';
+import { parseAppsScriptUrl, toSheetViewUrl } from '../domain/sheet-url';
+import type { DeliveryLogData, FormProvisionerScreenData, FormScreenData, InvitationScreenData, MailboxesScreenData, ScreenEvent } from '../domain/screen';
 import { claimLapsed } from '../domain/campaign';
 import { serverSyncReady } from './cron';
 import { IN_FLIGHT_LOST } from './deliveries';
+import { readProvisionerRow, resolveProvisionerConfig } from './form-provisioner';
 import { listCampaigns, listDeliveries, listMailboxes, listResponses, readCampaign, readForm } from './reads';
 
 async function eventOf(ctx: RequestContext, eventId: EventId) {
@@ -99,7 +101,12 @@ export async function deliveryLogData(ctx: RequestContext, eventId: EventId): Pr
 export async function formScreenData(ctx: RequestContext, eventId: EventId): Promise<FormScreenData | null> {
   const event = await eventOf(ctx, eventId);
   if (!event) return null;
-  const [form, responses, roster] = await Promise.all([readForm(ctx, eventId), listResponses(ctx, eventId), readRoster(ctx, eventId)]);
+  const [form, responses, roster, provisioner] = await Promise.all([
+    readForm(ctx, eventId),
+    listResponses(ctx, eventId),
+    readRoster(ctx, eventId),
+    resolveProvisionerConfig(ctx),
+  ]);
   const byId = new Map(roster.map((g) => [g.id, g]));
   const ref = (id: GuestId) => {
     const g = byId.get(id);
@@ -108,9 +115,20 @@ export async function formScreenData(ctx: RequestContext, eventId: EventId): Pro
   return {
     event: event.view,
     form: form && {
-      formUrl: form.formUrl, sheetCsvUrl: form.sheetCsvUrl, autoSync: form.autoSync, autoAddNewGuests: form.autoAddNewGuests,
-      columnMap: parseColumnMap(form.columnMap), detectedMap: detectColumns(form.sheetHeaders), sheetHeaders: form.sheetHeaders,
-      lastSyncAt: form.lastSyncAt, lastAttemptAt: form.lastAttemptAt, lastSyncError: form.lastSyncError, answerLabels: parseAnswerLabels(form.answerLabels), version: form.version,
+      formUrl: form.formUrl,
+      formEditUrl: form.formEditUrl ?? null,
+      sheetCsvUrl: form.sheetCsvUrl,
+      sheetViewUrl: toSheetViewUrl(form.sheetCsvUrl),
+      autoSync: form.autoSync,
+      autoAddNewGuests: form.autoAddNewGuests,
+      columnMap: parseColumnMap(form.columnMap),
+      detectedMap: detectColumns(form.sheetHeaders),
+      sheetHeaders: form.sheetHeaders,
+      lastSyncAt: form.lastSyncAt,
+      lastAttemptAt: form.lastAttemptAt,
+      lastSyncError: form.lastSyncError,
+      answerLabels: parseAnswerLabels(form.answerLabels),
+      version: form.version,
     },
     // Newest first on screen.
     responses: [...responses].reverse().map((r) => ({
@@ -121,10 +139,22 @@ export async function formScreenData(ctx: RequestContext, eventId: EventId): Pro
     })),
     guests: roster.map((g) => ({ id: g.id, name: g.name, organization: g.organization, email: g.email, phone: g.phone })),
     canManage: can(ctx.actor, 'comms.rsvp.manage', event.scope),
+    isAdmin: can(ctx.actor, 'comms.mailboxes.admin'),
+    provisionerConfigured: provisioner !== null,
     serverSync: serverSyncReady(),
   };
 }
 
 export async function mailboxesScreenData(ctx: RequestContext): Promise<MailboxesScreenData> {
   return { mailboxes: await listMailboxes(ctx), googleClientId: ctx.settings.googleClientId };
+}
+
+export async function formProvisionerScreenData(ctx: RequestContext): Promise<FormProvisionerScreenData> {
+  const row = await readProvisionerRow(ctx);
+  return {
+    webAppUrl: row?.webAppUrl ?? null,
+    sharedSecret: row?.sharedSecret ?? null,
+    version: row?.version ?? null,
+    envConfigured: parseAppsScriptUrl(process.env.GOOGLE_APPS_SCRIPT_URL ?? '') !== null,
+  };
 }

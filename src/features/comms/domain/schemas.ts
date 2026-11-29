@@ -4,7 +4,7 @@ import { z } from 'zod';
 import { parseUuid, type CampaignId, type Email, type EventId, type GuestId, type MailboxId, type RsvpResponseId, type SafeUrl, type Uuid, type Version } from '@/core/brand';
 import { parseEmail } from '@/core/text';
 import { canIdentify, FORM_FIELDS, type ColumnMap } from './columns';
-import { parseFormUrl, toSheetCsvUrl } from './sheet-url';
+import { parseAppsScriptUrl, parseFormUrl, toSheetCsvUrl } from './sheet-url';
 
 const uuidOf = <E extends string>() =>
   z.string().refine((v) => parseUuid(v) !== null, 'Mã không hợp lệ').transform((v) => parseUuid<E>(v) as Uuid<E>);
@@ -74,11 +74,36 @@ const sheetUrlSchema = z
 
 export const formConfigSchema = z.object({
   formUrl: formUrlSchema,
+  formEditUrl: formUrlSchema.optional(),
   sheetUrl: sheetUrlSchema,
   autoSync: z.boolean(),
   autoAddNewGuests: z.boolean(),
 });
 export type FormConfig = z.output<typeof formConfigSchema>;
+
+export const formProvisionerSchema = z.object({
+  webAppUrl: z
+    .string()
+    .nullable()
+    .transform((raw, ctx): SafeUrl | null => {
+      const v = (raw ?? '').trim();
+      if (!v) return null;
+      const url = parseAppsScriptUrl(v);
+      if (!url) {
+        ctx.addIssue({ code: 'custom', message: 'Link Web App phải bắt đầu bằng https://script.google.com/' });
+        return z.NEVER;
+      }
+      return url;
+    }),
+  sharedSecret: z
+    .string()
+    .nullable()
+    .transform((raw) => {
+      const v = (raw ?? '').trim();
+      return v ? v.slice(0, 200) : null;
+    }),
+});
+export type FormProvisionerDraft = z.output<typeof formProvisionerSchema>;
 
 /** Field -> column, each column used once, enough to identify a person. */
 export const columnMapSchema = z

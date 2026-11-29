@@ -13,8 +13,8 @@ import type {
   BiddingBoardProps, BiddingData, BiddingHomeDigest, LegalDoc, Officer, ProcessTemplate,
 } from '@/features/bidding';
 import { biddingHomeDigest, listLegalDocs, readBidding } from '@/features/bidding/server';
-import type { DeliveryLogData, FormScreenData, InvitationScreenData, MailboxesScreenData } from '@/features/comms';
-import { deliveryLogData, formScreenData, invitationScreenData, mailboxesScreenData } from '@/features/comms/server';
+import type { DeliveryLogData, FormProvisionerScreenData, FormScreenData, InvitationScreenData, MailboxesScreenData } from '@/features/comms';
+import { deliveryLogData, formProvisionerScreenData, formScreenData, invitationScreenData, mailboxesScreenData } from '@/features/comms/server';
 import type { AuditScreenProps } from '@/features/core';
 import { auditFacets, listBackups, listProfiles, readAuditPage } from '@/features/core/server';
 import { listContacts } from '@/features/directory/server';
@@ -96,7 +96,7 @@ export type RoutePayload =
   | { kind: 'admin-settings'; settings: SystemSettings }
   | { kind: 'admin-quotas'; settings: SystemSettings }
   | { kind: 'admin-holidays'; year: number; years: number[]; canEdit: boolean }
-  | { kind: 'admin-integrations'; mailboxes: MailboxesScreenData | null }
+  | { kind: 'admin-integrations'; mailboxes: MailboxesScreenData | null; formProvisioner: FormProvisionerScreenData | null }
   | { kind: 'admin-backups'; backups: ReadonlyArray<Backup>; canRestore: boolean }
   | { kind: 'admin-audit'; rows: AuditScreenProps['rows']; filter: AuditScreenProps['filter']; before: number | null; nextBefore: number | null; facets: AuditScreenProps['facets']; events: AuditScreenProps['events'] }
   | { kind: 'admin-templates'; templates: ReadonlyArray<DocTemplate>; editId?: string }
@@ -345,8 +345,11 @@ export async function loadRouteData(
     return { kind: 'admin-holidays', year, years, canEdit: can(actor, 'core.holidays.edit') };
   }
   if (path === '/admin/settings/integrations') {
-    const mailboxes = can(actor, 'comms.mailboxes.admin') ? await mailboxesScreenData(ctx) : null;
-    return { kind: 'admin-integrations', mailboxes };
+    const canAdmin = can(actor, 'comms.mailboxes.admin');
+    const [mailboxes, formProvisioner] = canAdmin
+      ? await Promise.all([mailboxesScreenData(ctx), formProvisionerScreenData(ctx)])
+      : [null, null];
+    return { kind: 'admin-integrations', mailboxes, formProvisioner };
   }
   if (path === '/admin/backups') {
     if (!can(actor, 'core.backups.create')) return denyToHome();

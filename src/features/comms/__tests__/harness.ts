@@ -16,6 +16,7 @@ import type { DepartmentName } from '@/core/vocab';
 import { commands as guestCommands, readRoster, type GuestDraft } from '@/features/guests/server';
 import { commands as progressCommands } from '@/features/progress/server';
 import { createCommands } from '../server/commands';
+import { fakeFormProvisioner, type FormProvisioner } from '../server/form-provisioner';
 import { fakeSheetSource, type SheetSource } from '../server/sheet-source';
 
 export const SETTINGS = { ...DEFAULT_SETTINGS, version: 1 as Version };
@@ -52,14 +53,15 @@ export function failingWrites(when: (table: string, op: 'insert' | 'insertMany' 
   });
 }
 
-export function harness(opts: { now?: Instant; sheets?: SheetSource } = {}) {
+export function harness(opts: { now?: Instant; sheets?: SheetSource; provisioner?: FormProvisioner } = {}) {
   const seed = {
     sce_tcsk_events: [], sce_tcsk_task_groups: [], sce_tcsk_steps: [], sce_tcsk_guests: [], sce_tcsk_seat_assignments: [], sce_tcsk_checkins: [],
-    sce_tcsk_audit_logs: [], sce_tcsk_sender_mailboxes: [], sce_tcsk_rsvp_forms: [], sce_tcsk_rsvp_responses: [], sce_tcsk_email_deliveries: [], sce_tcsk_email_campaigns: [],
+    sce_tcsk_audit_logs: [], sce_tcsk_sender_mailboxes: [], sce_tcsk_form_provisioner: [], sce_tcsk_rsvp_forms: [], sce_tcsk_rsvp_responses: [], sce_tcsk_email_deliveries: [], sce_tcsk_email_campaigns: [],
   };
   const clock = { now: opts.now ?? NOW };
   const sheets = opts.sheets ?? fakeSheetSource();
-  const lookup = commandLookup({ comms: { commands: createCommands({ sheets }) }, guests: { commands: guestCommands }, progress: { commands: progressCommands } });
+  const provisioner = opts.provisioner ?? fakeFormProvisioner();
+  const lookup = commandLookup({ comms: { commands: createCommands({ sheets, provisioner }) }, guests: { commands: guestCommands }, progress: { commands: progressCommands } });
   const ctx = (actor: Actor): RequestContext => ({ actor, db: memoryDb(seed, actor), settings: SETTINGS, calendar: buildWorkCalendar([]), now: clock.now });
   const run = <K extends CommandId>(actor: Actor, id: K, input: InputOf<K>) => runCommand(ctx(actor), lookup, id, input) as Promise<CommandResult<OutputOf<K>>>;
   /** As `actor`, through a Db wrapped by `wrap` (failingWrites) and, when given, a stand-in audit writer: for partial-failure paths. */

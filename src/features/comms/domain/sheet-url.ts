@@ -49,6 +49,32 @@ export function isSheetCsvUrl(raw: string): boolean {
   return r.ok && r.csvUrl === raw;
 }
 
+/**
+ * Turns the stored CSV export URL back into a human-friendly Google Sheet link so staff can click
+ * "Xem đại biểu đã đăng ký qua link" without downloading raw CSV.
+ */
+export function toSheetViewUrl(csvUrl: SafeUrl | null): SafeUrl | null {
+  if (!csvUrl) return null;
+  let url: URL;
+  try {
+    url = new URL(csvUrl);
+  } catch {
+    return csvUrl;
+  }
+  const gid = gidOf(url);
+  const pub = /^\/spreadsheets\/d\/e\/([A-Za-z0-9_-]{20,})\/pub$/.exec(url.pathname);
+  if (pub) {
+    const tab = gid ? `?gid=${gid}&single=true` : '';
+    return `https://${SHEETS_HOST}/spreadsheets/d/e/${pub[1]}/pubhtml${tab}` as SafeUrl;
+  }
+  const sheet = /^\/spreadsheets\/d\/([A-Za-z0-9_-]{20,})\/export$/.exec(url.pathname);
+  if (sheet && sheet[1] !== 'e') {
+    const tab = gid ? `#gid=${gid}` : '';
+    return `https://${SHEETS_HOST}/spreadsheets/d/${sheet[1]}/edit${tab}` as SafeUrl;
+  }
+  return csvUrl;
+}
+
 /** A Google Form link: https on docs.google.com/forms or forms.gle. */
 export function parseFormUrl(input: string): SafeUrl | null {
   try {
@@ -56,6 +82,19 @@ export function parseFormUrl(input: string): SafeUrl | null {
     if (url.protocol !== 'https:' || url.username || url.password) return null;
     const ok = (url.hostname === SHEETS_HOST && url.pathname.startsWith('/forms/')) || url.hostname === 'forms.gle';
     return ok ? (url.href as SafeUrl) : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Validates a Google Apps Script Web App URL (must start with https://script.google.com/). */
+export function parseAppsScriptUrl(input: string): SafeUrl | null {
+  try {
+    const url = new URL(input.trim());
+    if (url.protocol !== 'https:' || url.hostname !== 'script.google.com' || url.username || url.password || (url.port && url.port !== '443')) {
+      return null;
+    }
+    return url.href as SafeUrl;
   } catch {
     return null;
   }

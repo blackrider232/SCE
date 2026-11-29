@@ -44,6 +44,8 @@ services:
       CLOUDFLARED_METRICS_URL: http://cloudflared:2000/metrics
       CRON_SECRET: ${CRON_SECRET:-}
       ENABLE_RSVP_CRON: ${ENABLE_RSVP_CRON:-true}
+      GOOGLE_APPS_SCRIPT_URL: ${GOOGLE_APPS_SCRIPT_URL:-}
+      GOOGLE_APPS_SCRIPT_SECRET: ${GOOGLE_APPS_SCRIPT_SECRET:-}
     volumes:
       - ./uploads:/app/uploads
 

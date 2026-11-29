@@ -4,7 +4,7 @@
 // mapping, the responses waiting for a person, and every response. Answers
 // come from the public and render only as React text (m4a B01, m4c B1).
 
-import { useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { z } from 'zod';
 import {
   Alert, Badge, Button, DataTable, Dialog, FilterBar, Form, FormField, RowMenu, SectionCard, Select, StatStrip, downloadXlsx, useDialogs, useToast, useZodForm, xlsxSheet,
@@ -16,7 +16,6 @@ import { fileDateStamp, formatVNTime } from '@/core/dates';
 import { fileNameStem, matchesQuery } from '@/core/text';
 import { RSVP, type Tone } from '@/core/vocab';
 import { awaitsDecision, needsReview, type FormScreenData, type ResponseView } from '../domain/screen';
-import { FormAutoCreateCard } from './form-auto-create';
 import { AnswerLabelsCard, ColumnMapCard, FormConfigCard } from './form-config';
 import { FormQrDesignerCard } from './form-qr-designer';
 
@@ -109,13 +108,68 @@ function AnswersToDecide({ data, rows }: { data: FormScreenData; rows: ReadonlyA
 export function FormPage({ data }: { data: FormScreenData }) {
   const run = useCommand();
   const toast = useToast();
+  const dialogs = useDialogs();
   const [syncing, setSyncing] = useState(false);
+  const [provisioning, setProvisioning] = useState(false);
+  const [provisionError, setProvisionError] = useState<string | null>(null);
   const [matching, setMatching] = useState<ResponseView | null>(null);
   const [q, setQ] = useState('');
+  const autoProvisionedRef = useRef<string | null>(null);
   const review = useMemo(() => data.responses.filter(needsReview), [data.responses]);
   const toDecide = useMemo(() => data.responses.filter(awaitsDecision), [data.responses]);
   const shown = data.responses.filter((r) => matchesQuery(q, r.name, r.email, r.organization, r.phone));
   const form = data.form;
+
+  const triggerProvision = useCallback(async (force = false) => {
+    setProvisionError(null);
+    setProvisioning(true);
+    try {
+      const res = await run(
+        'comms.provisionForm',
+        { eventId: data.event.id, ...(force ? { force: true } : {}) },
+        { undoable: false, success: force ? 'Đã tạo lại link đăng ký Google Form mới' : undefined },
+      );
+      if (!res) {
+        setProvisionError('Không thể khởi tạo Google Form cho sự kiện.');
+        return;
+      }
+      if (res.status === 'error') {
+        setProvisionError(res.message);
+        toast.error(res.message);
+      } else if (res.status === 'created' && !force) {
+        toast.success('Đã tự động khởi tạo link đăng ký đại biểu & Google Sheet liên kết!');
+      }
+    } finally {
+      setProvisioning(false);
+    }
+  }, [data.event.id, run, toast]);
+
+  useEffect(() => {
+    if (form?.formUrl || !data.canManage || !data.provisionerConfigured) return;
+    if (autoProvisionedRef.current === data.event.id) return;
+    autoProvisionedRef.current = data.event.id;
+    void Promise.resolve().then(() => triggerProvision(false));
+  }, [data.event.id, data.canManage, data.provisionerConfigured, form?.formUrl, triggerProvision]);
+
+  const recreateForm = async () => {
+    const ok = await dialogs.confirm({
+      title: 'Tạo lại Google Form & Google Sheet mới thay thế?',
+      text: 'Biểu mẫu và trang tính hiện tại của sự kiện sẽ được thay bằng cặp mới. Dữ liệu phản hồi cũ trước đó vẫn nằm trên trang tính cũ.',
+      confirmLabel: 'Tạo cặp mới thay thế',
+      tone: 'danger',
+    });
+    if (ok) void triggerProvision(true);
+  };
+
+  const copyFormUrl = async () => {
+    if (!form?.formUrl) return;
+    try {
+      await navigator.clipboard.writeText(form.formUrl);
+      toast.success('Đã sao chép link đăng ký đại biểu!');
+    } catch {
+      toast.error('Trình duyệt không cho sao chép tự động.');
+    }
+  };
 
   const syncNow = async () => {
     setSyncing(true);
@@ -234,12 +288,105 @@ export function FormPage({ data }: { data: FormScreenData }) {
           ]}
         />
       )}
-      <FormAutoCreateCard event={data.event} form={form} canManage={data.canManage} />
-      <FormConfigCard key={form?.version ?? 0} eventId={data.event.id} form={form} canManage={data.canManage} serverSync={data.serverSync} />
+      <SectionCard
+        title="Link đăng ký đại biểu (Google Form)"
+        subtitle="Hệ thống tự động khởi tạo biểu mẫu đăng ký và trang tính tổng hợp đại biểu cho sự kiện"
+        icon="file-text"
+        actions={
+          data.isAdmin && data.provisionerConfigured && form?.formUrl ? (
+            <Button variant="ghost" icon="refresh" loading={provisioning} onClick={() => void recreateForm()}>
+              Tạo lại Form &amp; Sheet mới
+            </Button>
+          ) : undefined
+        }
+      >
+        <div className="space-y-4">
+          {provisioning && (
+            <Alert tone="info" title="Đang khởi tạo tự động">
+              Đang tự động khởi tạo link đăng ký đại biểu và Google Sheet liên kết cho sự kiện…
+            </Alert>
+          )}
+          {provisionError && (
+            <Alert tone="danger" title="Không tạo được Google Form tự động">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span>{provisionError}</span>
+                {data.canManage && (
+                  <Button variant="secondary" icon="refresh" onClick={() => void triggerProvision(false)}>
+                    Thử khởi tạo lại
+                  </Button>
+                )}
+              </div>
+            </Alert>
+          )}
+          {form?.formUrl ? (
+            <div className="space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-control border border-line bg-surface-2 px-3 py-2">
+                <div className="min-w-0 flex-1">
+                  <p className="text-xs font-medium text-ink-muted">Link đăng ký gửi đại biểu (chèn qua biến &#123;link_google_form&#125;)</p>
+                  <p className="truncate text-sm font-medium text-ink">{form.formUrl}</p>
+                </div>
+                <Button variant="secondary" icon="copy" onClick={() => void copyFormUrl()}>
+                  Sao chép link
+                </Button>
+              </div>
+              <div className="flex flex-wrap items-center gap-3">
+                {form.formEditUrl ? (
+                  <Button variant="secondary" icon="pencil" href={form.formEditUrl} newTab>
+                    Chỉnh sửa link đăng ký đại biểu
+                  </Button>
+                ) : (
+                  <Button variant="secondary" icon="pencil" disabled>
+                    Chỉnh sửa link đăng ký đại biểu
+                  </Button>
+                )}
+                {form.sheetViewUrl ? (
+                  <Button variant="secondary" icon="external-link" href={form.sheetViewUrl} newTab>
+                    Xem đại biểu đã đăng ký qua link
+                  </Button>
+                ) : (
+                  <Button variant="secondary" icon="external-link" disabled>
+                    Xem đại biểu đã đăng ký qua link
+                  </Button>
+                )}
+              </div>
+              {!form.formEditUrl && (
+                <p className="text-xs text-ink-muted">
+                  Lưu ý: Biểu mẫu này được nhập thủ công từ trước nên chưa có đường dẫn chỉnh sửa tự động.
+                </p>
+              )}
+            </div>
+          ) : !provisioning && !data.provisionerConfigured ? (
+            <Alert tone="info" title="Chưa kết nối dịch vụ tự động tạo Google Form">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span>
+                  {data.isAdmin
+                    ? 'Quản trị viên cần dán Web App URL Google Apps Script 1 lần tại trang cấu hình hệ thống để mọi sự kiện tự động tạo link đăng ký.'
+                    : 'Chưa có link đăng ký đại biểu tự động vì Quản trị viên chưa kết nối dịch vụ Google Apps Script cho hệ thống. Vui lòng liên hệ Quản trị viên.'}
+                </span>
+                {data.isAdmin && (
+                  <Button variant="secondary" icon="settings" href="/admin/settings/integrations">
+                    Cấu hình Apps Script
+                  </Button>
+                )}
+              </div>
+            </Alert>
+          ) : !provisioning ? (
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-control border border-line bg-surface-2 px-3 py-3 text-sm text-ink-2">
+              <span>Sự kiện chưa có link đăng ký đại biểu.</span>
+              {data.canManage && (
+                <Button icon="plus" onClick={() => void triggerProvision(false)}>
+                  Tạo link đăng ký đại biểu ngay
+                </Button>
+              )}
+            </div>
+          ) : null}
+        </div>
+      </SectionCard>
       <FormQrDesignerCard eventName={data.event.name} formUrl={form?.formUrl ?? null} />
-      {form && form.sheetHeaders.length > 0 && <ColumnMapCard key={`map-${form.version}`} eventId={data.event.id} form={form} canManage={data.canManage} />}
+      {data.isAdmin && <FormConfigCard key={form?.version ?? 0} eventId={data.event.id} form={form} canManage={data.canManage} serverSync={data.serverSync} />}
+      {data.isAdmin && form && form.sheetHeaders.length > 0 && <ColumnMapCard key={`map-${form.version}`} eventId={data.event.id} form={form} canManage={data.canManage} />}
       {toDecide.length > 0 && <AnswersToDecide data={data} rows={toDecide} />}
-      {form && <AnswerLabelsCard key={`labels-${form.version}-${toDecide.length}`} eventId={data.event.id} form={form} waiting={toDecide} canManage={data.canManage} />}
+      {data.isAdmin && form && <AnswerLabelsCard key={`labels-${form.version}-${toDecide.length}`} eventId={data.event.id} form={form} waiting={toDecide} canManage={data.canManage} />}
       {review.length > 0 && (
         <SectionCard title="Phản hồi cần xem lại" subtitle="Không khớp được khách mời nào, khớp nhiều khách, hoặc không đọc được thời gian" icon="alert-triangle">
           <DataTable rows={review} columns={columns} rowKey={(r) => r.id} empty={{ icon: 'check', title: 'Không có phản hồi chờ xem lại' }} />
@@ -261,7 +408,11 @@ export function FormPage({ data }: { data: FormScreenData }) {
             rows={shown}
             columns={columns}
             rowKey={(r) => r.id}
-            empty={{ icon: 'list-check', title: 'Chưa có dữ liệu phản hồi nào', text: form?.sheetCsvUrl ? 'Hãy bấm "Đồng bộ ngay" để đọc Sheet phản hồi.' : 'Hãy dán link Google Sheet phản hồi ở mục cấu hình rồi đồng bộ.' }}
+            empty={{
+              icon: 'list-check',
+              title: 'Chưa có dữ liệu phản hồi nào',
+              text: form?.sheetCsvUrl ? 'Hãy bấm "Đồng bộ ngay" để cập nhật danh sách đại biểu đăng ký từ Google Sheet.' : 'Khi có Google Sheet liên kết, bấm "Đồng bộ ngay" để lấy phản hồi.',
+            }}
           />
         </div>
       </SectionCard>

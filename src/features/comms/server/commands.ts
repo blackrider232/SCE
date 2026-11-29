@@ -7,13 +7,14 @@ import { defineCommands, type Sig } from '@/core/commands';
 import type { SenderMailbox } from '../contract';
 import type { AnswerLabels } from '../domain/answers';
 import type { ColumnMap } from '../domain/columns';
-import type { DeliveryResult, FormConfig, MailboxDraft, RunToken } from '../domain/schemas';
+import type { DeliveryResult, FormConfig, FormProvisionerDraft, MailboxDraft, RunToken } from '../domain/schemas';
 import { markNotSent, markSending, recordDeliveries, releaseDeliveries, renewClaims, startCampaign } from './deliveries';
 import type { SyncReport } from '../domain/sync-report';
-import { resolveResponse, saveAnswerLabels, saveColumnMap, saveForm, syncFormWith } from './form';
+import { provisionFormWith, resolveResponse, saveAnswerLabels, saveColumnMap, saveForm, saveFormProvisioner, syncFormWith, type ProvisionFormResult } from './form';
+import { defaultFormProvisioner, type FormProvisioner } from './form-provisioner';
 import { deleteMailbox, restoreMailbox, saveMailbox } from './mailboxes';
 import { defaultSheetSource, type SheetSource } from './sheet-source';
-import type { ApplyStatus, FormRow } from './tables';
+import type { ApplyStatus, FormProvisionerRow, FormRow } from './tables';
 
 declare module '@/core/commands' {
   interface CommandMap {
@@ -23,6 +24,10 @@ declare module '@/core/commands' {
     /** The undo of comms.deleteMailbox: the same id, through the same rules as a save. */
     'comms.restoreMailbox': Sig<{ id: MailboxId; draft: MailboxDraft }, SenderMailbox>;
     'comms.saveForm': Sig<{ eventId: EventId; version: Version | null; config: FormConfig }, FormRow>;
+    /** Auto-provisions a linked Google Form + Google Sheet for an event via the Admin-configured Apps Script Web App. */
+    'comms.provisionForm': Sig<{ eventId: EventId; force?: boolean }, ProvisionFormResult>;
+    /** Admin-only system-wide Apps Script Web App URL + optional secret. */
+    'comms.saveFormProvisioner': Sig<{ version: Version | null; draft: FormProvisionerDraft }, FormProvisionerRow>;
     /** null returns to detecting the columns from the header row. */
     'comms.saveColumnMap': Sig<{ eventId: EventId; version: Version; columnMap: ColumnMap | null }, FormRow>;
     /** The Form's RSVP choices and what each means; an answer that is exactly one of them is applied as that. */
@@ -77,6 +82,7 @@ declare module '@/core/commands' {
 /** What the commands reach outside the database. Tests pass fakes; `commands` gets the defaults. */
 export interface CommsDeps {
   sheets: SheetSource;
+  provisioner?: FormProvisioner;
 }
 
 export const createCommands = (deps: CommsDeps) =>
@@ -85,6 +91,8 @@ export const createCommands = (deps: CommsDeps) =>
     deleteMailbox,
     restoreMailbox,
     saveForm,
+    provisionForm: provisionFormWith(deps.provisioner ?? defaultFormProvisioner),
+    saveFormProvisioner,
     saveColumnMap,
     saveAnswerLabels,
     syncForm: syncFormWith(deps.sheets),
@@ -97,4 +105,4 @@ export const createCommands = (deps: CommsDeps) =>
     markNotSent,
   });
 
-export const commands = createCommands({ sheets: defaultSheetSource });
+export const commands = createCommands({ sheets: defaultSheetSource, provisioner: defaultFormProvisioner });

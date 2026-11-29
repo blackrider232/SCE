@@ -4,7 +4,7 @@
 export type * from '../contract';
 export { listMailboxes, readForm, listResponses, listDeliveries } from './reads';
 export { commands } from './commands';
-export { invitationScreenData, deliveryLogData, formScreenData, mailboxesScreenData } from './screen-data';
+export { invitationScreenData, deliveryLogData, formScreenData, mailboxesScreenData, formProvisionerScreenData } from './screen-data';
 export { handleCronSync, serverSyncReady } from './cron';
 export { legacyImporter } from './legacy-importer';
 export { devSeed } from './dev-seed';
