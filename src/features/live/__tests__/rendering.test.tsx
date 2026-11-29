@@ -316,3 +316,18 @@ describe('seat monitor labels', () => {
     expect(screen.getByRole('progressbar', { name: `${ZONES.find((z) => z.prefix === 'B-')!.name}: đã đến` })).toBeInTheDocument();
   });
 });
+
+describe('QR scanner hardware guidance', () => {
+  it('shows expandable QR scanner setup guidance on the Check-in screen and inside the scan dialog', async () => {
+    const { user } = show(data([guest()]), 'checkin');
+    const toggle = screen.getByRole('button', { name: /Xem hướng dẫn thiết bị/ });
+    expect(toggle).toBeInTheDocument();
+    await user.click(toggle);
+    expect(screen.getByText(/USB HID Keyboard Wedge/)).toBeInTheDocument();
+    expect(screen.getByText(/Unikey \/ EVKey/)).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Quét mã QR check-in' }));
+    const dialog = await screen.findByRole('dialog', { name: /Quét mã QR check-in/ });
+    expect(within(dialog).getByText(/Thiết bị khuyên dùng:/)).toBeInTheDocument();
+  });
+});

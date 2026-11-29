@@ -59,7 +59,7 @@ describe('AppShell', () => {
     mount();
     const sidebar = screen.getByRole('complementary', { name: 'Thanh bên' });
     // Inside an event the rail holds only that event's entries, under the way back and the event search.
-    expect(within(sidebar).getByText('Khách và chỗ ngồi')).toBeInTheDocument();
+    expect(within(sidebar).getByText('Trước sự kiện')).toBeInTheDocument();
     expect(within(sidebar).queryByText('Nghiệp vụ')).not.toBeInTheDocument();
     expect(within(sidebar).getByRole('link', { name: 'Tất cả sự kiện' })).toHaveAttribute('href', '/events');
     expect(within(sidebar).getByRole('button', { name: 'Chuyển sự kiện' })).toBeInTheDocument();

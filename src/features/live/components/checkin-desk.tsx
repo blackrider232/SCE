@@ -17,6 +17,7 @@ import { filterDesk, formatAt, liveKpis, NO_DESK_FILTER, type DeskFilter } from 
 import type { LiveScreenData } from '../domain/screen';
 import { useDesk } from './desk-actions';
 import type { LiveOpen } from './live-status';
+import { QrScannerGuide } from './qr-scanner-guide';
 
 const STATUS_FILTER = [
   { value: 'all', label: 'Tất cả' },
@@ -173,6 +174,8 @@ export function CheckinDesk({ data, can: allowed, online, onOpen }: Props) {
           </div>
         }
       />
+
+      <QrScannerGuide />
 
       <DataTable
         rows={rows}

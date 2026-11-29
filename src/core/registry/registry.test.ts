@@ -37,12 +37,12 @@ describe('registry', () => {
   });
 
   it('orders the sidebar like the legacy app', () => {
-    expect(registry.navFor('main').map((n) => n.label)).toEqual(['Sự kiện & tiến độ', 'Tổng quan', 'Kế hoạch', 'Biểu mẫu', 'Khách mời', 'Điều hành ngày sự kiện', 'Báo cáo & tổng kết', 'Nhiệm vụ & gói thầu', 'Quy trình mẫu', 'Văn bản pháp lý']);
+    expect(registry.navFor('main').map((n) => n.label)).toEqual(['Sự kiện & tiến độ', 'Tổng quan', 'Kế hoạch', 'Biểu mẫu', 'Khách mời', 'Tài liệu sự kiện', 'Điều hành ngày sự kiện', 'Nhiệm vụ & gói thầu', 'Quy trình mẫu', 'Văn bản pháp lý']);
     expect(registry.navFor('admin').map((n) => n.id)).toEqual(['admin', 'admin-quotas', 'admin-holidays', 'admin-integrations', 'admin-backups', 'admin-audit', 'users', 'admin-templates', 'admin-halls', 'admin-guests', 'profile']);
   });
 
   it('collects sub-tabs other features attach under guests', () => {
-    expect(registry.subTabsOf('guests').map((t) => t.id)).toEqual(['guest-list', 'invitations', 'rsvp-form', 'seating']);
+    expect(registry.subTabsOf('guests').map((t) => t.id)).toEqual(['guest-list', 'rsvp-form', 'invitations', 'seating']);
   });
 
   it('knows the single owner of each table', () => {

@@ -117,7 +117,7 @@ export type RoutePayload =
   | { kind: 'event-guests'; eventChrome: EventChromePayload; data: GuestScreenData; importing: boolean; initialPopup: GuestKpiPopup | null }
   | { kind: 'event-namecards'; eventChrome: EventChromePayload; data: GuestScreenData }
   | { kind: 'event-seating'; eventChrome: EventChromePayload; data: SeatingData }
-  | { kind: 'event-invitations'; eventChrome: EventChromePayload; data: InvitationScreenData; preselect: string[] }
+  | { kind: 'event-invitations'; eventChrome: EventChromePayload; data: InvitationScreenData; preselect: string[]; initialMode?: 'official' | 'email' | 'design' }
   | { kind: 'event-invitations-form'; eventChrome: EventChromePayload; data: FormScreenData }
   | { kind: 'event-invitations-log'; eventChrome: EventChromePayload; data: DeliveryLogData }
   | { kind: 'event-live'; eventChrome: EventChromePayload; data: LiveScreenData; tab: LiveTab }
@@ -237,7 +237,7 @@ export async function loadBootstrapPayload(
 }
 
 const EVENT_POPUPS: ReadonlyArray<EventKpiPopup> = ['daily', 'all', 'completed', 'overdue'];
-const LIVE_TABS: Readonly<Record<string, LiveTab>> = { live: 'checkin', 'live/duty': 'duty', 'live/incidents': 'incidents', 'live/monitor': 'monitor' };
+const LIVE_TABS: Readonly<Record<string, LiveTab>> = { live: 'checkin', 'live/incidents': 'incidents' };
 const REPORT_TABS: Readonly<Record<string, ReportsTab>> = { reports: 'daily', 'reports/bidding': 'bidding', 'reports/dashboard': 'dashboard', 'reports/media': 'media', 'reports/official': 'official' };
 
 export async function loadRouteData(
@@ -510,9 +510,10 @@ export async function loadRouteData(
     }
     if (subPath === 'invitations') {
       const preselect = typeof sp.guests === 'string' ? sp.guests.split(',').filter(Boolean) : [];
+      const initialMode = sp.mode === 'official' || sp.mode === 'design' ? sp.mode : 'email';
       const data = await invitationScreenData(ctx, id, sp.retry ?? null);
       if (!data) return { kind: 'not_found' };
-      return { kind: 'event-invitations', eventChrome, data, preselect };
+      return { kind: 'event-invitations', eventChrome, data, preselect, initialMode };
     }
     if (subPath === 'invitations/form') {
       const data = await formScreenData(ctx, id);
@@ -523,6 +524,9 @@ export async function loadRouteData(
       const data = await deliveryLogData(ctx, id);
       if (!data) return { kind: 'not_found' };
       return { kind: 'event-invitations-log', eventChrome, data };
+    }
+    if (subPath === 'live/duty' || subPath === 'live/monitor') {
+      return { kind: 'redirect', to: `/events/${id}/live` };
     }
     const liveTab = LIVE_TABS[subPath];
     if (liveTab) {

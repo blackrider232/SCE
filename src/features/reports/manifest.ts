@@ -13,11 +13,11 @@ export const reportsManifest = defineFeature({
   },
   nav: [
     {
-      id: 'reports', section: 'main', order: 60, label: 'Báo cáo & tổng kết', icon: 'chart-line', accent: 'rose',
+      id: 'reports', section: 'main', order: 40, label: 'Tài liệu sự kiện', icon: 'chart-line', accent: 'rose',
       href: { kind: 'event', segment: 'reports' }, permission: 'reports.read', legacyTabIds: ['tab-reports', 'tab-module6'],
       header: {
-        title: 'Báo cáo & tổng kết sự kiện',
-        subtitle: 'Báo cáo hằng ngày, báo cáo trình UBND Thành phố và Sở Tài chính, truyền thông và ngân sách.',
+        title: 'Tài liệu sự kiện',
+        subtitle: 'Báo cáo hằng ngày, báo cáo trình UBND Thành phố và Sở Tài chính, truyền thông, gói thầu và tổng hợp.',
         badge: 'Trình UBND TP',
       },
     },

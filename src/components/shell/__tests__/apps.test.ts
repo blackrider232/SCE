@@ -33,7 +33,7 @@ describe('platform apps', () => {
     const [events] = resolveApps(MODEL);
     expect(events!.items.map((n) => n.id)).toEqual(['events', 'admin-halls']);
     expect(events!.eventItems).toEqual([GUESTS]);
-    expect(events!.eventGroups).toEqual([{ title: 'Khách và chỗ ngồi', items: [GUESTS] }]);
+    expect(events!.eventGroups).toEqual([{ title: 'Trước sự kiện', items: [GUESTS] }]);
     for (const a of PLATFORM_APPS) {
       const outside = new Set(a.groups.flatMap((g) => g.navIds));
       const inside = (a.eventGroups ?? []).flatMap((g) => g.navIds);

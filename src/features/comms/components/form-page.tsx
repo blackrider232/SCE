@@ -16,7 +16,9 @@ import { fileDateStamp, formatVNTime } from '@/core/dates';
 import { fileNameStem, matchesQuery } from '@/core/text';
 import { RSVP, type Tone } from '@/core/vocab';
 import { awaitsDecision, needsReview, type FormScreenData, type ResponseView } from '../domain/screen';
+import { FormAutoCreateCard } from './form-auto-create';
 import { AnswerLabelsCard, ColumnMapCard, FormConfigCard } from './form-config';
+import { FormQrDesignerCard } from './form-qr-designer';
 
 const APPLY: Record<ResponseView['applyStatus'], { label: string; tone: Tone }> = {
   pending: { label: 'Chờ xử lý', tone: 'amber' },
@@ -232,7 +234,9 @@ export function FormPage({ data }: { data: FormScreenData }) {
           ]}
         />
       )}
+      <FormAutoCreateCard event={data.event} form={form} canManage={data.canManage} />
       <FormConfigCard key={form?.version ?? 0} eventId={data.event.id} form={form} canManage={data.canManage} serverSync={data.serverSync} />
+      <FormQrDesignerCard eventName={data.event.name} formUrl={form?.formUrl ?? null} />
       {form && form.sheetHeaders.length > 0 && <ColumnMapCard key={`map-${form.version}`} eventId={data.event.id} form={form} canManage={data.canManage} />}
       {toDecide.length > 0 && <AnswersToDecide data={data} rows={toDecide} />}
       {form && <AnswerLabelsCard key={`labels-${form.version}-${toDecide.length}`} eventId={data.event.id} form={form} waiting={toDecide} canManage={data.canManage} />}

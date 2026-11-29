@@ -9,7 +9,7 @@ import type { GuestGroup } from '@/core/vocab';
 import type { SenderMailbox } from '../contract';
 import { EMAIL_TEMPLATE_KEYS } from './email-templates';
 import { renderMail, type MergeData } from './merge';
-import { prepareAttachment, type MailAddress, type MailMessage } from './mime';
+import { prepareAttachment, type MailAddress, type MailMessage, type PreparedAttachment } from './mime';
 import type { GuestRecipient, ScreenEvent } from './screen';
 
 export interface Recipient {
@@ -113,7 +113,13 @@ export function mergeDataFor(r: Recipient, compose: Pick<Compose, 'contactPhone'
 export const qrFileName = (r: Pick<Recipient, 'name'>) => `The_CheckIn_${fileNameStem(r.name || 'dai_bieu', 60)}.png`;
 
 /** One recipient's message. `qrPng` is the check-in QR of encodeCheckinPayload(event, guest), or null. */
-export function invitationMessage(r: Recipient, compose: Compose, ctx: MessageContext, qrPng: Uint8Array | null, opts: { test?: boolean; to?: MailAddress } = {}): MailMessage {
+export function invitationMessage(
+  r: Recipient,
+  compose: Compose,
+  ctx: MessageContext,
+  qrPng: Uint8Array | null,
+  opts: { test?: boolean; to?: MailAddress; extraAttachments?: ReadonlyArray<PreparedAttachment> } = {},
+): MailMessage {
   const mail = renderMail({ subject: compose.subject, html: compose.body }, mergeDataFor(r, compose, ctx));
   return {
     from: ctx.from,
@@ -121,7 +127,10 @@ export function invitationMessage(r: Recipient, compose: Compose, ctx: MessageCo
     subject: opts.test ? `[Thư thử] ${mail.subject}` : mail.subject,
     html: mail.html,
     text: mail.text,
-    attachments: qrPng ? [prepareAttachment({ filename: qrFileName(r), contentType: 'image/png', data: qrPng })] : [],
+    attachments: [
+      ...(qrPng ? [prepareAttachment({ filename: qrFileName(r), contentType: 'image/png', data: qrPng })] : []),
+      ...(opts.extraAttachments ?? []),
+    ],
   };
 }
 

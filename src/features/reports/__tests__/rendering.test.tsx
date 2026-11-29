@@ -315,3 +315,59 @@ describe('the NĐ30 document (BUG-07/08/16/17/19)', () => {
     expect(dailyReportFileName('Hội nghị Xúc tiến Đầu tư 2026', '2026-12-08')).toBe('BaoCaoHangNgay_Hoi_nghi_Xuc_tien_Dau_tu_2026_2026-12-08.doc');
   });
 });
+
+describe('linking bidding missions on Tài liệu sự kiện -> Gói thầu & ngân sách', () => {
+  it('opens mission selector with packages pre-checked and links chosen packages via bidding.packages.update', async () => {
+    dispatch.mockReset();
+    dispatch.mockResolvedValue({ ok: true, value: {} });
+    const dt = data({
+      linkableBidMissions: [
+        {
+          id: 'm1000000-0000-4000-8000-000000000001' as never,
+          name: 'Tổ chức Diễn đàn Kinh tế 2026',
+          department: 'Phòng Xúc tiến đầu tư',
+          ownerName: 'Nguyễn Văn A',
+          packages: [
+            {
+              id: 'p1000000-0000-4000-8000-000000000001' as never,
+              version: 2 as Version,
+              name: 'Gói thuê âm thanh ánh sáng',
+              eventId: null,
+              budget: 500_000_000 as never,
+              winningBid: null,
+              ownerName: 'Nguyễn Văn A',
+              canLink: true,
+            },
+            {
+              id: 'p1000000-0000-4000-8000-000000000002' as never,
+              version: 1 as Version,
+              name: 'Gói in ấn tài liệu',
+              eventId: null,
+              budget: 120_000_000 as never,
+              winningBid: null,
+              ownerName: 'Nguyễn Văn A',
+              canLink: true,
+            },
+          ],
+        },
+      ],
+    });
+    const { user } = show(dt, 'bidding');
+    await user.click(screen.getByRole('button', { name: 'Liên kết nhiệm vụ đấu thầu' }));
+    const dialog = await screen.findByRole('dialog', { name: /Liên kết nhiệm vụ thuộc phân hệ Đấu thầu/ });
+    const chk1 = within(dialog).getByRole('checkbox', { name: /Gói thuê âm thanh ánh sáng/ });
+    const chk2 = within(dialog).getByRole('checkbox', { name: /Gói in ấn tài liệu/ });
+    expect(chk1).toBeChecked();
+    expect(chk2).toBeChecked();
+
+    await user.click(chk2);
+    await user.click(within(dialog).getByRole('button', { name: 'Lưu liên kết' }));
+
+    expect(dispatch).toHaveBeenCalledTimes(1);
+    expect(dispatch).toHaveBeenCalledWith('bidding.packages.update', {
+      id: 'p1000000-0000-4000-8000-000000000001',
+      version: 2,
+      patch: { eventId: EVENT_ID },
+    });
+  });
+});

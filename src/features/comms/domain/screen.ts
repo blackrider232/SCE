@@ -1,8 +1,8 @@
 // What the comms screens receive from the server. Plain data, safe to pass to client components.
 
-import type { CampaignId, Email, EventId, GuestId, HHmm, Instant, IsoDate, MailboxId, RsvpResponseId, SafeUrl, SeatCode, Version } from '@/core/brand';
+import type { CampaignId, Email, EventId, GuestId, HHmm, Instant, IsoDate, MailboxId, RsvpResponseId, SafeUrl, SeatCode, Version, Vnd } from '@/core/brand';
 import type { OrgIdentity } from '@/core/settings';
-import type { GuestGroup, RsvpStatus } from '@/core/vocab';
+import type { DepartmentName, GuestGroup, RsvpStatus } from '@/core/vocab';
 import type { SenderMailbox } from '../contract';
 import type { AnswerLabels } from './answers';
 import type { ColumnMap } from './columns';
@@ -14,6 +14,9 @@ export interface ScreenEvent {
   eventTime: HHmm | null;
   location: string;
   targetGuests: number;
+  department?: DepartmentName;
+  leadPerson?: string;
+  budget?: Vnd | null;
 }
 
 /** A guest as the recipient list shows it: the roster's seat and check-in code, and the last delivery result. */

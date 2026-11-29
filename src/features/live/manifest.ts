@@ -17,16 +17,14 @@ export const liveManifest = defineFeature({
       href: { kind: 'event', segment: 'live' }, permission: 'live.read', legacyTabIds: ['tab-live', 'tab-module5'],
       header: {
         title: 'Điều hành ngày sự kiện',
-        subtitle: 'Check-in khách mời, ca trực, xử lý sự cố và giám sát chỗ ngồi trong ngày diễn ra.',
+        subtitle: 'Check-in khách mời và xử lý sự cố trong ngày diễn ra.',
         badge: 'Hiện trường từ T0 - 2h',
       },
     },
   ],
   subTabs: [
     { parentNav: 'live', id: 'checkin', order: 10, label: 'Check-in', href: { kind: 'event', segment: 'live' }, permission: 'live.read' },
-    { parentNav: 'live', id: 'duty', order: 20, label: 'Ca trực', href: { kind: 'event', segment: 'live/duty' }, permission: 'live.read' },
     { parentNav: 'live', id: 'incidents', order: 30, label: 'Sự cố', href: { kind: 'event', segment: 'live/incidents' }, permission: 'live.read' },
-    { parentNav: 'live', id: 'monitor', order: 40, label: 'Giám sát chỗ ngồi', href: { kind: 'event', segment: 'live/monitor' }, permission: 'live.read' },
   ],
   routes: [
     { dir: '(app)/events/[eventId]/live', permission: 'live.read' },

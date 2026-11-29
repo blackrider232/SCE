@@ -7,7 +7,7 @@ import { todayVN } from '@/core/dates';
 import { can } from '@/core/permissions';
 import type { SceEvent } from '@/features/progress';
 import { eventScope } from '@/features/progress/server';
-import { listEventLinkedBidPackages } from '@/features/bidding/server';
+import { listEventLinkedBidPackages, listLinkableBidMissions } from '@/features/bidding/server';
 import type { DailyReportId } from '@/core/brand';
 import { dailyReportState, dashboardFigures, encodeFigures, workdaysToEvent } from '../domain/figures';
 import { previewReport, signerTitle, type IssuedReport } from '../domain/report';
@@ -18,11 +18,12 @@ import { missingSources, sourcesOf } from './upstream';
 
 export async function reportsScreen(ctx: RequestContext, event: SceEvent): Promise<ReportsScreenData> {
   const today = todayVN(ctx.now);
-  const [sources, clippings, packages, linkedBidPackages, pressReleases, reports] = await Promise.all([
+  const [sources, clippings, packages, linkedBidPackages, linkableBidMissions, pressReleases, reports] = await Promise.all([
     sourcesOf(ctx, event.id),
     readClippings(ctx, event.id),
     readPackages(ctx, event.id),
     listEventLinkedBidPackages(ctx, event.id),
+    listLinkableBidMissions(ctx),
     readPressReleases(ctx, event.id),
     readDailyReports(ctx, event.id),
   ]);
@@ -49,6 +50,7 @@ export async function reportsScreen(ctx: RequestContext, event: SceEvent): Promi
     clippings,
     packages,
     linkedBidPackages,
+    linkableBidMissions,
     pressReleases,
     reports,
     issuedToday: reports.find((r) => r.reportDate === today) ?? null,

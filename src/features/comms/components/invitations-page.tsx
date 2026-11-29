@@ -24,11 +24,13 @@ import { runCampaign } from '../domain/campaign';
 import { abortableSleep, TransportError } from '../domain/dispatcher';
 import { emailTemplate, type EmailTemplateKey } from '../domain/email-templates';
 import { checkTags } from '../domain/merge';
-import type { MailMessage } from '../domain/mime';
+import { prepareAttachment, type MailMessage } from '../domain/mime';
 import type { InvitationScreenData } from '../domain/screen';
 import { fakeTransport, gmailTransport } from '../domain/transport';
 import { ComposerFields } from './composer-fields';
-import { InvitationTabs } from './invitation-tabs';
+import { InvitationDesignerTab, type DesignedInvitationAttachment } from './invitation-designer-tab';
+import { InvitationTabs, type InvitationMode } from './invitation-tabs';
+import { OfficialInviteTab } from './official-invite-tab';
 import { PreviewDialog } from './preview-dialog';
 import { RecipientsPanel } from './recipients-panel';
 import { SendPanel, type LogLine, type RunState } from './send-panel';
@@ -40,10 +42,20 @@ const FILTER_OF: Record<string, string> = { all: 'all', pending: 'pending', atte
  * `preselect`: guest ids from the guest list's "Gửi thư mời" (?guests=). Only this event's guests that have an email are
  * chosen; nothing else is preselected (m4a B32).
  */
-export function InvitationsPage({ data, preselect = [] }: { data: InvitationScreenData; preselect?: ReadonlyArray<string> }) {
+export function InvitationsPage({
+  data,
+  preselect = [],
+  initialMode = 'email',
+}: {
+  data: InvitationScreenData;
+  preselect?: ReadonlyArray<string>;
+  initialMode?: InvitationMode;
+}) {
   const run = useCommand();
   const toast = useToast();
   const dialogs = useDialogs();
+  const [mode, setMode] = useState<InvitationMode>(initialMode);
+  const [designedAttachment, setDesignedAttachment] = useState<DesignedInvitationAttachment | null>(null);
   const first = emailTemplate('invitation');
   // A retry reopens the failed campaign's own message, so it stays the same campaign.
   const message = data.retry?.message ?? { subject: first.subject, body: first.html, attachQr: first.attachQr };
@@ -124,9 +136,15 @@ export function InvitationsPage({ data, preselect = [] }: { data: InvitationScre
   const messageFor = useCallback(
     async (r: Recipient, compose: Compose, c: MessageContext, opts: { test?: boolean } = {}) => {
       const qr = compose.attachQr && r.guestId ? dataUrlBytes(await qrPngDataUrl(encodeCheckinPayload(data.event.id, r.guestId), 300)) : null;
-      return invitationMessage(r, compose, c, qr, opts.test ? { test: true, to: { name: data.officer.name, email: data.officer.email } } : {});
+      const extraAttachments = designedAttachment
+        ? [prepareAttachment({ filename: designedAttachment.filename, contentType: designedAttachment.contentType, data: designedAttachment.bytes })]
+        : [];
+      return invitationMessage(r, compose, c, qr, {
+        ...(opts.test ? { test: true, to: { name: data.officer.name, email: data.officer.email } } : {}),
+        extraAttachments,
+      });
     },
-    [data.event.id, data.officer],
+    [data.event.id, data.officer, designedAttachment],
   );
 
   const send = async (list: ReadonlyArray<Recipient>, takeOver = false) => {
@@ -280,72 +298,105 @@ export function InvitationsPage({ data, preselect = [] }: { data: InvitationScre
 
   return (
     <div className="space-y-4">
-      <InvitationTabs eventId={data.event.id} active="compose" />
-      {!data.canSend && <Alert tone="info">{'Bạn chỉ có quyền xem. Gửi thư cần quyền "Gửi thư mời" của sự kiện này.'}</Alert>}
-      {data.retry && (
-        <Alert tone="info">
-          {`Đã chọn lại ${data.retry.guestIds.length + data.retry.manual.length} người nhận bị lỗi ở lần gửi trước. `}
-          {data.retry.message
-            ? 'Tiêu đề và nội dung là của đợt gửi đó; sửa chúng sẽ thành một đợt gửi mới. Nhập lại số điện thoại liên hệ nếu thư có dùng.'
-            : 'Đợt gửi này không lưu mẫu thư (dữ liệu phần mềm cũ), nên thư được soạn lại từ mẫu mặc định.'}
-        </Alert>
-      )}
-      {!data.retry && preselect.length > 0 && (
-        <Alert tone="info">
-          {`Đã chọn sẵn ${picked.ids.length} khách mời từ danh sách khách mời.`}
-          {picked.noEmail > 0 && ` ${picked.noEmail} khách chưa có email nên không được chọn.`}
-        </Alert>
-      )}
-      {/* 1 and 2 on the left, 3 in a rail that stays in view while the list and the letter scroll. The compose form is
-          display:contents so its two sections sit in the grid next to the recipients panel, which has a form of its own. */}
-      <div className="grid items-start gap-4 xl:grid-cols-12">
-        <div className="min-w-0 xl:col-span-8 xl:row-start-1">
-          <RecipientsPanel
-            guests={data.guests}
-            guestIds={guestIds}
-            onGuestIds={setGuestIds}
-            manual={manual}
-            manualIds={manualIds}
-            onManual={(list, ids) => {
-              setManual(list);
-              setManualIds(ids);
-            }}
-            rsvpFilter={rsvpFilter}
-            onRsvpFilter={setRsvpFilter}
-            officer={data.officer}
-            agencyName={data.org.agencyName}
-            total={recipients.length}
-            disabled={running}
-          />
-        </div>
-        <Form form={form} onSubmit={start} className="contents">
-          <div className="min-w-0 xl:col-span-8 xl:row-start-2">
-            <ComposerFields check={check} disabled={running} />
+      <InvitationTabs eventId={data.event.id} active="compose" mode={mode} onModeChange={setMode} />
+      {mode === 'official' ? (
+        <OfficialInviteTab event={data.event} />
+      ) : mode === 'design' ? (
+        <InvitationDesignerTab
+          eventId={data.event.id}
+          eventName={data.event.name}
+          sampleGuestId={data.guests[0]?.id ?? null}
+          formUrl={data.formUrl}
+          attached={designedAttachment}
+          onAttachToEmail={(att) => {
+            setDesignedAttachment(att);
+            setMode('email');
+          }}
+          onClearAttached={() => setDesignedAttachment(null)}
+        />
+      ) : (
+        <>
+          {!data.canSend && <Alert tone="info">{'Bạn chỉ có quyền xem. Gửi thư cần quyền "Gửi thư mời" của sự kiện này.'}</Alert>}
+          {designedAttachment && (
+            <Alert
+              tone="info"
+              title={`Đang đính kèm file ảnh giấy mời: ${designedAttachment.filename} (${Math.max(1, Math.round(designedAttachment.bytes.byteLength / 1024))} KB)`}
+              action={
+                <div className="flex flex-wrap gap-2">
+                  <Button variant="secondary" icon="pencil" onClick={() => setMode('design')}>Sửa ảnh</Button>
+                  <Button variant="ghost" icon="x" onClick={() => setDesignedAttachment(null)}>Gỡ ảnh</Button>
+                </div>
+              }
+            >
+              Tệp giấy mời này sẽ được đính kèm cùng mỗi email khi gửi thử và gửi hàng loạt.
+            </Alert>
+          )}
+          {data.retry && (
+            <Alert tone="info">
+              {`Đã chọn lại ${data.retry.guestIds.length + data.retry.manual.length} người nhận bị lỗi ở lần gửi trước. `}
+              {data.retry.message
+                ? 'Tiêu đề và nội dung là của đợt gửi đó; sửa chúng sẽ thành một đợt gửi mới. Nhập lại số điện thoại liên hệ nếu thư có dùng.'
+                : 'Đợt gửi này không lưu mẫu thư (dữ liệu phần mềm cũ), nên thư được soạn lại từ mẫu mặc định.'}
+            </Alert>
+          )}
+          {!data.retry && preselect.length > 0 && (
+            <Alert tone="info">
+              {`Đã chọn sẵn ${picked.ids.length} khách mời từ danh sách khách mời.`}
+              {picked.noEmail > 0 && ` ${picked.noEmail} khách chưa có email nên không được chọn.`}
+            </Alert>
+          )}
+          {/* 1 and 2 on the left, 3 in a rail that stays in view while the list and the letter scroll. The compose form is
+              display:contents so its two sections sit in the grid next to the recipients panel, which has a form of its own. */}
+          <div className="grid items-start gap-4 xl:grid-cols-12">
+            <div className="min-w-0 xl:col-span-8 xl:row-start-1">
+              <RecipientsPanel
+                guests={data.guests}
+                guestIds={guestIds}
+                onGuestIds={setGuestIds}
+                manual={manual}
+                manualIds={manualIds}
+                onManual={(list, ids) => {
+                  setManual(list);
+                  setManualIds(ids);
+                }}
+                rsvpFilter={rsvpFilter}
+                onRsvpFilter={setRsvpFilter}
+                officer={data.officer}
+                agencyName={data.org.agencyName}
+                total={recipients.length}
+                disabled={running}
+              />
+            </div>
+            <Form form={form} onSubmit={start} className="contents">
+              <div className="min-w-0 xl:col-span-8 xl:row-start-2">
+                <ComposerFields check={check} disabled={running} />
+              </div>
+              <div className="min-w-0 xl:sticky xl:top-16 xl:col-span-4 xl:col-start-9 xl:row-span-2 xl:row-start-1">
+                <SendPanel
+                  sender={sender}
+                  run={runState}
+                  log={log}
+                  recipients={recipients.length}
+                  canStart={data.canSend && !blocker && recipients.length > 0 && !running}
+                  canTest={data.canSend && !blocker}
+                  blocker={data.canSend ? blocker : null}
+                  testing={testing}
+                  onPreview={() => void openPreview()}
+                  onTest={() => void sendTest()}
+                  onStop={() => {
+                    abort.current?.abort();
+                    setRunState((s) => (s.kind === 'running' ? { ...s, stopping: true } : s));
+                  }}
+                  onRetryFailed={() => report && void send(report.failed.map((f) => f.recipient))}
+                  onResumeSkipped={() => report && void send(report.skipped.map((s) => s.recipient))}
+                  onTakeOver={() => report && void takeOver(report.ownInFlight)}
+                />
+              </div>
+            </Form>
           </div>
-          <div className="min-w-0 xl:sticky xl:top-16 xl:col-span-4 xl:col-start-9 xl:row-span-2 xl:row-start-1">
-            <SendPanel
-              sender={sender}
-              run={runState}
-              log={log}
-              recipients={recipients.length}
-              canStart={data.canSend && !blocker && recipients.length > 0 && !running}
-              canTest={data.canSend && !blocker}
-              blocker={data.canSend ? blocker : null}
-              testing={testing}
-              onPreview={() => void openPreview()}
-              onTest={() => void sendTest()}
-              onStop={() => {
-                abort.current?.abort();
-                setRunState((s) => (s.kind === 'running' ? { ...s, stopping: true } : s));
-              }}
-              onRetryFailed={() => report && void send(report.failed.map((f) => f.recipient))}
-              onResumeSkipped={() => report && void send(report.skipped.map((s) => s.recipient))}
-              onTakeOver={() => report && void takeOver(report.ownInFlight)}
-            />
-          </div>
-        </Form>
-      </div>
-      {preview && <PreviewDialog message={preview} onClose={() => setPreview(null)} testing={testing} onTest={data.canSend && !blocker ? () => void sendTest() : null} />}
+          {preview && <PreviewDialog message={preview} onClose={() => setPreview(null)} testing={testing} onTest={data.canSend && !blocker ? () => void sendTest() : null} />}
+        </>
+      )}
     </div>
   );
 }

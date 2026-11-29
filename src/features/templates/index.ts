@@ -8,3 +8,5 @@ export { resolveTemplateKey, templateHref, templatePrintHref, templateKeyOptions
 export { TemplateStudio, type StudioProps } from './components/template-studio';
 export { PrintTemplate } from './components/print-template';
 export { AdminTemplates, type AdminTemplatesProps } from './components/admin-templates';
+export { downloadTemplateWord } from './components/studio-exports';
+export { BUILTIN_TEMPLATES, type BuiltinTemplate } from './domain/builtin-templates';

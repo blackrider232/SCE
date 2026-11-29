@@ -3,7 +3,7 @@
 
 import type { EventId, HHmm, Instant, IsoDate } from '@/core/brand';
 import type { DepartmentName } from '@/core/vocab';
-import type { EventLinkedBidPackage } from '@/features/bidding';
+import type { EventLinkedBidPackage, LinkableBidMission } from '@/features/bidding';
 import type { BiddingPackage, MediaClipping, PressRelease } from '../contract';
 import type { DailyReportState, DashboardFigures } from './figures';
 import type { IssuedReport } from './report';
@@ -28,6 +28,7 @@ export interface ReportsScreenData {
   clippings: ReadonlyArray<MediaClipping>;
   packages: ReadonlyArray<BiddingPackage>;
   linkedBidPackages?: ReadonlyArray<EventLinkedBidPackage>;
+  linkableBidMissions?: ReadonlyArray<LinkableBidMission>;
   pressReleases: ReadonlyArray<PressRelease>;
   /** Newest first. */
   reports: ReadonlyArray<IssuedReport>;

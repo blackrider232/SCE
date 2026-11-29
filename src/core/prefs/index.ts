@@ -6,7 +6,7 @@
 
 import { useCallback, useSyncExternalStore } from 'react';
 
-export type PrefKey = 'theme' | 'sce_sidebar_collapsed' | 'sce_beep' | 'sce_events_recent' | 'sce_events_pinned';
+export type PrefKey = 'theme' | 'sce_sidebar_collapsed' | 'sce_beep' | 'sce_events_recent' | 'sce_events_pinned' | 'sce_apps_script_url' | 'sce_apps_script_secret';
 
 const listeners = new Set<() => void>();
 

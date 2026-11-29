@@ -127,6 +127,9 @@ export function ScanDialog({ open, onClose }: { open: boolean; onClose: () => vo
           <Button type="submit" icon="check" loading={form.formState.isSubmitting}>Check-in</Button>
         </Form>
         <Switch checked={beep.enabled} onChange={beep.setEnabled} label="Âm báo và rung khi quét" description="Lưu theo thiết bị này" />
+        <p className="rounded-control border border-line bg-surface-2 px-3 py-2 text-xs text-ink-muted">
+          <strong className="text-ink">Thiết bị khuyên dùng:</strong> Máy quét mã vạch/QR 2D cắm cổng USB hoặc Bluetooth chế độ bàn phím HID (tự gửi Enter). Lưu ý tắt bộ gõ tiếng Việt (Unikey/EVKey về EN) khi dùng máy quét rời; camera trình duyệt cần chạy trên kết nối HTTPS.
+        </p>
       </div>
     </Dialog>
   );

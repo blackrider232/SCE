@@ -13,8 +13,9 @@ export default async function InvitationsRoute({ params, searchParams }: {
   const retry = sp.retry;
   // ?guests=<id>,<id>: the guests chosen in the guest list; the page keeps only ids of this event's guests.
   const preselect = typeof sp.guests === 'string' ? sp.guests.split(',').filter(Boolean) : [];
+  const initialMode = sp.mode === 'official' || sp.mode === 'design' ? sp.mode : 'email';
   const ctx = await requestContext();
   const data = id ? await invitationScreenData(ctx, id, typeof retry === 'string' ? retry : null) : null;
   if (!data) notFound();
-  return <InvitationsPage key={data.retry?.campaignId ?? (preselect.join(',') || 'new')} data={data} preselect={preselect} />;
+  return <InvitationsPage key={`${data.retry?.campaignId ?? (preselect.join(',') || 'new')}-${initialMode}`} data={data} preselect={preselect} initialMode={initialMode} />;
 }

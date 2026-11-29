@@ -430,7 +430,12 @@ function renderRouteContent(payload: RoutePayload, actor: Actor): { isPrint: boo
         isPrint: false,
         node: (
           <EventScopedFrame chrome={payload.eventChrome} actor={actor}>
-            <InvitationsPage key={payload.data.retry?.campaignId ?? (payload.preselect.join(',') || 'new')} data={payload.data} preselect={payload.preselect} />
+            <InvitationsPage
+              key={`${payload.data.retry?.campaignId ?? (payload.preselect.join(',') || 'new')}-${payload.initialMode ?? 'email'}`}
+              data={payload.data}
+              preselect={payload.preselect}
+              initialMode={payload.initialMode}
+            />
           </EventScopedFrame>
         ),
       };

@@ -14,8 +14,8 @@ export const commsManifest = defineFeature({
   },
   nav: [],
   subTabs: [
-    { parentNav: 'guests', id: 'invitations', order: 20, label: 'Gửi thư mời', href: { kind: 'event', segment: 'invitations' }, permission: 'comms.read' },
-    { parentNav: 'guests', id: 'rsvp-form', order: 30, label: 'Google Form', href: { kind: 'event', segment: 'invitations/form' }, permission: 'comms.read' },
+    { parentNav: 'guests', id: 'rsvp-form', order: 20, label: 'Google Form', href: { kind: 'event', segment: 'invitations/form' }, permission: 'comms.read' },
+    { parentNav: 'guests', id: 'invitations', order: 30, label: 'Gửi thư mời', href: { kind: 'event', segment: 'invitations' }, permission: 'comms.read' },
   ],
   routes: [
     { dir: '(app)/events/[eventId]/invitations', permission: 'comms.read' },

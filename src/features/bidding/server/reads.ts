@@ -15,6 +15,7 @@ import type {
   EventLinkedBidPackage,
   EventSummaryRef,
   LegalDoc,
+  LinkableBidMission,
   Mission,
   PackageId,
   ProcessTemplate,
@@ -124,6 +125,7 @@ export async function listEventLinkedBidPackages(ctx: RequestContext, eventId: E
       const prog = packageProgress(pkg, pkgSteps, today);
       return {
         id: pkg.id,
+        version: pkg.version,
         missionId: pkg.missionId,
         missionTitle: missionTitleById.get(pkg.missionId) ?? '',
         name: pkg.name,
@@ -143,6 +145,44 @@ export async function listEventLinkedBidPackages(ctx: RequestContext, eventId: E
         overdueSteps: prog.overdueSteps,
       };
     });
+  } catch {
+    return [];
+  }
+}
+
+/** Bidding missions with their non-archived packages so an event can link directly to them from Tài liệu sự kiện -> Gói thầu. */
+export async function listLinkableBidMissions(ctx: RequestContext): Promise<ReadonlyArray<LinkableBidMission>> {
+  if (!can(ctx.actor, 'bidding.read')) return [];
+  try {
+    const canWork = can(ctx.actor, 'bidding.work');
+    const [missions, packages] = await Promise.all([
+      ctx.db.table(missionsTable).list(),
+      ctx.db.table(packagesTable).list(),
+    ]);
+    const livePkgs = packages.filter((p) => !p.archived && inScope(ctx.actor, p));
+    const pkgsByMission = Map.groupBy(livePkgs, (p) => p.missionId);
+    const out: LinkableBidMission[] = [];
+    for (const m of missions) {
+      const mPkgs = pkgsByMission.get(m.id) ?? [];
+      if (mPkgs.length === 0) continue;
+      out.push({
+        id: m.id,
+        name: m.name,
+        department: m.department,
+        ownerName: m.ownerName,
+        packages: mPkgs.map((p) => ({
+          id: p.id,
+          version: p.version,
+          name: p.name,
+          eventId: p.eventId,
+          budget: p.budget,
+          winningBid: p.winningBid,
+          ownerName: p.ownerName,
+          canLink: canWork && (p.ownerUserId === ctx.actor.profile.id || can(ctx.actor, 'bidding.manage', { departments: p.department ? [p.department] : [] })),
+        })),
+      });
+    }
+    return out;
   } catch {
     return [];
   }

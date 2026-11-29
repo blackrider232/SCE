@@ -1,6 +1,6 @@
 import { screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import type { CampaignId, Email, EventId, GuestId, HHmm, Instant, IsoDate, MailboxId, RsvpResponseId, Version } from '@/core/brand';
+import type { CampaignId, Email, EventId, GuestId, HHmm, Instant, IsoDate, MailboxId, RsvpResponseId, SafeUrl, Version } from '@/core/brand';
 import { CommandFeedbackProvider } from '@/core/commands';
 import { DEFAULT_SETTINGS, orgIdentity } from '@/core/settings';
 import { renderUi, withAppContext } from '@/components/ui/__tests__/helpers';
@@ -324,5 +324,41 @@ describe('comms screens render untrusted text as text', () => {
     expect(screen.getAllByText('Mặc định').length).toBeGreaterThan(0);
     expect(screen.getByRole('button', { name: 'Đặt mặc định' })).toBeInTheDocument();
     expect(screen.getByText('Dùng Client ID chung')).toBeInTheDocument();
+  });
+
+  it('renders the Google Form QR designer (11 frame styles & logo toggle) and Auto-Create Form/Sheet section', async () => {
+    const data: FormScreenData = {
+      event,
+      form: {
+        formUrl: 'https://docs.google.com/forms/d/e/test-form/viewform' as SafeUrl,
+        sheetCsvUrl: null, autoSync: false, autoAddNewGuests: false, columnMap: null, detectedMap: {}, sheetHeaders: [],
+        lastSyncAt: null, lastAttemptAt: null, lastSyncError: null, version: 1 as Version, answerLabels: {},
+      },
+      responses: [], guests: [], canManage: true, serverSync: false,
+    };
+    renderUi(withAppContext(<FormPage data={data} />));
+    expect(screen.getByText('Tự động tạo Google Form & Google Sheets')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Tạo cặp Form & Sheet mới thay thế/ })).toBeInTheDocument();
+
+    expect(screen.getByText('Thiết kế mã QR cho Google Form')).toBeInTheDocument();
+    const frameSelect = screen.getByLabelText('2. Kiểu viền QR');
+    expect(within(frameSelect).getAllByRole('option')).toHaveLength(11);
+    expect(screen.getByRole('textbox', { name: '1. Đường link tạo mã QR' })).toBeDefined();
+  });
+
+  it('splits InvitationsPage into Công văn theo mẫu, Gửi email (+ Nhật ký gửi), and Thiết kế thư mời', async () => {
+    const { user } = renderUi(withAppContext(<InvitationsPage data={invitationData()} />));
+    expect(screen.getByRole('tab', { name: 'Công văn theo mẫu' })).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: 'Gửi email' })).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: 'Thiết kế thư mời' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Nhật ký gửi' })).toHaveAttribute('href', `/events/${event.id}/invitations/log`);
+
+    await user.click(screen.getByRole('tab', { name: 'Công văn theo mẫu' }));
+    expect(await screen.findByText('Mẫu công văn & giấy mời có sẵn')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Tải Word/ })).toBeInTheDocument();
+
+    await user.click(screen.getByRole('tab', { name: 'Thiết kế thư mời' }));
+    expect(await screen.findByLabelText('Chọn file giấy mời (dạng ảnh)')).toBeInTheDocument();
+    expect(screen.getByRole('checkbox', { name: /Chèn mã QR lên ảnh giấy mời/ })).toBeInTheDocument();
   });
 });

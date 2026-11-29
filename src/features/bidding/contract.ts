@@ -117,6 +117,7 @@ export interface EventSummaryRef {
 
 export interface EventLinkedBidPackage {
   id: PackageId;
+  version?: Version;
   missionId: MissionId;
   missionTitle: string;
   name: string;
@@ -134,6 +135,25 @@ export interface EventLinkedBidPackage {
   currentStepName: string | null;
   nextDeadline: IsoDate | null;
   overdueSteps: number;
+}
+
+export interface LinkableBidPackageRef {
+  id: PackageId;
+  version: Version;
+  name: string;
+  eventId: EventId | null;
+  budget: Vnd | null;
+  winningBid: Vnd | null;
+  ownerName: string;
+  canLink: boolean;
+}
+
+export interface LinkableBidMission {
+  id: MissionId;
+  name: string;
+  department: DepartmentName | null;
+  ownerName: string;
+  packages: ReadonlyArray<LinkableBidPackageRef>;
 }
 
 export interface BiddingHomeDigest {

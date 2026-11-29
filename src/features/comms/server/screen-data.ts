@@ -19,7 +19,17 @@ import { listCampaigns, listDeliveries, listMailboxes, listResponses, readCampai
 async function eventOf(ctx: RequestContext, eventId: EventId) {
   const event = await readEvent(ctx, eventId);
   if (!event) return null;
-  const view: ScreenEvent = { id: event.id, name: event.name, eventDate: event.eventDate, eventTime: event.eventTime || null, location: event.location, targetGuests: event.targetGuests };
+  const view: ScreenEvent = {
+    id: event.id,
+    name: event.name,
+    eventDate: event.eventDate,
+    eventTime: event.eventTime || null,
+    location: event.location,
+    targetGuests: event.targetGuests,
+    department: event.department,
+    leadPerson: event.leadPerson,
+    budget: event.budget,
+  };
   return { view, scope: eventScope(event) };
 }
 
