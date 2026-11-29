@@ -7,7 +7,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { z } from 'zod';
 import {
-  Alert, Badge, Button, DataTable, Dialog, FilterBar, Form, FormField, RowMenu, SectionCard, Select, StatStrip, downloadXlsx, useDialogs, useToast, useZodForm, xlsxSheet,
+  Alert, Badge, Button, DataTable, Dialog, FilterBar, Form, FormField, Icon, RowMenu, SectionCard, Select, StatStrip, downloadXlsx, useDialogs, useToast, useZodForm, xlsxSheet,
   type Column, type RowMenuItem,
 } from '@/components/ui';
 import type { GuestId } from '@/core/brand';
@@ -383,10 +383,7 @@ export function FormPage({ data }: { data: FormScreenData }) {
         </div>
       </SectionCard>
       <FormQrDesignerCard eventName={data.event.name} formUrl={form?.formUrl ?? null} />
-      {data.isAdmin && <FormConfigCard key={form?.version ?? 0} eventId={data.event.id} form={form} canManage={data.canManage} serverSync={data.serverSync} />}
-      {data.isAdmin && form && form.sheetHeaders.length > 0 && <ColumnMapCard key={`map-${form.version}`} eventId={data.event.id} form={form} canManage={data.canManage} />}
       {toDecide.length > 0 && <AnswersToDecide data={data} rows={toDecide} />}
-      {data.isAdmin && form && <AnswerLabelsCard key={`labels-${form.version}-${toDecide.length}`} eventId={data.event.id} form={form} waiting={toDecide} canManage={data.canManage} />}
       {review.length > 0 && (
         <SectionCard title="Phản hồi cần xem lại" subtitle="Không khớp được khách mời nào, khớp nhiều khách, hoặc không đọc được thời gian" icon="alert-triangle">
           <DataTable rows={review} columns={columns} rowKey={(r) => r.id} empty={{ icon: 'check', title: 'Không có phản hồi chờ xem lại' }} />
@@ -416,6 +413,17 @@ export function FormPage({ data }: { data: FormScreenData }) {
           />
         </div>
       </SectionCard>
+      {data.isAdmin && (
+        <div className="space-y-4 border-t border-line pt-4">
+          <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-ink-muted">
+            <Icon name="shield" size={14} />
+            <span>Phân hệ quản trị (Admin)</span>
+          </div>
+          <FormConfigCard key={form?.version ?? 0} eventId={data.event.id} form={form} canManage={data.canManage} serverSync={data.serverSync} />
+          {form && form.sheetHeaders.length > 0 && <ColumnMapCard key={`map-${form.version}`} eventId={data.event.id} form={form} canManage={data.canManage} />}
+          {form && <AnswerLabelsCard key={`labels-${form.version}-${toDecide.length}`} eventId={data.event.id} form={form} waiting={toDecide} canManage={data.canManage} />}
+        </div>
+      )}
       {matching && <MatchDialog data={data} response={matching} onClose={() => setMatching(null)} />}
     </div>
   );

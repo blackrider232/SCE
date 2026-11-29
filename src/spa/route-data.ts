@@ -291,15 +291,19 @@ export async function loadRouteData(
     return { kind: 'go', label: entry.label, segment: entry.segment, events: await pickableEventsFor(ctx) };
   }
 
-  if (path === '/bidding' || path === '/bidding/processes' || path === '/bidding/legal' || path === '/bidding/print') {
+  if (path === '/bidding' || path === '/bidding/processes' || path === '/bidding/legal' || path === '/bidding/admin/legal' || path === '/bidding/print') {
     if (path === '/bidding/processes') {
       if (!can(actor, 'bidding.templates')) return denyToHome();
       const data = await readBidding(ctx);
       return { kind: 'bidding-processes', processes: data.processes, packages: data.packages, canManage: true };
     }
+    if (path === '/bidding/admin/legal') {
+      if (!can(actor, 'bidding.templates')) return denyToHome();
+      return { kind: 'bidding-legal', docs: await listLegalDocs(ctx), canManage: true };
+    }
     if (!can(actor, 'bidding.read')) return denyToHome();
     if (path === '/bidding/legal') {
-      return { kind: 'bidding-legal', docs: await listLegalDocs(ctx), canManage: can(actor, 'bidding.templates') };
+      return { kind: 'bidding-legal', docs: await listLegalDocs(ctx), canManage: false };
     }
     if (path === '/bidding/print') {
       return { kind: 'print-bidding', data: await readBidding(ctx), today: todayVN(ctx.now) };
@@ -377,13 +381,14 @@ export async function loadRouteData(
     if (!can(actor, 'templates.admin')) return { kind: 'redirect', to: '/events?denied=1' };
     return { kind: 'admin-templates', templates: await listTemplates(ctx), editId: sp.edit };
   }
-  if (path === '/admin/directory') {
-    if (!can(actor, 'directory.read')) return denyToHome();
+  if (path === '/directory' || path === '/admin/directory') {
+    const isAdminRoute = path === '/admin/directory';
+    if (!can(actor, isAdminRoute ? 'directory.admin' : 'directory.read')) return denyToHome();
     const [contacts, events] = await Promise.all([
       listContacts(ctx),
       can(actor, 'progress.read') ? listEvents(ctx) : Promise.resolve([]),
     ]);
-    return { kind: 'admin-directory', contacts, canAdmin: can(actor, 'directory.admin'), events: events.map((e) => ({ id: e.id, name: e.name })) };
+    return { kind: 'admin-directory', contacts, canAdmin: isAdminRoute, events: events.map((e) => ({ id: e.id, name: e.name })) };
   }
   if (path === '/admin/halls') {
     if (!can(actor, 'venue.halls.read')) return denyToHome();

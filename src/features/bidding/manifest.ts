@@ -23,7 +23,7 @@ export const biddingManifest = defineFeature({
       header: { title: 'Nhiệm vụ & gói thầu', subtitle: 'Theo dõi gói thầu theo quy trình chuẩn, hạn chót từng bước và cảnh báo chậm tiến độ.' },
     },
     {
-      id: 'bid-processes', section: 'main', order: 410, label: 'Quy trình mẫu', icon: 'layers', accent: 'emerald',
+      id: 'bid-processes', section: 'admin', order: 410, label: 'Quy trình mẫu', icon: 'layers', accent: 'emerald',
       tooltip: 'Quy trình đấu thầu mẫu và biểu mẫu từng công đoạn',
       href: { kind: 'static', path: '/bidding/processes' }, permission: 'bidding.templates', legacyTabIds: [],
       header: { title: 'Quy trình mẫu', subtitle: 'Các bước chuẩn của từng hình thức lựa chọn nhà thầu, số ngày định mức và biểu mẫu công đoạn.' },
@@ -34,11 +34,18 @@ export const biddingManifest = defineFeature({
       href: { kind: 'static', path: '/bidding/legal' }, permission: 'bidding.read', legacyTabIds: [],
       header: { title: 'Văn bản pháp lý', subtitle: 'Luật, nghị định, thông tư và văn bản của Thành phố về đấu thầu, mua sắm.' },
     },
+    {
+      id: 'bid-admin-legal', section: 'admin', order: 425, label: 'Quản trị văn bản pháp lý', icon: 'landmark', accent: 'emerald',
+      tooltip: 'Thêm, sửa, xóa căn cứ và văn bản pháp lý về đấu thầu',
+      href: { kind: 'static', path: '/bidding/admin/legal' }, permission: 'bidding.templates', legacyTabIds: [],
+      header: { title: 'Quản trị văn bản pháp lý', subtitle: 'Thêm, cập nhật và quản lý danh mục căn cứ pháp lý về đấu thầu, mua sắm.' },
+    },
   ],
   subTabs: [],
   routes: [
     { dir: '(app)/bidding', permission: 'bidding.read' },
     { dir: '(app)/bidding/processes', permission: 'bidding.templates' },
+    { dir: '(app)/bidding/admin/legal', permission: 'bidding.templates' },
     { dir: '(print)/bidding', permission: 'bidding.read' },
   ],
   tables: ['sce_tcsk_bid_missions', 'sce_tcsk_bid_packages', 'sce_tcsk_bid_steps', 'sce_tcsk_bid_activity', 'sce_tcsk_bid_processes', 'sce_tcsk_bid_legal_docs'],

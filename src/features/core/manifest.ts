@@ -36,10 +36,10 @@ export const coreManifest = defineFeature({
       header: { title: 'Ngày nghỉ lễ & làm bù', subtitle: 'Thứ Bảy, Chủ Nhật và các ngày nghỉ ở đây không tính là ngày làm việc khi tính hạn chót.' },
     },
     {
-      id: 'admin-integrations', section: 'admin', order: 13, label: 'Hòm thư gửi thư', icon: 'mail', accent: 'slate',
-      tooltip: 'Hòm thư Google và Client ID dùng để gửi thư mời',
+      id: 'admin-integrations', section: 'admin', order: 13, label: 'Hòm thư & Google Form', icon: 'mail', accent: 'slate',
+      tooltip: 'Hòm thư Google và Client ID dùng để gửi thư mời, và dịch vụ Apps Script tạo Google Form',
       href: { kind: 'static', path: '/admin/settings/integrations' }, permission: 'core.settings.edit', legacyTabIds: [],
-      header: { title: 'Hòm thư gửi thư', subtitle: 'Hòm thư Google mà chuyên viên chọn khi gửi thư mời, và Client ID dùng để đăng nhập gửi thư.' },
+      header: { title: 'Hòm thư & Google Form', subtitle: 'Hòm thư Google gửi thư mời và dịch vụ Apps Script tự động tạo Google Form đăng ký sự kiện.' },
     },
     {
       id: 'admin-backups', section: 'admin', order: 14, label: 'Sao lưu & phục hồi', icon: 'cloud', accent: 'slate',

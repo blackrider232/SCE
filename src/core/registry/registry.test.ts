@@ -37,8 +37,8 @@ describe('registry', () => {
   });
 
   it('orders the sidebar like the legacy app', () => {
-    expect(registry.navFor('main').map((n) => n.label)).toEqual(['Sự kiện & tiến độ', 'Tổng quan', 'Kế hoạch', 'Biểu mẫu', 'Khách mời', 'Tài liệu sự kiện', 'Điều hành ngày sự kiện', 'Nhiệm vụ & gói thầu', 'Quy trình mẫu', 'Văn bản pháp lý']);
-    expect(registry.navFor('admin').map((n) => n.id)).toEqual(['admin', 'admin-quotas', 'admin-holidays', 'admin-integrations', 'admin-backups', 'admin-audit', 'users', 'admin-templates', 'admin-halls', 'admin-guests', 'profile']);
+    expect(registry.navFor('main').map((n) => n.label)).toEqual(['Sự kiện & tiến độ', 'Tổng quan', 'Kế hoạch', 'Biểu mẫu', 'Danh bạ khách & DN', 'Khách mời', 'Tài liệu sự kiện', 'Điều hành ngày sự kiện', 'Nhiệm vụ & gói thầu', 'Văn bản pháp lý']);
+    expect(registry.navFor('admin').map((n) => n.id)).toEqual(['admin', 'admin-quotas', 'admin-holidays', 'admin-integrations', 'admin-backups', 'admin-audit', 'users', 'admin-templates', 'admin-halls', 'admin-guests', 'profile', 'bid-processes', 'bid-admin-legal']);
   });
 
   it('collects sub-tabs other features attach under guests', () => {

@@ -11,6 +11,8 @@ export interface PlatformAppGroup {
   title: string;
   /** Nav entry ids from the feature manifests, in display order. */
   navIds: ReadonlyArray<string>;
+  /** Marks a dedicated Admin-only management section separated visually at the bottom of the app sidebar. */
+  admin?: boolean;
 }
 
 export interface PlatformApp {
@@ -50,8 +52,8 @@ export const PLATFORM_APPS: ReadonlyArray<PlatformApp> = [
     description: 'Nhiệm vụ và gói thầu theo quy trình lựa chọn nhà thầu chuẩn: hạn chót từng bước, biểu mẫu điền sẵn, cảnh báo chậm tiến độ.',
     icon: 'briefcase',
     groups: [
-      { title: 'Đấu thầu', navIds: ['bid-board', 'bid-processes'] },
-      { title: 'Tài liệu', navIds: ['bid-legal'] },
+      { title: 'Đấu thầu', navIds: ['bid-board', 'bid-legal'] },
+      { title: 'Quản trị đấu thầu', navIds: ['bid-processes', 'bid-admin-legal'], admin: true },
     ],
   },
   {
@@ -63,8 +65,8 @@ export const PLATFORM_APPS: ReadonlyArray<PlatformApp> = [
     icon: 'calendar-check',
     claimsUnlisted: 'main',
     groups: [
-      { title: 'Nghiệp vụ', navIds: ['events', 'templates'] },
-      { title: 'Danh mục', navIds: ['admin-guests', 'admin-templates', 'admin-halls'] },
+      { title: 'Nghiệp vụ', navIds: ['events', 'templates', 'directory'] },
+      { title: 'Quản trị sự kiện', navIds: ['admin-halls', 'admin-templates', 'admin-guests', 'admin-quotas', 'admin-integrations'], admin: true },
     ],
     eventGroups: [
       { title: 'Sự kiện', navIds: ['event-overview', 'event-plan'] },
@@ -82,13 +84,13 @@ export const PLATFORM_APPS: ReadonlyArray<PlatformApp> = [
     claimsUnlisted: 'admin',
     groups: [
       { title: 'Quản trị', navIds: ['users'] },
-      { title: 'Cấu hình', navIds: ['admin', 'admin-quotas', 'admin-holidays', 'admin-integrations'] },
+      { title: 'Cấu hình chung', navIds: ['admin', 'admin-holidays'] },
       { title: 'Dữ liệu', navIds: ['admin-backups', 'admin-audit'] },
     ],
   },
 ];
 
-type ResolvedGroup = { title: string; items: ReadonlyArray<ShellNavItem> };
+type ResolvedGroup = { title: string; items: ReadonlyArray<ShellNavItem>; admin?: boolean };
 
 /** An app with the nav entries the actor may open, grouped for its sidebar. Empty groups are dropped. */
 export interface ResolvedApp {
@@ -119,9 +121,9 @@ export function resolveApps(model: Pick<ShellModel, 'main' | 'admin'>, apps: Rea
         const items = g.navIds.map((id) => byId.get(id)).filter((n): n is ShellNavItem => n !== undefined);
         // Unlisted entries join the claiming app's first group.
         const extra = i === 0 && app.claimsUnlisted ? unlisted(app.claimsUnlisted) : [];
-        return { title: g.title, items: [...items, ...extra] };
+        return { title: g.title, items: [...items, ...extra], ...(g.admin ? { admin: true } : {}) };
       }).filter((g) => g.items.length > 0);
-      const eventGroups = (app.eventGroups ?? []).map((g) => ({ title: g.title, items: g.navIds.map((id) => byId.get(id)).filter((n): n is ShellNavItem => n !== undefined) })).filter((g) => g.items.length > 0);
+      const eventGroups = (app.eventGroups ?? []).map((g) => ({ title: g.title, items: g.navIds.map((id) => byId.get(id)).filter((n): n is ShellNavItem => n !== undefined), ...(g.admin ? { admin: true } : {}) })).filter((g) => g.items.length > 0);
       return { app, groups, items: groups.flatMap((g) => g.items), eventGroups, eventItems: eventGroups.flatMap((g) => g.items) };
     })
     .filter((r) => r.items.length > 0);

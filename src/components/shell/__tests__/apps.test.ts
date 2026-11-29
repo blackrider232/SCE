@@ -78,4 +78,43 @@ describe('platform apps', () => {
     expect(appHomeHref(events!)).toBe('/events');
     expect(appHomeHref(system!)).toBe('/admin/users');
   });
+
+  it('places all admin management items into dedicated bottom Admin groups for bidding and events', () => {
+    const fullModel = {
+      main: [
+        ...registry.navFor('main').map((n) => ({ id: n.id, label: n.label, icon: n.icon, accent: n.accent, href: n.href, header: n.header, subTabs: [] })),
+      ],
+      admin: [
+        ...registry.navFor('admin').map((n) => ({ id: n.id, label: n.label, icon: n.icon, accent: n.accent, href: n.href, header: n.header, subTabs: [] })),
+      ],
+    };
+    const apps = resolveApps(fullModel);
+    const bidding = apps.find((a) => a.app.id === 'bidding')!;
+    const events = apps.find((a) => a.app.id === 'events')!;
+    const system = apps.find((a) => a.app.id === 'system')!;
+
+    expect(bidding.groups.map((g) => ({ title: g.title, admin: Boolean(g.admin), ids: g.items.map((i) => i.id) }))).toEqual([
+      { title: 'Đấu thầu', admin: false, ids: ['bid-board', 'bid-legal'] },
+      { title: 'Quản trị đấu thầu', admin: true, ids: ['bid-processes', 'bid-admin-legal'] },
+    ]);
+    expect(events.groups.map((g) => ({ title: g.title, admin: Boolean(g.admin), ids: g.items.map((i) => i.id) }))).toEqual([
+      { title: 'Nghiệp vụ', admin: false, ids: ['events', 'templates', 'directory'] },
+      { title: 'Quản trị sự kiện', admin: true, ids: ['admin-halls', 'admin-templates', 'admin-guests', 'admin-quotas', 'admin-integrations'] },
+    ]);
+    expect(system.groups.map((g) => ({ title: g.title, ids: g.items.map((i) => i.id) }))).toEqual([
+      { title: 'Quản trị', ids: ['users'] },
+      { title: 'Cấu hình chung', ids: ['admin', 'admin-holidays'] },
+      { title: 'Dữ liệu', ids: ['admin-backups', 'admin-audit'] },
+    ]);
+
+    expect(currentApp(apps, '/admin/settings/integrations')?.app.id).toBe('events');
+    expect(currentApp(apps, '/admin/settings/quotas')?.app.id).toBe('events');
+    expect(currentApp(apps, '/bidding/admin/legal')?.app.id).toBe('bidding');
+    expect(currentApp(apps, '/directory')?.app.id).toBe('events');
+
+    const staffOnlyApps = resolveApps({ main: fullModel.main, admin: [] });
+    expect(staffOnlyApps.find((a) => a.app.id === 'bidding')?.groups.map((g) => g.title)).toEqual(['Đấu thầu']);
+    expect(staffOnlyApps.find((a) => a.app.id === 'events')?.groups.map((g) => g.title)).toEqual(['Nghiệp vụ']);
+    expect(staffOnlyApps.find((a) => a.app.id === 'system')).toBeUndefined();
+  });
 });

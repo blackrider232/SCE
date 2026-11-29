@@ -12,7 +12,7 @@ const RAIL_BUTTON =
   'flex min-h-touch shrink-0 items-center gap-2.5 rounded-control px-2.5 text-sm text-ink-muted transition-colors hover:bg-surface-3 hover:text-ink';
 
 function NavGroup({
-  title, items, current, eventId, collapsed, badges, onNavigate,
+  title, items, current, eventId, collapsed, badges, admin, onNavigate,
 }: {
   title: string;
   items: ReadonlyArray<ShellNavItem>;
@@ -20,11 +20,15 @@ function NavGroup({
   eventId: string | null;
   collapsed: boolean;
   badges: Readonly<Record<string, ReactNode>>;
+  admin?: boolean;
   onNavigate?: () => void;
 }) {
   return (
-    <section aria-label={title}>
-      <h2 className={cn('px-2.5 pb-1 pt-3 text-xs font-medium text-ink-muted', collapsed && 'sr-only')}>{title}</h2>
+    <section aria-label={title} className={cn(admin && 'mt-3 border-t border-line pt-2')}>
+      <h2 className={cn('px-2.5 pb-1 pt-3 text-xs font-medium text-ink-muted', admin && !collapsed && 'flex items-center gap-1.5', collapsed && 'sr-only')}>
+        {admin && !collapsed && <Icon name="shield" size={12} className="shrink-0 text-ink-muted" />}
+        <span>{title}</span>
+      </h2>
       <ul className="space-y-px">
         {items.map((item) => {
           const active = current?.id === item.id;
@@ -121,7 +125,7 @@ export function AppNavGroups({
       <>
         <EventRailTop collapsed={collapsed} onOpenPicker={onOpenPicker} onNavigate={onNavigate} />
         {app.eventGroups.map((g) => (
-          <NavGroup key={g.title} title={g.title} items={g.items} current={current} eventId={eventId} collapsed={collapsed} badges={badges} onNavigate={onNavigate} />
+          <NavGroup key={g.title} title={g.title} items={g.items} current={current} eventId={eventId} collapsed={collapsed} badges={badges} admin={g.admin} onNavigate={onNavigate} />
         ))}
       </>
     );
@@ -130,7 +134,7 @@ export function AppNavGroups({
   return (
     <>
       {app.groups.map((g) => (
-        <NavGroup key={g.title} title={g.title} items={g.items} current={current} eventId={null} collapsed={collapsed} badges={badges} onNavigate={onNavigate} />
+        <NavGroup key={g.title} title={g.title} items={g.items} current={current} eventId={null} collapsed={collapsed} badges={badges} admin={g.admin} onNavigate={onNavigate} />
       ))}
     </>
   );

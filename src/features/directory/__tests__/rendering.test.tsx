@@ -278,8 +278,10 @@ describe('the picker', () => {
 });
 
 describe('routing', () => {
-  it('the list is open to everyone who can read the directory, and is a nav entry for them', () => {
-    expect(registry.routeFor('/admin/directory')?.permission).toBe('directory.read');
-    expect(registry.navFor('admin').find((e) => e.id === 'admin-guests')?.permission).toBe('directory.read');
+  it('separates operational lookup (/directory) from admin directory management (/admin/directory)', () => {
+    expect(registry.routeFor('/directory')?.permission).toBe('directory.read');
+    expect(registry.navFor('main').find((e) => e.id === 'directory')?.permission).toBe('directory.read');
+    expect(registry.routeFor('/admin/directory')?.permission).toBe('directory.admin');
+    expect(registry.navFor('admin').find((e) => e.id === 'admin-guests')?.permission).toBe('directory.admin');
   });
 });

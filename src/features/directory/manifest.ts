@@ -12,20 +12,33 @@ export const directoryManifest = defineFeature({
   },
   nav: [
     {
-      id: 'admin-guests', section: 'admin', order: 50, label: 'Danh bạ khách & DN', icon: 'contact', accent: 'emerald',
-      tooltip: 'Danh bạ khách mời và doanh nghiệp dùng chung cho mọi sự kiện',
-      href: { kind: 'static', path: '/admin/directory' }, permission: 'directory.read', legacyTabIds: ['tab-admin-guests'],
+      id: 'directory', section: 'main', order: 25, label: 'Danh bạ khách & DN', icon: 'contact', accent: 'emerald',
+      tooltip: 'Tra cứu danh bạ khách mời và doanh nghiệp dùng chung cho các sự kiện',
+      href: { kind: 'static', path: '/directory' }, permission: 'directory.read', legacyTabIds: [],
       header: {
         title: 'Danh bạ khách mời & doanh nghiệp',
-        subtitle: 'Danh bạ dùng chung theo 7 nhóm đối tượng (không phân chia VIP; VIP được đánh dấu riêng theo từng sự kiện).',
-        badge: 'Danh bạ dùng chung',
+        subtitle: 'Tra cứu danh bạ dùng chung theo 7 nhóm đối tượng và chọn đưa vào sự kiện.',
+        badge: 'Tra cứu',
+      },
+    },
+    {
+      id: 'admin-guests', section: 'admin', order: 50, label: 'Quản trị danh bạ', icon: 'contact', accent: 'emerald',
+      tooltip: 'Thêm, chỉnh sửa và nhập dữ liệu danh bạ khách mời và doanh nghiệp dùng chung',
+      href: { kind: 'static', path: '/admin/directory' }, permission: 'directory.admin', legacyTabIds: ['tab-admin-guests'],
+      header: {
+        title: 'Quản trị danh bạ khách & DN',
+        subtitle: 'Thêm, chỉnh sửa, nhập CSV và quản lý danh bạ khách mời, doanh nghiệp dùng chung.',
+        badge: 'Quản trị',
       },
     },
   ],
   subTabs: [],
-  // Everyone may open the list to look people up and copy them into their events; the editing controls and every
-  // write command are directory.admin only (the screen hides them, the commands refuse them).
-  routes: [{ dir: '(app)/admin/directory', permission: 'directory.read' }],
+  // Everyone may open /directory to look people up and copy them into their events; /admin/directory holds
+  // editing controls and write commands for directory.admin only.
+  routes: [
+    { dir: '(app)/directory', permission: 'directory.read' },
+    { dir: '(app)/admin/directory', permission: 'directory.admin' },
+  ],
   tables: ['sce_tcsk_master_contacts'],
   legacyBlobKeys: ['masterGuestDb'],
 });
