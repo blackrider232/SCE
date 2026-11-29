@@ -4,7 +4,7 @@
 export type * from '../contract';
 export { listEvents, readEvent, readEventPlan, listEventPlans } from './reads';
 export { screenData } from './screen-data';
-export { eventScope } from '../domain/access';
+export { eventScope, ownStepsOnly } from '../domain/access';
 export { homeDigest, type HomeDigest } from './home-digest';
 export { commands } from './commands';
 export { legacyImporter } from './legacy-importer';

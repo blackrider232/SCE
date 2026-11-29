@@ -5,7 +5,7 @@ import { useWatch } from 'react-hook-form';
 import { z } from 'zod';
 import { Button, Checkbox, DateInput, Form, FormField, MoneyInput, NumberInput, Select, Textarea, TextInput, TimeInput, useToast, useZodForm } from '@/components/ui';
 import { useAppContext, useCalendar } from '@/core/auth';
-import { newId, type EventId, type IsoDate, type Vnd } from '@/core/brand';
+import { newId, type EventId, type HallTemplateId, type IsoDate, type Vnd } from '@/core/brand';
 import { useCommand } from '@/core/commands';
 import { addWorkdays, formatVNDate } from '@/core/dates';
 import { DEPARTMENTS, type DepartmentName } from '@/core/vocab';
@@ -17,6 +17,7 @@ import type { EventHallOption } from './plan-context';
 /** m2 §1.7: the actor's own department, else this one. */
 const DEFAULT_LEAD_DEPARTMENT: DepartmentName = 'Phòng Xúc tiến đầu tư';
 const OTHER_VENUE = '__other__';
+const EMPTY_HALLS: ReadonlyArray<EventHallOption> = [];
 
 const codeOf = (name: DepartmentName) => DEPARTMENTS.find((d) => d.name === name)!.code;
 const formatHallLocation = (h: EventHallOption): string => (h.location ? `${h.name} (${h.location})` : h.name);
@@ -38,15 +39,21 @@ const eventFormSchema = eventFields
     supportingDepartments: CHAIR_DEPARTMENTS.filter((d) => d !== rest.department && supporting[codeOf(d)]),
   }));
 
-export function EventForm({ event, departments, hallTemplates, today, onDone, onCancel, cancelHref }: {
+export function EventForm({ event, initialDraft, initialHallTemplateId, submitLabel, departments, hallTemplates, today, onDone, onNext, onCancel, cancelHref }: {
   /** Absent: create. */
   event?: SceEvent;
+  /** Prefill values when returning from Step 2 in the creation wizard. */
+  initialDraft?: EventDraft;
+  initialHallTemplateId?: HallTemplateId | null;
+  submitLabel?: string;
   /** Departments the actor may chair an event for. */
   departments: ReadonlyArray<DepartmentName>;
   /** Preset hall templates the actor may pick for the event venue. */
   hallTemplates?: ReadonlyArray<EventHallOption>;
   today: IsoDate;
-  onDone: (id: EventId) => void;
+  onDone?: (id: EventId) => void;
+  /** When provided on creation, hands off draft to Step 2 instead of writing the event immediately. */
+  onNext?: (draft: EventDraft, hallTemplateId: HallTemplateId | null) => void;
   /** In a dialog: close it. */
   onCancel?: () => void;
   /** On a page: "Hủy" is a link back. */
@@ -56,15 +63,18 @@ export function EventForm({ event, departments, hallTemplates, today, onDone, on
   const cal = useCalendar();
   const run = useCommand();
   const toast = useToast();
-  const halls = hallTemplates ?? [];
-  const lead = event?.department ?? [profile.department, DEFAULT_LEAD_DEPARTMENT].find((d) => d !== null && departments.includes(d)) ?? departments[0];
+  const halls = hallTemplates ?? EMPTY_HALLS;
+  const lead = event?.department ?? initialDraft?.department ?? [profile.department, DEFAULT_LEAD_DEPARTMENT].find((d) => d !== null && departments.includes(d)) ?? departments[0];
   const options = [...new Set([...(event ? [event.department] : []), ...departments])].map((d) => ({ value: d, label: d }));
 
-  const matchedHall = event
-    ? halls.find((h) => event.location === formatHallLocation(h) || event.location === h.name || event.location === h.location)
-    : undefined;
-  const initialVenueChoice = event ? (matchedHall ? matchedHall.id : OTHER_VENUE) : (halls[0]?.id ?? OTHER_VENUE);
-  const initialLocation = event ? event.location : (halls[0] ? formatHallLocation(halls[0]) : '');
+  const seed = event ?? initialDraft;
+  const matchedHall = initialHallTemplateId !== undefined
+    ? halls.find((h) => h.id === initialHallTemplateId)
+    : seed
+      ? halls.find((h) => seed.location === formatHallLocation(h) || seed.location === h.name || seed.location === h.location)
+      : undefined;
+  const initialVenueChoice = seed ? (matchedHall ? matchedHall.id : OTHER_VENUE) : (halls[0]?.id ?? OTHER_VENUE);
+  const initialLocation = seed ? seed.location : (halls[0] ? formatHallLocation(halls[0]) : '');
 
   const venueOptions = [
     ...halls.map((h) => ({ value: h.id, label: formatHallLocation(h) })),
@@ -72,12 +82,12 @@ export function EventForm({ event, departments, hallTemplates, today, onDone, on
   ];
 
   const form = useZodForm(eventFormSchema, {
-    defaultValues: event
+    defaultValues: seed
       ? {
-          name: event.name, type: event.type, eventDate: event.eventDate, eventTime: event.eventTime, venueChoice: initialVenueChoice, location: initialLocation,
-          department: event.department, leadPerson: event.leadPerson, targetGuests: event.targetGuests, budget: event.budget ?? undefined,
-          note: event.note, applyStandardTemplate: false,
-          supporting: Object.fromEntries(event.supportingDepartments.map((d) => [codeOf(d), true])),
+          name: seed.name, type: seed.type, eventDate: seed.eventDate, eventTime: seed.eventTime, venueChoice: initialVenueChoice, location: initialLocation,
+          department: seed.department, leadPerson: seed.leadPerson, targetGuests: seed.targetGuests, budget: seed.budget ?? undefined,
+          note: seed.note, applyStandardTemplate: event ? false : initialDraft!.applyStandardTemplate,
+          supporting: Object.fromEntries(seed.supportingDepartments.map((d) => [codeOf(d), true])),
         }
       : {
           name: '', type: 'hoi_nghi', eventDate: addWorkdays(cal, today, 15), eventTime: '08:30', venueChoice: initialVenueChoice, location: initialLocation,
@@ -118,6 +128,10 @@ export function EventForm({ event, departments, hallTemplates, today, onDone, on
       location: template ? formatHallLocation(template) : draft.location.trim(),
     };
     if (!event) {
+      if (onNext) {
+        onNext(finalDraft, template?.id ?? null);
+        return;
+      }
       const id = newId<'Event'>();
       const created = await run('progress.createEvent', { id, draft: finalDraft }, {
         success: finalDraft.applyStandardTemplate ? 'Đã khởi tạo sự kiện và toàn bộ khung quy trình chuẩn SCE!' : 'Đã tạo sự kiện. Hãy thêm nhóm việc hoặc áp dụng quy trình chuẩn.',
@@ -126,14 +140,14 @@ export function EventForm({ event, departments, hallTemplates, today, onDone, on
       if (template) {
         await run('venue.setEventHall', { eventId: id, version: null, templateId: template.id, seats: 'release' });
       }
-      onDone(id);
+      onDone?.(id);
       return;
     }
     // The patch schema drops applyStandardTemplate, which only matters on create.
     const saved = await run('progress.updateEvent', { id: event.id, version: event.version, patch: finalDraft }, { success: `Đã cập nhật sự kiện "${finalDraft.name}"` });
     if (!saved) return;
     if (saved.eventDate !== event.eventDate) toast.info(`Đã cập nhật lại hạn chót của các bước theo ngày tổ chức mới (${formatVNDate(saved.eventDate)}).`);
-    onDone(event.id);
+    onDone?.(event.id);
   };
 
   const full = 'sm:col-span-2';
@@ -213,7 +227,7 @@ export function EventForm({ event, departments, hallTemplates, today, onDone, on
       </div>
       <div className="flex flex-wrap justify-end gap-2 sm:col-span-2">
         {cancelHref ? <Button variant="secondary" href={cancelHref}>Hủy</Button> : <Button variant="secondary" onClick={onCancel}>Hủy</Button>}
-        <Button type="submit" icon="check" loading={form.formState.isSubmitting}>{event ? 'Lưu thay đổi' : 'Tạo sự kiện'}</Button>
+        <Button type="submit" icon={!event && onNext ? 'arrow-right' : 'check'} loading={form.formState.isSubmitting}>{submitLabel ?? (event ? 'Lưu thay đổi' : 'Tạo sự kiện')}</Button>
       </div>
     </Form>
   );

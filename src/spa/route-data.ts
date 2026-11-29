@@ -8,7 +8,7 @@ import { formatVNDate, parseIsoDate, todayVN, type Holiday } from '@/core/dates'
 import { can } from '@/core/permissions';
 import { registry } from '@/core/registry';
 import { orgIdentity, type OrgIdentity, type SystemSettings } from '@/core/settings';
-import { departmentByName, ROLES, type DepartmentName } from '@/core/vocab';
+import { DEPARTMENTS, departmentByName, ROLES, type DepartmentName } from '@/core/vocab';
 import type {
   BiddingBoardProps, BiddingData, BiddingHomeDigest, LegalDoc, Officer, ProcessTemplate,
 } from '@/features/bidding';
@@ -30,10 +30,11 @@ import {
   type EventHallOption,
   type EventPlan,
   type KpiPopup as EventKpiPopup,
+  type Officer as ProgressOfficer,
   type OverviewGuests,
   type Step,
 } from '@/features/progress';
-import { eventScope, homeDigest, listEventPlans, listEvents, readEvent, readEventPlan, screenData, type HomeDigest } from '@/features/progress/server';
+import { eventScope, homeDigest, listEventPlans, listEvents, ownStepsOnly, readEvent, readEventPlan, screenData, type HomeDigest } from '@/features/progress/server';
 import type { ReportsTab } from '@/features/reports';
 import { printableReport, reportsScreen } from '@/features/reports/server';
 import { listTemplates } from '@/features/templates/server';
@@ -102,7 +103,15 @@ export type RoutePayload =
   | { kind: 'admin-directory'; contacts: ReadonlyArray<Contact>; canAdmin: boolean; events: Array<{ id: EventId; name: string }> }
   | { kind: 'admin-halls'; templates: ReadonlyArray<HallTemplate>; usage: Record<string, number> }
   | { kind: 'events'; data: ProgressScreenData; initialPopup: EventKpiPopup | null }
-  | { kind: 'events-new'; departments: ProgressScreenData['createDepartments']; hallTemplates: ReadonlyArray<EventHallOption>; today: string }
+  | {
+      kind: 'events-new';
+      departments: ProgressScreenData['createDepartments'];
+      hallTemplates: ReadonlyArray<EventHallOption>;
+      officers: ReadonlyArray<ProgressOfficer>;
+      canAssign: boolean;
+      templates: ProgressScreenData['templates'];
+      today: string;
+    }
   | { kind: 'event-overview'; eventChrome: EventChromePayload; data: ProgressScreenData; guests: OverviewGuests | null }
   | { kind: 'event-plan'; eventChrome: EventChromePayload; data: ProgressScreenData; focusStepId?: StepId }
   | { kind: 'event-guests'; eventChrome: EventChromePayload; data: GuestScreenData; importing: boolean; initialPopup: GuestKpiPopup | null }
@@ -139,6 +148,32 @@ async function pickableEventsFor(ctx: RequestContext): Promise<PickableEvent[]> 
     department: departmentByName(e.department).shortName,
     location: e.location,
   }));
+}
+
+const CHAIR_DEPARTMENT_SET = new Set<DepartmentName>(DEPARTMENTS.filter((d) => d.canChairEvents).map((d) => d.name));
+
+async function newEventOfficersFor(ctx: RequestContext, canAssign: boolean): Promise<ProgressOfficer[]> {
+  if (!canAssign) return [];
+  const byId = new Map<string, ProgressOfficer>();
+  if (can(ctx.actor, 'core.users.read')) {
+    const profiles = await listProfiles(ctx);
+    for (const p of profiles) {
+      if (p.status === 'active' && p.department !== null && CHAIR_DEPARTMENT_SET.has(p.department)) {
+        byId.set(p.id, { id: p.id, name: p.fullname || p.email, department: p.department });
+      }
+    }
+  } else {
+    const events = can(ctx.actor, 'progress.read') ? await listEvents(ctx) : [];
+    if (events.length > 0) {
+      const found = await ctx.db.rpc('sce_tcsk_event_officers', { eventIds: events.map((e) => e.id) });
+      for (const o of found) byId.set(o.id, o);
+    }
+    const self = ctx.actor.profile;
+    if (self.status === 'active' && self.department !== null && CHAIR_DEPARTMENT_SET.has(self.department)) {
+      byId.set(self.id, { id: self.id, name: self.fullname || self.email, department: self.department });
+    }
+  }
+  return [...byId.values()].sort((a, b) => a.name.localeCompare(b.name, 'vi'));
 }
 
 async function officersFor(ctx: RequestContext, needed: boolean): Promise<Officer[]> {
@@ -365,10 +400,17 @@ export async function loadRouteData(
   }
   if (path === '/events/new') {
     if (!can(actor, 'progress.create')) return { kind: 'redirect', to: '/events?denied=1' };
-    const halls = await loadHallOptions();
-    const { createDepartments, today, hallTemplates } = await screenData(ctx, [], [], halls);
+    const canAssign = !ownStepsOnly(actor);
+    const [halls, officers, templates] = await Promise.all([
+      loadHallOptions(),
+      newEventOfficersFor(ctx, canAssign),
+      can(actor, 'templates.read')
+        ? listTemplates(ctx).then((ts) => ts.map(({ id, code, title, origin }) => ({ id, code, title, origin })))
+        : Promise.resolve([]),
+    ]);
+    const { createDepartments, today, hallTemplates } = await screenData(ctx, [], templates, halls);
     if (createDepartments.length === 0) return { kind: 'redirect', to: '/events?denied=1' };
-    return { kind: 'events-new', departments: createDepartments, hallTemplates: hallTemplates ?? halls, today };
+    return { kind: 'events-new', departments: createDepartments, hallTemplates: hallTemplates ?? halls, officers, canAssign, templates, today };
   }
   if (path === '/events/summary') {
     if (!can(actor, 'progress.read')) return denyToHome();

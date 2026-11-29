@@ -367,7 +367,19 @@ function renderRouteContent(payload: RoutePayload, actor: Actor): { isPrint: boo
     case 'events':
       return { isPrint: false, node: <EventsDashboard key={payload.initialPopup ?? ''} data={payload.data} initialPopup={payload.initialPopup} /> };
     case 'events-new':
-      return { isPrint: false, node: <NewEvent departments={payload.departments} hallTemplates={payload.hallTemplates} today={payload.today as never} /> };
+      return {
+        isPrint: false,
+        node: (
+          <NewEvent
+            departments={payload.departments}
+            hallTemplates={payload.hallTemplates}
+            officers={payload.officers}
+            canAssign={payload.canAssign}
+            templates={payload.templates}
+            today={payload.today as never}
+          />
+        ),
+      };
     case 'event-overview':
       return {
         isPrint: false,
