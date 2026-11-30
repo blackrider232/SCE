@@ -143,6 +143,20 @@ export async function listEventLinkedBidPackages(ctx: RequestContext, eventId: E
         currentStepName: prog.current?.name ?? null,
         nextDeadline: prog.current?.deadline ?? null,
         overdueSteps: prog.overdueSteps,
+        steps: pkgSteps.map((s) => {
+          const overdue = !s.completed && s.deadline < today;
+          const dueSoon = !s.completed && !overdue && calendarDaysBetween(today, s.deadline) <= 2;
+          return {
+            id: s.id,
+            name: s.name,
+            deadline: s.deadline,
+            completed: s.completed,
+            completedAt: s.completedAt,
+            completedByName: s.completedByName,
+            overdue,
+            dueSoon,
+          };
+        }),
       };
     });
   } catch {

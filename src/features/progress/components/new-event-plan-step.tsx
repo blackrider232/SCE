@@ -14,6 +14,7 @@ import { DEPARTMENTS } from '@/core/vocab';
 import { resolveTemplateKey, templateKeyOptions } from '@/features/templates';
 import type { EventDraft, SubTask } from '../contract';
 import { instantiateTemplate } from '../domain/instantiate';
+import { isBiddingTaskGroup } from '../domain/plan-filter';
 import { deadlineOf, offsetLabel } from '../domain/schedule';
 import {
   groupFields, stepDraftSchema, subTaskFields,
@@ -84,7 +85,7 @@ export function validateDraftPlan(groups: ReadonlyArray<GroupInput>): DraftPlanV
 
   for (const g of groups) {
     if (g.leadPerson.trim() === '') unassignedGroupIds.push(g.id);
-    if (g.steps.length === 0) emptyGroupIds.push(g.id);
+    if (g.steps.length === 0 && !isBiddingTaskGroup(g)) emptyGroupIds.push(g.id);
     for (const s of g.steps) {
       stepCount += 1;
       if (s.assigneeUserId === null && s.assignee.trim() === '') {
@@ -96,7 +97,7 @@ export function validateDraftPlan(groups: ReadonlyArray<GroupInput>): DraftPlanV
   return {
     valid:
       groups.length > 0 &&
-      stepCount > 0 &&
+      (stepCount > 0 || groups.some(isBiddingTaskGroup)) &&
       emptyGroupIds.length === 0 &&
       unassignedGroupIds.length === 0 &&
       unassignedStepIds.length === 0,
@@ -741,18 +742,21 @@ export function NewEventPlanStep({
                 </h3>
                 {items.map((group) => {
                   const isOpen = opened.has(group.id);
+                  const isBidding = isBiddingTaskGroup(group);
                   const missingLead = unassignedGroupSet.has(group.id);
-                  const missingSteps = group.steps.filter((s) => unassignedStepSet.has(s.id)).length;
+                  const missingSteps = isBidding ? 0 : group.steps.filter((s) => unassignedStepSet.has(s.id)).length;
                   const readyCount = group.steps.length - missingSteps;
-                  const groupReady = !missingLead && group.steps.length > 0 && missingSteps === 0;
-                  const menu: RowMenuItem[] = [
-                    { id: 'add-step', label: 'Thêm nhiệm vụ cụ thể', icon: 'plus', onSelect: () => setModal({ kind: 'add-step', groupId: group.id }) },
-                    { id: 'edit', label: 'Sửa nhóm việc', icon: 'pencil', onSelect: () => setModal({ kind: 'edit-group', groupId: group.id }) },
-                    ...(group.leadPerson.trim() && group.steps.length > 0
-                      ? [{ id: 'assign-all', label: 'Áp dụng chủ trì nhóm cho mọi nhiệm vụ', icon: 'users' as const, onSelect: () => assignGroupLeadToSteps(group.id, false) }]
-                      : []),
-                    { id: 'delete', label: 'Xóa nhóm việc', icon: 'trash', tone: 'danger', onSelect: () => removeGroup(group.id) },
-                  ];
+                  const groupReady = isBidding ? !missingLead : (!missingLead && group.steps.length > 0 && missingSteps === 0);
+                  const menu: RowMenuItem[] = isBidding
+                    ? [{ id: 'delete', label: 'Xóa nhóm việc', icon: 'trash', tone: 'danger', onSelect: () => removeGroup(group.id) }]
+                    : [
+                        { id: 'add-step', label: 'Thêm nhiệm vụ cụ thể', icon: 'plus', onSelect: () => setModal({ kind: 'add-step', groupId: group.id }) },
+                        { id: 'edit', label: 'Sửa nhóm việc', icon: 'pencil', onSelect: () => setModal({ kind: 'edit-group', groupId: group.id }) },
+                        ...(group.leadPerson.trim() && group.steps.length > 0
+                          ? [{ id: 'assign-all', label: 'Áp dụng chủ trì nhóm cho mọi nhiệm vụ', icon: 'users' as const, onSelect: () => assignGroupLeadToSteps(group.id, false) }]
+                          : []),
+                        { id: 'delete', label: 'Xóa nhóm việc', icon: 'trash', tone: 'danger', onSelect: () => removeGroup(group.id) },
+                      ];
 
                   return (
                     <div key={group.id} id={`draft-group-${group.id}`} className="border-b border-line last:border-b-0">
@@ -768,15 +772,17 @@ export function NewEventPlanStep({
                         </button>
 
                         <Badge tone={groupReady ? 'emerald' : 'rose'}>
-                          {group.steps.length === 0
-                            ? 'Chưa có nhiệm vụ'
-                            : missingLead && missingSteps > 0
-                              ? `Thiếu chủ trì nhóm & ${missingSteps} nhiệm vụ`
-                              : missingLead
-                                ? 'Chưa phân công chủ trì nhóm'
-                                : missingSteps > 0
-                                  ? `Còn ${missingSteps}/${group.steps.length} nhiệm vụ chưa giao`
-                                  : `Đủ ${readyCount}/${group.steps.length}`}
+                          {isBidding
+                            ? (missingLead ? 'Chưa phân công chủ trì nhóm' : 'Đã giao 1 chủ trì · Đồng bộ từ Đấu thầu')
+                            : group.steps.length === 0
+                              ? 'Chưa có nhiệm vụ'
+                              : missingLead && missingSteps > 0
+                                ? `Thiếu chủ trì nhóm & ${missingSteps} nhiệm vụ`
+                                : missingLead
+                                  ? 'Chưa phân công chủ trì nhóm'
+                                  : missingSteps > 0
+                                    ? `Còn ${missingSteps}/${group.steps.length} nhiệm vụ chưa giao`
+                                    : `Đủ ${readyCount}/${group.steps.length}`}
                         </Badge>
 
                         <div className="w-56 shrink-0">
@@ -792,7 +798,7 @@ export function NewEventPlanStep({
                           />
                         </div>
 
-                        {group.leadPerson.trim() && missingSteps > 0 && (
+                        {!isBidding && group.leadPerson.trim() && missingSteps > 0 && (
                           <Button
                             variant="ghost"
                             icon="users"
@@ -803,18 +809,24 @@ export function NewEventPlanStep({
                         )}
 
                         <div className="flex items-center">
-                          <IconButton
-                            icon="plus"
-                            label={`Thêm nhiệm vụ vào "${group.name}"`}
-                            onClick={() => setModal({ kind: 'add-step', groupId: group.id })}
-                          />
+                          {!isBidding && (
+                            <IconButton
+                              icon="plus"
+                              label={`Thêm nhiệm vụ vào "${group.name}"`}
+                              onClick={() => setModal({ kind: 'add-step', groupId: group.id })}
+                            />
+                          )}
                           <RowMenu label={`Thao tác với nhóm "${group.name}"`} items={menu} />
                         </div>
                       </div>
 
                       {isOpen && (
                         <div className="bg-surface">
-                          {group.steps.length === 0 ? (
+                          {isBidding ? (
+                            <div className="border-t border-line px-4 py-3 text-xs text-ink-2">
+                              Nhóm 1 chỉ phân công 01 cán bộ chủ trì tại đây. Khi cán bộ khởi tạo và liên kết gói thầu với sự kiện bên phân hệ Đấu thầu, các công việc chi tiết và tiến độ sẽ tự động hiển thị bên sự kiện (không tạo hay chỉnh sửa thủ công ở đây).
+                            </div>
+                          ) : group.steps.length === 0 ? (
                             <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line px-4 py-3 text-sm text-ink-muted">
                               <span>Nhóm này chưa có nhiệm vụ cụ thể nào. Bắt buộc thêm ít nhất 1 nhiệm vụ hoặc xóa nhóm.</span>
                               <Button variant="secondary" icon="plus" onClick={() => setModal({ kind: 'add-step', groupId: group.id })}>

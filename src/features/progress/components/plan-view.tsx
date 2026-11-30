@@ -4,7 +4,9 @@ import { useRouter } from 'next/navigation';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Button, MenuButton, ProgressBar, Tabs, type RowMenuItem } from '@/components/ui';
 import { useCalendar } from '@/core/auth';
-import { defaultOpenGroups, STEP_FILTERS, stepFilterCounts, type StepFilter } from '../domain/plan-filter';
+import {
+  bidStepMatches, defaultOpenGroups, isBiddingTaskGroup, STEP_FILTERS, stepFilterCounts, type StepFilter,
+} from '../domain/plan-filter';
 import { eventProgress } from '../domain/schedule';
 import { PlanBiddingSection } from './plan-bidding-section';
 import { PlanEmpty, PlanGroups, type Expansion } from './plan-board';
@@ -29,13 +31,45 @@ function Plan({ focusStepId }: { focusStepId?: string }) {
   const plan = data.plans[0]!;
   const { event } = plan;
   const perms = permsOf(event.id);
-  const progress = useMemo(() => eventProgress(cal, plan, today), [cal, plan, today]);
-  const counts = useMemo(() => stepFilterCounts(cal, plan, today), [cal, plan, today]);
+  const linkedBidPackages = useMemo(() => data.linkedBidPackages ?? [], [data.linkedBidPackages]);
+  const hasBiddingGroup = useMemo(() => plan.groups.some(isBiddingTaskGroup), [plan.groups]);
+  const linkedBidSteps = useMemo(() => linkedBidPackages.flatMap((p) => p.steps), [linkedBidPackages]);
+  const localProgress = useMemo(() => eventProgress(cal, plan, today), [cal, plan, today]);
+  const progress = useMemo(() => {
+    if (!hasBiddingGroup || linkedBidPackages.length === 0) return localProgress;
+    const bidTotal = linkedBidPackages.reduce((n, p) => n + p.totalSteps, 0);
+    const bidDone = linkedBidPackages.reduce((n, p) => n + p.doneSteps, 0);
+    const bidOverdue = linkedBidPackages.reduce((n, p) => n + p.overdueSteps, 0);
+    const total = localProgress.total + bidTotal;
+    const done = localProgress.done + bidDone;
+    return {
+      total,
+      done,
+      overdue: localProgress.overdue + bidOverdue,
+      dueSoon: localProgress.dueSoon + linkedBidSteps.filter((s) => s.dueSoon).length,
+      percent: total === 0 ? 0 : Math.round((100 * done) / total),
+    };
+  }, [hasBiddingGroup, linkedBidPackages, linkedBidSteps, localProgress]);
+
+  const counts = useMemo(() => {
+    const base = stepFilterCounts(cal, plan, today);
+    if (!hasBiddingGroup || linkedBidSteps.length === 0) return base;
+    const add = (f: StepFilter) => linkedBidSteps.filter((s) => bidStepMatches(f, s, today)).length;
+    return {
+      all: base.all + add('all'),
+      overdue: base.overdue + add('overdue'),
+      due_week: base.due_week + add('due_week'),
+      open: base.open + add('open'),
+      done: base.done + add('done'),
+    };
+  }, [cal, hasBiddingGroup, linkedBidSteps, plan, today]);
   const focusGroup = focusStepId ? plan.groups.find((g) => g.steps.some((s) => s.id === focusStepId)) : undefined;
+  const biddingGroupId = useMemo(() => plan.groups.find(isBiddingTaskGroup)?.id ?? null, [plan.groups]);
 
   const [filter, setFilter] = useState<StepFilter>('all');
   const [opened, setOpened] = useState<ReadonlySet<string>>(() => new Set([
     ...defaultOpenGroups(cal, event.eventDate, plan.groups, today),
+    ...(biddingGroupId && linkedBidPackages.length > 0 ? [biddingGroupId] : []),
     ...(focusGroup && focusStepId ? [focusGroup.id, focusStepId] : []),
   ]));
   const expansion: Expansion = {
@@ -90,7 +124,12 @@ function Plan({ focusStepId }: { focusStepId?: string }) {
               <Tabs items={tabs} value={filter} variant="segmented" onChange={(id) => {
                 const f = id as StepFilter;
                 setFilter(f);
-                if (f === 'all') setOpened(new Set(defaultOpenGroups(cal, event.eventDate, plan.groups, today)));
+                if (f === 'all') {
+                  setOpened(new Set([
+                    ...defaultOpenGroups(cal, event.eventDate, plan.groups, today),
+                    ...(biddingGroupId && linkedBidPackages.length > 0 ? [biddingGroupId] : []),
+                  ]));
+                }
               }} />
             </div>
             <span className="flex-1" />
@@ -100,11 +139,13 @@ function Plan({ focusStepId }: { focusStepId?: string }) {
           <PlanGroups event={event} groups={plan.groups} filter={filter} expansion={expansion} />
         </>
       )}
-      <PlanBiddingSection
-        event={event}
-        linkedBidPackages={data.linkedBidPackages ?? []}
-        linkableBidMissions={data.linkableBidMissions ?? []}
-      />
+      {!hasBiddingGroup && (
+        <PlanBiddingSection
+          event={event}
+          linkedBidPackages={linkedBidPackages}
+          linkableBidMissions={data.linkableBidMissions ?? []}
+        />
+      )}
     </article>
   );
 }

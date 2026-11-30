@@ -32,7 +32,7 @@ async function setup() {
   // Led by XTĐT and, like every imported legacy event, supported by every other chairing department.
   const legacyShape = await h.createEvent(xtdtLeader, { name: 'HN có bước giao', eventDate: SOON, supportingDepartments: CHAIR_DEPARTMENTS.filter((d) => d !== XTDT) });
   const second = await h.createEvent(xtdtLeader, { name: 'HN không giao ai', eventDate: SOON });
-  const [mine, notMine] = (await h.plan(xtdtLeader, legacyShape))!.groups[0]!.steps;
+  const [mine, notMine] = (await h.plan(xtdtLeader, legacyShape))!.groups.find((g) => g.steps.length >= 2)!.steps;
   return { h, legacyShape, second, mine: mine!, notMine: notMine! };
 }
 
@@ -54,7 +54,7 @@ describe('a chuyên viên with no assigned step', () => {
     const { h, legacyShape, mine } = await setup();
     expect((await h.run(vien, 'progress.setStepDone', { eventId: legacyShape, stepId: mine.id, done: true })).ok).toBe(false);
     expect(await h.runWithoutRls(vien, 'progress.setStepDone', { eventId: legacyShape, stepId: mine.id, done: true })).toMatchObject({ ok: false, kind: 'forbidden' });
-    expect((await h.plan(admin, legacyShape))!.groups[0]!.steps[0]!.completedAt).toBeNull();
+    expect((await h.plan(admin, legacyShape))!.groups.find((g) => g.steps.length >= 2)!.steps[0]!.completedAt).toBeNull();
   });
 
   it('cannot write guests or seating on the event', async () => {
@@ -76,7 +76,7 @@ describe('a chuyên viên assigned to one step', () => {
   it('is named on the step by account, and the step keeps the display name', async () => {
     const { h, legacyShape, mine } = await setup();
     expect((await assign(h, legacyShape, mine.id, vien)).ok).toBe(true);
-    const step = (await h.plan(admin, legacyShape))!.groups[0]!.steps[0]!;
+    const step = (await h.plan(admin, legacyShape))!.groups.find((g) => g.steps.length >= 2)!.steps[0]!;
     expect(step).toMatchObject({ assigneeUserId: vien.profile.id, assignee: vien.profile.fullname });
   });
 
@@ -94,19 +94,19 @@ describe('a chuyên viên assigned to one step', () => {
     await assign(h, legacyShape, mine.id, vien);
     expect(await h.run(vien, 'progress.setStepDone', { eventId: legacyShape, stepId: mine.id, done: true })).toMatchObject({ ok: true, value: { completedBy: vien.profile.fullname } });
     expect(await h.run(vien, 'progress.setStepDone', { eventId: legacyShape, stepId: notMine.id, done: true })).toMatchObject({ ok: false, kind: 'forbidden' });
-    expect((await h.plan(admin, legacyShape))!.groups[0]!.steps[1]!.completedAt).toBeNull();
+    expect((await h.plan(admin, legacyShape))!.groups.find((g) => g.steps.length >= 2)!.steps[1]!.completedAt).toBeNull();
   });
 
   it('cannot reassign a step, to themselves included', async () => {
     const { h, legacyShape, mine, notMine } = await setup();
     await assign(h, legacyShape, mine.id, vien);
     const plan = (await readEventPlan(h.ctx(vien), legacyShape))!;
-    const [a, b] = plan.groups[0]!.steps;
+    const [a, b] = plan.groups.find((g) => g.steps.length >= 2)!.steps;
     for (const [step, to] of [[a!, other], [b!, vien]] as const) {
       const r = await h.run(vien, 'progress.updateStep', { eventId: legacyShape, stepId: step.id, version: step.version, patch: { assigneeUserId: to.profile.id } });
       expect(r).toMatchObject({ ok: false, kind: 'forbidden' });
     }
-    expect((await h.plan(admin, legacyShape))!.groups[0]!.steps.map((s) => s.assigneeUserId).slice(0, 2)).toEqual([vien.profile.id, null]);
+    expect((await h.plan(admin, legacyShape))!.groups.find((g) => g.steps.length >= 2)!.steps.map((s) => s.assigneeUserId).slice(0, 2)).toEqual([vien.profile.id, null]);
     expect(notMine.id).toBe(b!.id);
   });
 });
@@ -128,7 +128,7 @@ describe('everyone else', () => {
 });
 
 describe('choosing the account of a step', () => {
-  const firstStep = async (h: ReturnType<typeof harness>, eventId: EventId, actor: Actor) => (await h.plan(actor, eventId))!.groups[0]!.steps[0]!;
+  const firstStep = async (h: ReturnType<typeof harness>, eventId: EventId, actor: Actor) => (await h.plan(actor, eventId))!.groups.find((g) => g.steps.length > 0)!.steps[0]!;
   const officersOf = async (h: ReturnType<typeof harness>, actor: Actor) => (await screenData(h.ctx(actor), await listEventPlans(h.ctx(actor)), [])).officers.map((o) => o.id);
   const supported = (h: ReturnType<typeof harness>) => h.createEvent(xtdtLeader, { name: 'HN phối hợp', eventDate: SOON, supportingDepartments: [PTDN] });
 

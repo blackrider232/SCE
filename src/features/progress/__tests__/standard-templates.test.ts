@@ -39,15 +39,15 @@ describe.each(['hoi_nghi', 'hoi_cho'] as const)('the typed SCE template reproduc
 });
 
 describe('template shape and settings', () => {
-  it('has 8 groups (including g7 bidding), 34 steps for hội nghị and 35 for hội chợ', () => {
+  it('has 8 groups (g7 bidding starts empty/single-lead), 32 local steps for hội nghị and 33 for hội chợ', () => {
     const groups = instantiateTemplate('hoi_nghi', { leadPerson: '', settings: SETTINGS }, ids);
     expect(groups).toHaveLength(8);
-    expect(templateStepCount('hoi_nghi')).toBe(34);
-    expect(templateStepCount('hoi_cho')).toBe(35);
+    expect(templateStepCount('hoi_nghi')).toBe(32);
+    expect(templateStepCount('hoi_cho')).toBe(33);
     const g7 = groups[0];
     expect(g7?.id).toBe('group-g7');
     expect(g7?.name).toBe('Nhóm 1: Công tác đấu thầu & lựa chọn nhà thầu');
-    expect(g7?.steps.map((s) => s.id)).toEqual(['step_7a', 'step_7b']);
+    expect(g7?.steps).toEqual([]);
     expect(groups[1]?.name).toBe('Nhóm 2: Khách mời và lễ tân');
     expect(groups[6]?.name).toBe('Nhóm 7: Chế độ báo cáo');
   });

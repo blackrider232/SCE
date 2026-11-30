@@ -16,7 +16,7 @@ import { formatVnd } from '@/core/text';
 import type { EventLinkedBidPackage, LinkableBidMission, PackageId } from '@/features/bidding';
 import type { SceEvent } from '../contract';
 
-function LinkBiddingMissionDialog({
+export function LinkBiddingMissionDialog({
   event,
   missions,
   onClose,

@@ -8,39 +8,8 @@ export const STANDARD_TEMPLATE: ReadonlyArray<TemplateGroup> = [
   {
     key: "g7", phase: "phase_prepare", name: "Nhóm 1: Công tác đấu thầu & lựa chọn nhà thầu",
     leadPerson: { lead: "Đ/c chủ trì Đấu thầu" },
-    note: "Liên kết trực tiếp với phân hệ Quản lý Đấu thầu. Cán bộ chủ trì đấu thầu tạo gói thầu bên phân hệ Đấu thầu và chọn gắn với sự kiện này để tự động đồng bộ tiến độ.",
-    steps: [
-      {
-        key: "step_7a",
-        name: "Lập dự toán, kế hoạch lựa chọn nhà thầu & khởi tạo gói thầu",
-        requirement: "Tổng hợp báo giá, xây dựng dự toán, trình phê duyệt KHLCNT và khởi tạo gói thầu trên phân hệ Quản lý Đấu thầu (chọn gắn với sự kiện này).",
-        offsetDays: 45,
-        dayType: "calendar",
-        targetPhase: "before",
-        assignee: { lead: "" },
-        templateKey: "",
-        subTasks: [
-          "Tổng hợp báo giá, lập dự toán chi tiết các hạng mục thuê dịch vụ sự kiện",
-          "Lập Tờ trình và phê duyệt Kế hoạch lựa chọn nhà thầu (KHLCNT)",
-          "Khởi tạo gói thầu tương ứng bên phân hệ Quản lý Đấu thầu và chọn gắn với sự kiện",
-        ],
-      },
-      {
-        key: "step_7b",
-        name: "Tổ chức lựa chọn nhà thầu, ký hợp đồng & theo dõi tiến độ gói thầu",
-        requirement: "Theo dõi tiến độ các bước lựa chọn nhà thầu đồng bộ từ phân hệ Đấu thầu, hoàn thiện hợp đồng và nghiệm thu sau sự kiện.",
-        offsetDays: 20,
-        dayType: "calendar",
-        targetPhase: "before",
-        assignee: "",
-        templateKey: "",
-        subTasks: [
-          "Triển khai các bước lựa chọn nhà thầu theo quy trình trên phân hệ Đấu thầu",
-          "Hoàn thiện, ký kết hợp đồng với đơn vị trúng thầu",
-          "Nghiệm thu, thanh lý hợp đồng sau khi kết thúc sự kiện",
-        ],
-      },
-    ],
+    note: "Chỉ phân công 01 cán bộ chủ trì đấu thầu. Các công việc chi tiết và tiến độ được tự động đồng bộ theo các gói thầu gắn với sự kiện này bên phân hệ Quản lý Đấu thầu (không tạo hay chỉnh sửa thủ công tại đây).",
+    steps: [],
   },
   {
     key: "g1", phase: "phase_prepare", name: "Nhóm 2: Khách mời và lễ tân",

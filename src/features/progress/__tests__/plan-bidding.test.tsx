@@ -1,9 +1,9 @@
 import { screen, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { EventId, GroupId, HHmm, Instant, IsoDate, StepId, UserId, Version, Vnd } from '@/core/brand';
+import type { EventId, GroupId, HHmm, Instant, IsoDate, UserId, Version, Vnd } from '@/core/brand';
 import { renderUi, testAppContext, withAppContext } from '@/components/ui/__tests__/helpers';
 import { registry } from '@/core/registry';
-import { BiddingBoard, type MissionId, type PackageId, type ProcessId } from '@/features/bidding';
+import { BiddingBoard, type MissionId, type PackageId, type ProcessId, type StepId as BidStepId } from '@/features/bidding';
 import type { EventPlan, SceEvent } from '../contract';
 import type { PlanScreenData } from '../components/plan-context';
 import { PlanView } from '../components/plan-view';
@@ -17,12 +17,13 @@ vi.mock('@/core/commands/dispatch', () => ({ dispatch: (...a: unknown[]) => disp
 
 const EVENT_ID = 'e1000000-0000-4000-8000-000000000001' as EventId;
 const GROUP_ID = 'g7000000-0000-4000-8000-000000000001' as GroupId;
-const STEP_ID = 's7000000-0000-4000-8000-000000000001' as StepId;
 const USER_ID = 'u1000000-0000-4000-8000-000000000001' as UserId;
 const MISSION_ID = 'm1000000-0000-4000-8000-000000000001' as MissionId;
 const PKG_ID = 'p1000000-0000-4000-8000-000000000001' as PackageId;
 const PKG2_ID = 'p2000000-0000-4000-8000-000000000002' as PackageId;
 const PROC_ID = 'r1000000-0000-4000-8000-000000000001' as ProcessId;
+const BID_STEP_1 = 'b1000000-0000-4000-8000-000000000001' as BidStepId;
+const BID_STEP_2 = 'b2000000-0000-4000-8000-000000000002' as BidStepId;
 
 const EVENT: SceEvent = {
   id: EVENT_ID,
@@ -59,27 +60,7 @@ function makePlanData(): PlanScreenData {
         note: 'Đồng bộ với phân hệ Đấu thầu',
         sort: 0,
         version: 1 as Version,
-        steps: [
-          {
-            id: STEP_ID,
-            eventId: EVENT_ID,
-            groupId: GROUP_ID,
-            name: 'Lập dự toán, KHLCNT & khởi tạo gói thầu',
-            requirement: '',
-            targetPhase: 'before',
-            offsetDays: 30,
-            dayType: 'calendar',
-            assigneeUserId: USER_ID,
-            assignee: 'Trần Thị Bình',
-            templateKey: '',
-            subTasks: [],
-            links: [],
-            sort: 0,
-            completedAt: null,
-            completedBy: null,
-            version: 1 as Version,
-          },
-        ],
+        steps: [],
       },
     ],
   };
@@ -92,7 +73,7 @@ function makePlanData(): PlanScreenData {
         edit: true,
         remove: false,
         assign: true,
-        completable: [STEP_ID],
+        completable: [],
       },
     },
     today: '2026-11-15' as IsoDate,
@@ -115,11 +96,33 @@ function makePlanData(): PlanScreenData {
         winningBid: null,
         contractor: '',
         completed: false,
-        doneSteps: 2,
-        totalSteps: 5,
+        doneSteps: 1,
+        totalSteps: 2,
         currentStepName: 'Thẩm định E-HSDT',
         nextDeadline: '2026-11-28' as IsoDate,
         overdueSteps: 0,
+        steps: [
+          {
+            id: BID_STEP_1,
+            name: 'Lập KHLCNT',
+            deadline: '2026-11-12' as IsoDate,
+            completed: true,
+            completedAt: '2026-11-11T04:00:00.000Z' as Instant,
+            completedByName: 'Trần Thị Bình',
+            overdue: false,
+            dueSoon: false,
+          },
+          {
+            id: BID_STEP_2,
+            name: 'Thẩm định E-HSDT',
+            deadline: '2026-11-28' as IsoDate,
+            completed: false,
+            completedAt: null,
+            completedByName: '',
+            overdue: false,
+            dueSoon: false,
+          },
+        ],
       },
     ],
     linkableBidMissions: [
@@ -155,21 +158,28 @@ describe('Plan <-> Bidding two-way integration', () => {
     expect(registry.subTabsOf('reports').map((t) => t.id)).toEqual(['daily', 'official', 'media', 'dashboard']);
   });
 
-  it('shows Nhóm 1 bidding link, live linked package progress on PlanView, and links existing packages', async () => {
+  it('renders Nhóm 1 as read-only synced bidding steps without add/edit controls and links existing packages', async () => {
     const { user } = renderUi(withAppContext(<PlanView data={makePlanData()} />, testAppContext()));
 
-    const groupLink = screen.getByRole('link', { name: 'Phân hệ Đấu thầu' });
-    expect(groupLink).toHaveAttribute('href', `/bidding?event=${EVENT_ID}`);
-
-    expect(screen.getByText('Tiến độ gói thầu liên kết (Phân hệ Đấu thầu)')).toBeInTheDocument();
+    // Nhóm 1 is open and renders synced package + read-only steps from Bidding
     expect(screen.getByText('Gói thuê âm thanh ánh sáng & LED')).toBeInTheDocument();
-    expect(screen.getByText('Tiến độ: 2/5 bước')).toBeInTheDocument();
+    expect(screen.getByText('Lập KHLCNT')).toBeInTheDocument();
     expect(screen.getByText('Thẩm định E-HSDT')).toBeInTheDocument();
 
-    expect(screen.getByRole('link', { name: /Mở phân hệ Đấu thầu/ })).toHaveAttribute('href', `/bidding?event=${EVENT_ID}`);
+    // Strict read-only: no add step button, no group menu, no editable checkboxes for bidding steps
+    expect(screen.queryByRole('button', { name: /Thêm bước việc vào "Nhóm 1: Công tác đấu thầu & lựa chọn nhà thầu"/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: /Thao tác với nhóm "Nhóm 1: Công tác đấu thầu & lựa chọn nhà thầu"/ })).toBeNull();
+    expect(screen.queryByRole('checkbox', { name: 'Lập KHLCNT' })).toBeNull();
+    expect(screen.queryByRole('checkbox', { name: 'Thẩm định E-HSDT' })).toBeNull();
+    expect(screen.getByText(/mọi thao tác khởi tạo, chỉnh sửa và cập nhật bước việc thực hiện bên phân hệ Đấu thầu/)).toBeInTheDocument();
+
+    // No duplicate bottom PlanBiddingSection when Nhóm 1 already hosts bidding progress
+    expect(screen.queryByText('Tiến độ gói thầu liên kết (Phân hệ Đấu thầu)')).toBeNull();
+
+    expect(screen.getByRole('link', { name: 'Phân hệ Đấu thầu' })).toHaveAttribute('href', `/bidding?event=${EVENT_ID}`);
     expect(screen.getByRole('link', { name: /Xem ở Đấu thầu/ })).toHaveAttribute('href', `/bidding?pkg=${PKG_ID}`);
 
-    await user.click(screen.getByRole('button', { name: 'Liên kết gói thầu có sẵn' }));
+    await user.click(screen.getByRole('button', { name: 'Liên kết gói thầu' }));
     const dialog = await screen.findByRole('dialog', { name: /Liên kết nhiệm vụ thuộc phân hệ Đấu thầu/ });
     expect(within(dialog).getByRole('checkbox', { name: /Gói in ấn tài liệu sự kiện/ })).toBeChecked();
     await user.click(within(dialog).getByRole('button', { name: 'Lưu liên kết' }));

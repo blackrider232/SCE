@@ -17,7 +17,7 @@ async function setup() {
   const h = harness();
   const eventId = await h.createEvent(xtdtUser);
   const plan = (await h.plan(xtdtUser, eventId))!;
-  const group = plan.groups[0]!;
+  const group = plan.groups.find((g) => g.steps.length > 0)!;
   const step = group.steps[0]!;
   return { h, eventId, plan, group, step };
 }
@@ -27,7 +27,7 @@ describe('progress.createEvent', () => {
     const { h, eventId, plan } = await setup();
     expect(plan.event.name).toBe(draft().name);
     expect(plan.groups).toHaveLength(8);
-    expect(plan.groups.flatMap((g) => g.steps)).toHaveLength(34);
+    expect(plan.groups.flatMap((g) => g.steps)).toHaveLength(32);
     expect(h.audits().at(-1)).toMatchObject({ action: 'TẠO SỰ KIỆN', summary: `Tạo sự kiện mới: "${draft().name}" (15/12/2026)`, event_id: eventId });
   });
 
@@ -60,7 +60,7 @@ describe('progress.createEvent', () => {
     await h.ok(xtdtUser, 'progress.createEvent', { id, draft: draft() });
     await h.ok(xtdtUser, 'progress.createEvent', { id, draft: draft() });
     expect(h.rows('sce_tcsk_events')).toHaveLength(1);
-    expect(h.rows('sce_tcsk_steps')).toHaveLength(34);
+    expect(h.rows('sce_tcsk_steps')).toHaveLength(32);
     expect(await h.run(xtdtUser, 'progress.createEvent', { id, draft: draft({ name: 'Khác' }) })).toMatchObject({ ok: false, kind: 'conflict' });
   });
 
@@ -101,7 +101,8 @@ describe('progress.updateEvent', () => {
     const id = await h.createEvent(xtdtUser, { supportingDepartments: [PTDN] });
     const plan = (await h.plan(ptdnLeader, id))!;
     expect(await h.run(ptdnLeader, 'progress.updateEvent', { id, version: plan.event.version, patch: { name: 'x' } })).toMatchObject({ ok: false, kind: 'forbidden' });
-    expect((await h.run(ptdnLeader, 'progress.setStepDone', { eventId: id, stepId: plan.groups[0]!.steps[0]!.id, done: true })).ok).toBe(true);
+    const step0 = plan.groups.find((g) => g.steps.length > 0)!.steps[0]!;
+    expect((await h.run(ptdnLeader, 'progress.setStepDone', { eventId: id, stepId: step0.id, done: true })).ok).toBe(true);
     // A chuyên viên of the supporting department works on it only through a step assigned to them (assignment.test.ts).
     expect(await h.plan(ptdnUser, id)).toBeNull();
   });
@@ -121,7 +122,7 @@ describe('progress.deleteEvent and restoreEvent', () => {
     await h.ok(xtdtLeader, 'progress.deleteEvent', { id: eventId, version: plan.event.version });
     expect(h.audits().at(-1)).toMatchObject({ action: 'XÓA SỰ KIỆN', summary: `Xóa sự kiện: "${draft().name}"` });
     expect(await h.plan(xtdtLeader, eventId)).toBeNull();
-    expect(h.rows('sce_tcsk_steps')).toHaveLength(34);
+    expect(h.rows('sce_tcsk_steps')).toHaveLength(32);
     expect((await h.run(admin, 'progress.restoreEvent', { id: eventId })).ok).toBe(true);
     expect(await h.plan(xtdtLeader, eventId)).not.toBeNull();
   });
@@ -194,9 +195,9 @@ describe('completion is stamped by the server from the actor and the clock (revi
   });
 
   it('undoing a delete re-completes the step as the person who undoes it, never as the original completer', async () => {
-    const { h, eventId, step } = await setup();
+    const { h, eventId, group, step } = await setup();
     await h.ok(xtdtLeader, 'progress.setStepDone', { eventId, stepId: step.id, done: true });
-    const current = (await h.plan(xtdtLeader, eventId))!.groups[0]!.steps[0]!;
+    const current = (await h.plan(xtdtLeader, eventId))!.groups.find((g) => g.id === group.id)!.steps[0]!;
     const deleted = await h.ok(xtdtLeader, 'progress.deleteStep', { eventId, stepId: step.id, version: current.version });
     const back = await h.undo(leader, deleted.inverse);
     expect(back.ok && back.value).toMatchObject({ completedAt: NOW, completedBy: leader.profile.fullname });
@@ -220,11 +221,11 @@ describe('steps, sub-tasks, links, notes and groups round-trip through undo', ()
     expect(updated.value).toMatchObject({ name: 'Đổi tên', targetPhase: 'dday', offsetDays: 0 });
     await h.ok(xtdtLeader, 'progress.setStepDone', { eventId, stepId: id, done: true });
     await h.ok(xtdtLeader, 'progress.addSubTask', { eventId, stepId: id, subTask: { id: 's1', name: 'Việc nhỏ', completed: false } });
-    const current = (await h.plan(xtdtLeader, eventId))!.groups[0]!.steps.find((s) => s.id === id)!;
+    const current = (await h.plan(xtdtLeader, eventId))!.groups.find((g) => g.id === group.id)!.steps.find((s) => s.id === id)!;
     const deleted = await h.ok(xtdtLeader, 'progress.deleteStep', { eventId, stepId: id, version: current.version });
     expect(h.audits().at(-1)).toMatchObject({ summary: `Xóa bước việc: "Đổi tên" (${draft().name})` });
     expect((await h.undo(xtdtLeader, deleted.inverse)).ok).toBe(true);
-    const restored = (await h.plan(xtdtLeader, eventId))!.groups[0]!.steps.find((s) => s.id === id)!;
+    const restored = (await h.plan(xtdtLeader, eventId))!.groups.find((g) => g.id === group.id)!.steps.find((s) => s.id === id)!;
     expect(restored).toMatchObject({ name: 'Đổi tên', completedBy: xtdtLeader.profile.fullname, subTasks: [{ id: 's1', name: 'Việc nhỏ', completed: false }] });
   });
 
@@ -264,13 +265,13 @@ describe('steps, sub-tasks, links, notes and groups round-trip through undo', ()
     const again = await h.ok(xtdtUser, 'progress.applyTemplate', { eventId, type: 'hoi_cho' });
     expect(again.value).toHaveLength(0);
     expect(again.inverse).toBeUndefined();
-    expect(h.rows('sce_tcsk_steps')).toHaveLength(35);
+    expect(h.rows('sce_tcsk_steps')).toHaveLength(33);
 
-    const g = (await h.plan(xtdtUser, eventId))!.groups[0]!;
+    const g = (await h.plan(xtdtUser, eventId))!.groups.find((x) => x.steps.length > 0)!;
     const del = await h.ok(xtdtUser, 'progress.deleteGroups', { eventId, groupIds: [g.id] });
-    expect(h.rows('sce_tcsk_steps')).toHaveLength(35 - g.steps.length);
+    expect(h.rows('sce_tcsk_steps')).toHaveLength(33 - g.steps.length);
     expect((await h.undo(xtdtUser, del.inverse)).ok).toBe(true);
-    expect(h.rows('sce_tcsk_steps')).toHaveLength(35);
+    expect(h.rows('sce_tcsk_steps')).toHaveLength(33);
 
     const id = newId<'TaskGroup'>();
     const made = await h.ok(xtdtUser, 'progress.createGroups', { eventId, groups: [{ id, phase: 'phase_prepare', name: 'Nhóm 7: Hậu cần bổ sung', leadPerson: '', note: '', sort: 7, steps: [] }] });
@@ -379,7 +380,7 @@ describe('every command is denied to an actor outside the event department, with
 
     it('a supporting department still works the plan', async () => {
       const { h, id } = await supported();
-      const step = (await h.plan(xtdtUser, id))!.groups[0]!.steps[0]!;
+      const step = (await h.plan(xtdtUser, id))!.groups.find((g) => g.steps.length > 0)!.steps[0]!;
       expect((await h.runWithoutRls(ptdnLeader, 'progress.setStepDone', { eventId: id, stepId: step.id, done: true })).ok).toBe(true);
       expect(await h.runWithoutRls(ptdnUser, 'progress.setStepDone', { eventId: id, stepId: step.id, done: true })).toMatchObject({ ok: false, kind: 'forbidden' });
     });

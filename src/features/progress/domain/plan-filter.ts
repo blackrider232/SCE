@@ -4,8 +4,26 @@
 
 import type { IsoDate } from '@/core/brand';
 import { calendarDaysBetween, formatVNDate, type WorkCalendar } from '@/core/dates';
+import { foldVi } from '@/core/text';
 import type { EventPlan, Step } from '../contract';
 import { deadlineOf, stepState } from './schedule';
+
+/** The bidding task group is single-lead on events and mirrors packages/steps from the Bidding module. */
+export const isBiddingTaskGroup = (group: { name: string }): boolean => foldVi(group.name).includes('dau thau');
+
+export function bidStepMatches(
+  f: StepFilter,
+  step: { completed: boolean; deadline: IsoDate; overdue: boolean },
+  today: IsoDate,
+): boolean {
+  if (f === 'all') return true;
+  if (f === 'done') return step.completed;
+  if (step.completed) return false;
+  if (f === 'open') return true;
+  if (f === 'overdue') return step.overdue;
+  const days = calendarDaysBetween(today, step.deadline);
+  return !step.overdue && days <= DUE_WEEK_DAYS;
+}
 
 export type StepFilter = 'all' | 'overdue' | 'due_week' | 'open' | 'done';
 

@@ -7,17 +7,19 @@
 // and the dashboard's expanded event.
 
 import Link from 'next/link';
-import type { ReactNode } from 'react';
-import { Button, Checkbox, EmptyState, Icon, IconButton, RowMenu, cn, type RowMenuItem } from '@/components/ui';
+import { useState, type ReactNode } from 'react';
+import { Badge, Button, Checkbox, EmptyState, Icon, IconButton, ProgressBar, RowMenu, cn, type RowMenuItem } from '@/components/ui';
 import { useCalendar } from '@/core/auth';
 import type { EventId, GroupId } from '@/core/brand';
 import { calendarDaysBetween, formatVNDate } from '@/core/dates';
-import { foldVi } from '@/core/text';
+import { formatVnd } from '@/core/text';
+import type { EventLinkedBidPackage } from '@/features/bidding';
 import { resolveTemplateKey, templateHref } from '@/features/templates';
 import type { SceEvent, Step } from '../contract';
 import { stepsByDeadline, type PlanGroup } from '../domain/dashboard';
-import { groupProgress, shortDate, stepMatches, type StepFilter } from '../domain/plan-filter';
+import { bidStepMatches, groupProgress, isBiddingTaskGroup, shortDate, stepMatches, type StepFilter } from '../domain/plan-filter';
 import { deadlineOf, deadlineStatus, offsetLabel, stepState, type DeadlineTone } from '../domain/schedule';
+import { LinkBiddingMissionDialog } from './plan-bidding-section';
 import { usePlan, type PlanScreenData } from './plan-context';
 
 export interface Expansion {
@@ -55,9 +57,14 @@ export function PlanGroups({ event, groups, filter, expansion, bare }: {
   /** Inside another panel (the dashboard row): no outer border. */
   bare?: boolean;
 }) {
-  const { today } = usePlan();
+  const { data, today } = usePlan();
   const cal = useCalendar();
+  const linkedBidPackages = data.linkedBidPackages ?? [];
   const shown = groups.flatMap((g) => {
+    if (isBiddingTaskGroup(g)) {
+      const matchingBidSteps = linkedBidPackages.flatMap((p) => p.steps).filter((s) => bidStepMatches(filter, s, today));
+      return filter !== 'all' && matchingBidSteps.length === 0 ? [] : [{ group: g, steps: [] as Step[] }];
+    }
     const steps = stepsByDeadline(cal, event.eventDate, g.steps).filter((s) => stepMatches(filter, cal, event.eventDate, s, today));
     return filter !== 'all' && steps.length === 0 ? [] : [{ group: g, steps }];
   });
@@ -81,7 +88,7 @@ export function PlanGroups({ event, groups, filter, expansion, bare }: {
               {phase.title} <span className="font-normal">· {items.length} nhóm việc</span>
             </h3>
             {items.map(({ group, steps }) => (
-              <GroupBlock key={group.id} event={event} group={group} steps={steps} expansion={expansion} forceOpen={filter !== 'all'} />
+              <GroupBlock key={group.id} event={event} group={group} steps={steps} filter={filter} expansion={expansion} forceOpen={filter !== 'all'} />
             ))}
           </section>
         );
@@ -90,26 +97,140 @@ export function PlanGroups({ event, groups, filter, expansion, bare }: {
   );
 }
 
-function GroupBlock({ event, group, steps, expansion, forceOpen }: {
-  event: SceEvent; group: PlanGroup; steps: ReadonlyArray<Step>; expansion: Expansion; forceOpen: boolean;
+function SyncedBiddingGroupBody({
+  event,
+  packages,
+  filter,
+}: {
+  event: SceEvent;
+  packages: ReadonlyArray<EventLinkedBidPackage>;
+  filter: StepFilter;
 }) {
-  const { permsOf, today, openNote, openStep, openGroup, deleteGroup, clearNote } = usePlan();
+  const { today } = usePlan();
+  const visiblePackages = filter === 'all'
+    ? packages
+    : packages
+        .map((p) => ({ ...p, steps: p.steps.filter((s) => bidStepMatches(filter, s, today)) }))
+        .filter((p) => p.steps.length > 0);
+
+  return (
+    <div className="border-t border-line bg-surface">
+      <p className="flex items-start gap-2 bg-surface-2/50 px-3 py-2 text-xs text-ink-2">
+        <Icon name="info" size={14} className="mt-0.5 shrink-0 text-ink-muted" />
+        <span>
+          Tiến độ đồng bộ tự động từ phân hệ Đấu thầu — mọi thao tác khởi tạo, chỉnh sửa và cập nhật bước việc thực hiện bên phân hệ Đấu thầu.
+        </span>
+      </p>
+      {visiblePackages.length === 0 ? (
+        <div className="border-t border-line px-4 py-3 text-sm text-ink-muted">
+          Chưa có gói thầu nào liên kết với sự kiện này. Cán bộ được phân công chủ trì bấm{' '}
+          <Link href={`/bidding?event=${event.id}`} className="font-medium text-link underline-offset-2 hover:underline">
+            Phân hệ Đấu thầu
+          </Link>{' '}
+          để khởi tạo gói thầu và gắn với sự kiện, hệ thống sẽ tự động hiển thị toàn bộ công việc theo tiến độ tại đây.
+        </div>
+      ) : (
+        <div className="divide-y divide-line border-t border-line">
+          {visiblePackages.map((lp) => {
+            const statusTone = lp.completed ? 'emerald' : lp.overdueSteps > 0 ? 'red' : 'blue';
+            const statusLabel = lp.completed ? 'Hoàn thành' : lp.overdueSteps > 0 ? `Chậm ${lp.overdueSteps} bước` : 'Đang thực hiện';
+            return (
+              <div key={lp.id} className="space-y-2 px-3 py-3">
+                <div className="flex flex-wrap items-start justify-between gap-2">
+                  <div className="min-w-0 space-y-0.5">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="text-sm font-semibold text-ink">{lp.name}</span>
+                      <Badge tone={statusTone}>{statusLabel}</Badge>
+                    </div>
+                    <p className="text-xs text-ink-muted">
+                      {[
+                        lp.missionTitle ? `Nhiệm vụ: ${lp.missionTitle}` : '',
+                        `Chủ trì: ${lp.ownerName}`,
+                        lp.budget !== null ? `Dự toán: ${formatVnd(lp.budget)}` : '',
+                        lp.winningBid !== null ? `Giá trúng: ${formatVnd(lp.winningBid)}` : '',
+                        lp.contractor ? `Nhà thầu: ${lp.contractor}` : '',
+                      ].filter(Boolean).join(' · ')}
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-3">
+                    <span className="w-28"><ProgressBar value={lp.doneSteps} max={Math.max(lp.totalSteps, 1)} label={lp.name} compact /></span>
+                    <span className="text-xs tabular-nums text-ink-muted">{lp.doneSteps}/{lp.totalSteps} xong</span>
+                    <Link href={`/bidding?pkg=${lp.id}`} className="inline-flex items-center gap-1 text-xs font-medium text-link underline-offset-2 hover:underline">
+                      <span>Xem ở Đấu thầu</span>
+                      <Icon name="external-link" size={12} />
+                    </Link>
+                  </div>
+                </div>
+                {lp.steps.length === 0 ? (
+                  <p className="text-xs text-ink-muted">Gói thầu chưa có bước công việc nào.</p>
+                ) : (
+                  <ul className="divide-y divide-line rounded-control border border-line bg-surface-2/40">
+                    {lp.steps.map((s) => {
+                      const days = calendarDaysBetween(today, s.deadline);
+                      const state = s.completed ? 'done' : s.overdue ? 'overdue' : s.dueSoon ? 'due_soon' : 'upcoming';
+                      const status = deadlineStatus(state, days);
+                      return (
+                        <li key={s.id} className="flex flex-wrap items-center gap-x-4 gap-y-1 px-3 py-2 text-xs">
+                          <span className="flex min-w-0 flex-1 basis-56 items-center gap-2">
+                            <Icon
+                              name={s.completed ? 'circle-check' : s.overdue ? 'alert-triangle' : 'clock'}
+                              size={14}
+                              className={cn(
+                                'shrink-0',
+                                s.completed ? 'text-success-ink' : s.overdue ? 'text-danger-ink' : s.dueSoon ? 'text-warning-ink' : 'text-ink-muted',
+                              )}
+                            />
+                            <span className={cn('min-w-0 font-medium text-ink', s.completed && 'line-through text-ink-muted')}>{s.name}</span>
+                          </span>
+                          <span className={cn('tabular-nums', TONE_CLASS[status.tone])}>
+                            {shortDate(s.deadline, today)}{!s.completed && ` · ${status.text}`}
+                          </span>
+                          <span className="w-36 truncate text-ink-2">
+                            {s.completed && s.completedByName ? `Xong: ${s.completedByName}` : lp.ownerName}
+                          </span>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function GroupBlock({ event, group, steps, filter, expansion, forceOpen }: {
+  event: SceEvent; group: PlanGroup; steps: ReadonlyArray<Step>; filter: StepFilter; expansion: Expansion; forceOpen: boolean;
+}) {
+  const { data, permsOf, today, openNote, openStep, openGroup, deleteGroup, clearNote } = usePlan();
+  const [linkingBid, setLinkingBid] = useState(false);
   const cal = useCalendar();
   const perms = permsOf(event.id);
   const open = forceOpen || expansion.isOpen(group.id);
-  const p = groupProgress(cal, event.eventDate, group, today);
+  const isBiddingGroup = isBiddingTaskGroup(group);
+  const linkedBidPackages = data.linkedBidPackages ?? [];
+  const linkableBidMissions = data.linkableBidMissions ?? [];
+  const p = isBiddingGroup
+    ? {
+        total: linkedBidPackages.reduce((n, pkg) => n + pkg.totalSteps, 0),
+        done: linkedBidPackages.reduce((n, pkg) => n + pkg.doneSteps, 0),
+        overdue: linkedBidPackages.reduce((n, pkg) => n + pkg.overdueSteps, 0),
+      }
+    : groupProgress(cal, event.eventDate, group, today);
   const bodyId = `group-body-${group.id}`;
-  const isBiddingGroup = foldVi(group.name).includes('dau thau');
   const removable = perms.assign || group.steps.every((s) => s.assigneeUserId === null && s.completedAt === null);
-  const menu: RowMenuItem[] = perms.write
-    ? [
+  const menu: RowMenuItem[] = isBiddingGroup || !perms.write
+    ? []
+    : [
         { id: 'add-step', label: 'Thêm bước việc', icon: 'plus', onSelect: () => openStep(event.id, group.id) },
         { id: 'edit', label: 'Sửa nhóm việc', icon: 'pencil', onSelect: () => openGroup(event.id, group.phase, group.id) },
         { id: 'note', label: group.note ? 'Sửa ghi chú nhanh' : 'Thêm ghi chú nhanh', icon: 'file-text', onSelect: () => openNote(event.id, group.id) },
         ...(group.note ? [{ id: 'clear-note', label: 'Xóa ghi chú', icon: 'x' as const, onSelect: () => void clearNote(event, group) }] : []),
         ...(removable ? [{ id: 'delete', label: 'Xóa nhóm việc', icon: 'trash' as const, tone: 'danger' as const, onSelect: () => void deleteGroup(event, group) }] : []),
-      ]
-    : [];
+      ];
 
   return (
     <div id={`group-${group.id}`} className="border-b border-line last:border-b-0">
@@ -123,9 +244,18 @@ function GroupBlock({ event, group, steps, expansion, forceOpen }: {
             </span>
             <span className="hidden text-xs text-ink-muted sm:inline">Phụ trách: {group.leadPerson || UNASSIGNED}</span>
             {p.overdue > 0 && <span className="text-xs font-medium text-danger-ink">{p.overdue} quá hạn</span>}
-            <span className="text-xs tabular-nums text-ink-muted">{p.done}/{p.total} xong</span>
+            {isBiddingGroup && p.total === 0 ? (
+              <span className="text-xs text-ink-muted">Chưa có gói thầu liên kết</span>
+            ) : (
+              <span className="text-xs tabular-nums text-ink-muted">{p.done}/{p.total} xong</span>
+            )}
           </button>
         </h4>
+        {isBiddingGroup && linkableBidMissions.length > 0 && (
+          <Button variant="ghost" icon="plus" onClick={() => setLinkingBid(true)}>
+            Liên kết gói thầu
+          </Button>
+        )}
         {isBiddingGroup && (
           <Link
             href={`/bidding?event=${event.id}`}
@@ -135,25 +265,34 @@ function GroupBlock({ event, group, steps, expansion, forceOpen }: {
             <span>Phân hệ Đấu thầu</span>
           </Link>
         )}
-        {perms.write && <IconButton icon="plus" label={`Thêm bước việc vào "${group.name}"`} onClick={() => openStep(event.id, group.id)} />}
+        {!isBiddingGroup && perms.write && <IconButton icon="plus" label={`Thêm bước việc vào "${group.name}"`} onClick={() => openStep(event.id, group.id)} />}
         {menu.length > 0 && <RowMenu label={`Thao tác với nhóm "${group.name}"`} items={menu} />}
       </div>
       {open && (
         <div id={bodyId}>
-          {group.note && (
-            <p className="flex items-start gap-2 border-t border-line px-3 py-2 text-sm text-ink-2">
-              <Icon name="info" size={14} className="mt-0.5 shrink-0 text-ink-muted" />
-              <span className="min-w-0 whitespace-pre-line"><span className="font-medium text-ink">Ghi chú:</span> {group.note}</span>
-            </p>
-          )}
-          {steps.length === 0 ? (
-            <p className="border-t border-line px-3 py-3 text-sm text-ink-muted">Nhóm chưa có bước việc nào.</p>
+          {isBiddingGroup ? (
+            <SyncedBiddingGroupBody event={event} packages={linkedBidPackages} filter={filter} />
           ) : (
-            <ul>
-              {steps.map((s) => <StepRow key={s.id} event={event} groupId={group.id} step={s} open={expansion.isOpen(s.id)} onToggle={() => expansion.toggle(s.id)} />)}
-            </ul>
+            <>
+              {group.note && (
+                <p className="flex items-start gap-2 border-t border-line px-3 py-2 text-sm text-ink-2">
+                  <Icon name="info" size={14} className="mt-0.5 shrink-0 text-ink-muted" />
+                  <span className="min-w-0 whitespace-pre-line"><span className="font-medium text-ink">Ghi chú:</span> {group.note}</span>
+                </p>
+              )}
+              {steps.length === 0 ? (
+                <p className="border-t border-line px-3 py-3 text-sm text-ink-muted">Nhóm chưa có bước việc nào.</p>
+              ) : (
+                <ul>
+                  {steps.map((s) => <StepRow key={s.id} event={event} groupId={group.id} step={s} open={expansion.isOpen(s.id)} onToggle={() => expansion.toggle(s.id)} />)}
+                </ul>
+              )}
+            </>
           )}
         </div>
+      )}
+      {linkingBid && (
+        <LinkBiddingMissionDialog event={event} missions={linkableBidMissions} onClose={() => setLinkingBid(false)} />
       )}
     </div>
   );

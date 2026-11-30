@@ -115,6 +115,17 @@ export interface EventSummaryRef {
   department: DepartmentName;
 }
 
+export interface EventLinkedBidStep {
+  id: StepId;
+  name: string;
+  deadline: IsoDate;
+  completed: boolean;
+  completedAt: Instant | null;
+  completedByName: string;
+  overdue: boolean;
+  dueSoon: boolean;
+}
+
 export interface EventLinkedBidPackage {
   id: PackageId;
   version?: Version;
@@ -135,6 +146,7 @@ export interface EventLinkedBidPackage {
   currentStepName: string | null;
   nextDeadline: IsoDate | null;
   overdueSteps: number;
+  steps: ReadonlyArray<EventLinkedBidStep>;
 }
 
 export interface LinkableBidPackageRef {

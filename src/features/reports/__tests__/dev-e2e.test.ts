@@ -51,9 +51,9 @@ describe('seeded dev event -> dashboard -> issue -> idempotent -> frozen -> audi
     // progress: T0 = today + 8 weekdays = Fri 18/12/2026; no holiday in between, so T-8 and in the 10-day window.
     expect(screen.event.eventDate).toBe('2026-12-18');
     expect(screen.state).toEqual({ kind: 'active', workdays: 8, calendarDays: 10 });
-    // 34 standard steps, the first two of Nhóm 2 (Khách mời và lễ tân) done -> round(5.88) = 6%; Nhóm 2 is 2 of 5 = 40%.
-    expect(screen.figures).toMatchObject({ stepsTotal: 34, stepsDone: 2, progressPercent: 6 });
-    expect(screen.groups[0]).toMatchObject({ done: 0, total: 2, percent: 0 });
+    // 32 standard local steps (Nhóm 1 Đấu thầu syncs from Bidding), the first two of Nhóm 2 (Khách mời và lễ tân) done -> round(6.25) = 6%; Nhóm 2 is 2 of 5 = 40%.
+    expect(screen.figures).toMatchObject({ stepsTotal: 32, stepsDone: 2, progressPercent: 6 });
+    expect(screen.groups[0]).toMatchObject({ done: 0, total: 0, percent: 0 });
     expect(screen.groups[1]).toMatchObject({ done: 2, total: 5, percent: 40 });
     // The late steps are progress's own count, so this screen and the plan screen agree.
     const plan = (await readEventPlan(ctx, eventId))!;

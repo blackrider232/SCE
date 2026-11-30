@@ -151,6 +151,11 @@ describe('NewEvent 2-step wizard: work-group assignment gate', () => {
     expect(g1Lead).toHaveValue('');
     expect(g2Lead).toHaveValue('');
 
+    // Nhóm 1 (Đấu thầu) is single-lead only: no "Thêm nhiệm vụ" button, becomes ready once 1 officer is picked
+    expect(screen.queryByRole('button', { name: /Thêm nhiệm vụ vào "Nhóm 1: Công tác đấu thầu & lựa chọn nhà thầu"/ })).toBeNull();
+    await user.selectOptions(g1Lead, `officer:${OFFICERS[0]!.id}`);
+    expect(screen.getByText('Đã giao 1 chủ trì · Đồng bộ từ Đấu thầu')).toBeInTheDocument();
+
     await user.click(screen.getByRole('button', { name: /Hoàn tất & Tạo sự kiện/ }));
     expect(dispatch).not.toHaveBeenCalled();
     expect(screen.getByText(/Hệ thống chưa cho phép tạo sự kiện nếu còn nhóm việc hoặc nhiệm vụ chưa có người chủ trì/)).toBeInTheDocument();
