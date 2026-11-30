@@ -26,8 +26,8 @@ describe('progress.createEvent', () => {
   it('creates the event with the standard process and audits the legacy summary', async () => {
     const { h, eventId, plan } = await setup();
     expect(plan.event.name).toBe(draft().name);
-    expect(plan.groups).toHaveLength(7);
-    expect(plan.groups.flatMap((g) => g.steps)).toHaveLength(32);
+    expect(plan.groups).toHaveLength(8);
+    expect(plan.groups.flatMap((g) => g.steps)).toHaveLength(34);
     expect(h.audits().at(-1)).toMatchObject({ action: 'TẠO SỰ KIỆN', summary: `Tạo sự kiện mới: "${draft().name}" (15/12/2026)`, event_id: eventId });
   });
 
@@ -60,7 +60,7 @@ describe('progress.createEvent', () => {
     await h.ok(xtdtUser, 'progress.createEvent', { id, draft: draft() });
     await h.ok(xtdtUser, 'progress.createEvent', { id, draft: draft() });
     expect(h.rows('sce_tcsk_events')).toHaveLength(1);
-    expect(h.rows('sce_tcsk_steps')).toHaveLength(32);
+    expect(h.rows('sce_tcsk_steps')).toHaveLength(34);
     expect(await h.run(xtdtUser, 'progress.createEvent', { id, draft: draft({ name: 'Khác' }) })).toMatchObject({ ok: false, kind: 'conflict' });
   });
 
@@ -121,7 +121,7 @@ describe('progress.deleteEvent and restoreEvent', () => {
     await h.ok(xtdtLeader, 'progress.deleteEvent', { id: eventId, version: plan.event.version });
     expect(h.audits().at(-1)).toMatchObject({ action: 'XÓA SỰ KIỆN', summary: `Xóa sự kiện: "${draft().name}"` });
     expect(await h.plan(xtdtLeader, eventId)).toBeNull();
-    expect(h.rows('sce_tcsk_steps')).toHaveLength(32);
+    expect(h.rows('sce_tcsk_steps')).toHaveLength(34);
     expect((await h.run(admin, 'progress.restoreEvent', { id: eventId })).ok).toBe(true);
     expect(await h.plan(xtdtLeader, eventId)).not.toBeNull();
   });
@@ -253,24 +253,24 @@ describe('steps, sub-tasks, links, notes and groups round-trip through undo', ()
     expect(h.audits().at(-1)).toMatchObject({ summary: `Cập nhật ghi chú nhóm "${group.name}" (${draft().name})` });
     await h.ok(xtdtUser, 'progress.setGroupNote', { eventId, groupId: group.id, note: '' });
     expect(h.audits().at(-1)).toMatchObject({ summary: `Xóa ghi chú nhóm "${group.name}"` });
-    expect(set.inverse).toMatchObject({ input: { note: '' } });
+    expect(set.inverse).toMatchObject({ input: { note: group.note } });
   });
 
   it('a blank event gets groups (m2 BUG-14); deleting a group takes its steps and undo restores both', async () => {
     const h = harness();
     const eventId = await h.createEvent(xtdtUser, { applyStandardTemplate: false });
     const applied = await h.ok(xtdtUser, 'progress.applyTemplate', { eventId, type: 'hoi_cho' });
-    expect(applied.value).toHaveLength(7);
+    expect(applied.value).toHaveLength(8);
     const again = await h.ok(xtdtUser, 'progress.applyTemplate', { eventId, type: 'hoi_cho' });
     expect(again.value).toHaveLength(0);
     expect(again.inverse).toBeUndefined();
-    expect(h.rows('sce_tcsk_steps')).toHaveLength(33);
+    expect(h.rows('sce_tcsk_steps')).toHaveLength(35);
 
     const g = (await h.plan(xtdtUser, eventId))!.groups[0]!;
     const del = await h.ok(xtdtUser, 'progress.deleteGroups', { eventId, groupIds: [g.id] });
-    expect(h.rows('sce_tcsk_steps')).toHaveLength(33 - g.steps.length);
+    expect(h.rows('sce_tcsk_steps')).toHaveLength(35 - g.steps.length);
     expect((await h.undo(xtdtUser, del.inverse)).ok).toBe(true);
-    expect(h.rows('sce_tcsk_steps')).toHaveLength(33);
+    expect(h.rows('sce_tcsk_steps')).toHaveLength(35);
 
     const id = newId<'TaskGroup'>();
     const made = await h.ok(xtdtUser, 'progress.createGroups', { eventId, groups: [{ id, phase: 'phase_prepare', name: 'Nhóm 7: Hậu cần bổ sung', leadPerson: '', note: '', sort: 7, steps: [] }] });

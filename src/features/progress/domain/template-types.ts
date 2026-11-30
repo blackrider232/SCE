@@ -27,7 +27,7 @@ export interface TemplateStep {
 }
 
 export interface TemplateGroup {
-  key: 'g1' | 'g2' | 'g3' | 'g4' | 'g5' | 'g6' | 'dday';
+  key: 'g1' | 'g2' | 'g3' | 'g4' | 'g5' | 'g6' | 'g7' | 'dday';
   phase: GroupPhase;
   name: ByType<string>;
   leadPerson: LeadText;

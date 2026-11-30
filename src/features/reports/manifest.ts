@@ -17,7 +17,7 @@ export const reportsManifest = defineFeature({
       href: { kind: 'event', segment: 'reports' }, permission: 'reports.read', legacyTabIds: ['tab-reports', 'tab-module6'],
       header: {
         title: 'Tài liệu sự kiện',
-        subtitle: 'Báo cáo hằng ngày, báo cáo trình UBND Thành phố và Sở Tài chính, truyền thông, gói thầu và tổng hợp.',
+        subtitle: 'Báo cáo hằng ngày, báo cáo trình UBND Thành phố và Sở Tài chính, truyền thông và tổng hợp.',
         badge: 'Trình UBND TP',
       },
     },
@@ -26,7 +26,6 @@ export const reportsManifest = defineFeature({
     { parentNav: 'reports', id: 'daily', order: 10, label: 'Báo cáo hằng ngày', href: { kind: 'event', segment: 'reports' }, permission: 'reports.read' },
     { parentNav: 'reports', id: 'official', order: 20, label: 'Báo cáo UBND TP & Sở Tài chính', href: { kind: 'event', segment: 'reports/official' }, permission: 'reports.read' },
     { parentNav: 'reports', id: 'media', order: 30, label: 'Truyền thông & báo chí', href: { kind: 'event', segment: 'reports/media' }, permission: 'reports.read' },
-    { parentNav: 'reports', id: 'bidding', order: 40, label: 'Gói thầu & ngân sách', href: { kind: 'event', segment: 'reports/bidding' }, permission: 'reports.read' },
     { parentNav: 'reports', id: 'dashboard', order: 50, label: 'Tổng hợp', href: { kind: 'event', segment: 'reports/dashboard' }, permission: 'reports.read' },
   ],
   routes: [

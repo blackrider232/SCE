@@ -18,7 +18,7 @@ const legacyCalendar = buildWorkCalendar([]);
 describe.each(['hoi_nghi', 'hoi_cho'] as const)('the typed SCE template reproduces legacy generateStandardEventTemplate (%s)', (type) => {
   it.each(['Nguyễn Văn A', ''])('field by field, deadlines included, lead person %j', (lead) => {
     const legacy = fixLegacyCopy(runLegacyGenerator(type, T0, lead));
-    const ours = instantiateTemplate(type, { leadPerson: lead, settings: SETTINGS }, ids);
+    const ours = instantiateTemplate(type, { leadPerson: lead, settings: SETTINGS }, ids).filter((g) => g.id !== 'group-g7');
     const legacyShape = legacy.map((g) => ({
       phase: g.phase, name: g.name, leadPerson: g.leadPerson, note: g.note,
       steps: g.steps.map((s) => ({
@@ -39,10 +39,17 @@ describe.each(['hoi_nghi', 'hoi_cho'] as const)('the typed SCE template reproduc
 });
 
 describe('template shape and settings', () => {
-  it('has 7 groups, 32 steps for hội nghị and 33 for hội chợ', () => {
-    expect(instantiateTemplate('hoi_nghi', { leadPerson: '', settings: SETTINGS }, ids)).toHaveLength(7);
-    expect(templateStepCount('hoi_nghi')).toBe(32);
-    expect(templateStepCount('hoi_cho')).toBe(33);
+  it('has 8 groups (including g7 bidding), 34 steps for hội nghị and 35 for hội chợ', () => {
+    const groups = instantiateTemplate('hoi_nghi', { leadPerson: '', settings: SETTINGS }, ids);
+    expect(groups).toHaveLength(8);
+    expect(templateStepCount('hoi_nghi')).toBe(34);
+    expect(templateStepCount('hoi_cho')).toBe(35);
+    const g7 = groups[0];
+    expect(g7?.id).toBe('group-g7');
+    expect(g7?.name).toBe('Nhóm 1: Công tác đấu thầu & lựa chọn nhà thầu');
+    expect(g7?.steps.map((s) => s.id)).toEqual(['step_7a', 'step_7b']);
+    expect(groups[1]?.name).toBe('Nhóm 2: Khách mời và lễ tân');
+    expect(groups[6]?.name).toBe('Nhóm 7: Chế độ báo cáo');
   });
   it('fills quotas, the daily-report threshold and field hours from settings (m2 BUG-07)', () => {
     const settings = { ...SETTINGS, guestQuotaPercent: 140, badgeQuotaPercent: 125, dailyReportThresholdDays: 7, fieldPresenceHours: 3 };

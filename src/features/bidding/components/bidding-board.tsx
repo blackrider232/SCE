@@ -3,16 +3,16 @@
 import Link from 'next/link';
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import {
-  Badge, Button, Checkbox, DateInput, EmptyState, FilterBar, Icon, IconButton, MenuButton, ProgressBar, RowMenu, StatStrip, cn, downloadXlsx, useDialogs, xlsxSheet,
+  Alert, Badge, Button, Checkbox, DateInput, EmptyState, FilterBar, Icon, IconButton, MenuButton, ProgressBar, RowMenu, StatStrip, cn, downloadXlsx, useDialogs, xlsxSheet,
   type RowMenuItem,
 } from '@/components/ui';
-import { newId, type IsoDate, type UserId } from '@/core/brand';
+import { newId, type EventId, type IsoDate, type UserId } from '@/core/brand';
 import { useCommand } from '@/core/commands';
 import { fileDateStamp, formatVNDate } from '@/core/dates';
 import { resolveNasAssetUrl } from '@/core/nas/connector';
 import { formatVnd } from '@/core/text';
 import { DEPARTMENTS, type DepartmentName } from '@/core/vocab';
-import type { BidPackage, BidStep, BiddingData, EventSummaryRef, Mission, MissionId, StepId } from '../contract';
+import type { BidPackage, BidStep, BiddingData, EventSummaryRef, Mission, MissionId, PackageId, StepId } from '../contract';
 import { boardFigures, buildBoard, filterBoard, ownerNames, savingOf, type BoardFilter, type MissionView, type PackageView, type Quick, type Shelf } from '../domain/board';
 import { stepHasCompletedPdf } from '../domain/docx-fill';
 import { PACKAGE_STATE, dueText, stepState } from '../domain/schedule';
@@ -34,6 +34,8 @@ export interface BiddingBoardProps {
   me: { id: UserId; name: string };
   perms: BiddingPerms;
   officers: ReadonlyArray<Officer>;
+  initialEventId?: EventId | null;
+  initialPackageId?: PackageId | null;
 }
 
 type Open =
@@ -53,17 +55,24 @@ const money = (v: number | null) => (v === null ? '—' : formatVnd(v as never))
  * "Nhiệm vụ & gói thầu": missions as collapsible panels (opened when one of their packages is late), packages as rows
  * with their state, progress and current step, each opening onto its details and the steps of its process.
  */
-export function BiddingBoard({ data, today, me, perms, officers }: BiddingBoardProps) {
+export function BiddingBoard({ data, today, me, perms, officers, initialEventId = null, initialPackageId = null }: BiddingBoardProps) {
   const run = useCommand();
   const dialogs = useDialogs();
+  const initialPkg = initialPackageId ? data.packages.find((p) => p.id === initialPackageId) : undefined;
   const [filter, setFilter] = useState<BoardFilter>({ q: '', department: '', owner: '', shelf: 'active', quick: 'all', fromDate: '', toDate: '' });
-  const [openMissions, setOpenMissions] = useState<ReadonlySet<string> | null>(null);
-  const [openPkgs, setOpenPkgs] = useState<ReadonlySet<string>>(new Set());
+  const [openMissions, setOpenMissions] = useState<ReadonlySet<string> | null>(
+    () => (initialPkg ? new Set([initialPkg.missionId]) : null),
+  );
+  const [openPkgs, setOpenPkgs] = useState<ReadonlySet<string>>(
+    () => (initialPackageId ? new Set([initialPackageId]) : new Set()),
+  );
+  const [linkedEventContextId, setLinkedEventContextId] = useState<EventId | null>(initialEventId ?? null);
   const [viewMode, setViewMode] = useState<ViewMode | null>(null);
   const [open, setOpen] = useState<Open | null>(null);
 
   const board = useMemo(() => buildBoard(data, today), [data, today]);
   const eventMap = useMemo(() => new Map<string, EventSummaryRef>((data.events ?? []).map((e) => [e.id, e])), [data.events]);
+  const ctxEvent = linkedEventContextId ? (eventMap.get(linkedEventContextId) ?? null) : null;
   const scopedFilter = useMemo(() => ({
     ...filter,
     department: perms.departmentScope ?? filter.department,
@@ -160,6 +169,23 @@ export function BiddingBoard({ data, today, me, perms, officers }: BiddingBoardP
           </>
         }
       />
+      {ctxEvent && (
+        <Alert tone="info" title={`Đang liên kết với sự kiện: ${ctxEvent.name}`}>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span>
+              Khi bấm <strong>&ldquo;Thêm gói thầu&rdquo;</strong>, sự kiện này sẽ được chọn sẵn để tự động đồng bộ tiến độ sang mục Kế hoạch sự kiện.
+            </span>
+            <div className="flex flex-wrap gap-2">
+              <Button variant="secondary" icon="arrow-left" href={`/events/${ctxEvent.id}/plan`}>
+                Quay lại Kế hoạch sự kiện
+              </Button>
+              <Button variant="ghost" onClick={() => setLinkedEventContextId(null)}>
+                Bỏ chọn sẵn
+              </Button>
+            </div>
+          </div>
+        </Alert>
+      )}
       <FilterBar
         compact
         search={{ value: filter.q, onChange: (q) => set({ q }), placeholder: 'Tìm nhiệm vụ, gói thầu, nhà thầu, ghi chú...' }}
@@ -242,7 +268,7 @@ export function BiddingBoard({ data, today, me, perms, officers }: BiddingBoardP
       )}
 
       {open?.kind === 'mission' && <MissionDialog mission={open.mission} onClose={() => setOpen(null)} />}
-      {open?.kind === 'package-new' && <PackageCreateDialog missionId={open.missionId} processes={data.processes} officers={officers} events={data.events} me={me} today={today} onClose={() => setOpen(null)} />}
+      {open?.kind === 'package-new' && <PackageCreateDialog missionId={open.missionId} processes={data.processes} officers={officers} events={data.events} defaultEventId={linkedEventContextId} me={me} today={today} onClose={() => setOpen(null)} />}
       {open?.kind === 'package-edit' && <PackageEditDialog pkg={open.pkg} officers={officers} events={data.events} onClose={() => setOpen(null)} />}
       {open?.kind === 'note' && <NoteDialog pkg={open.pkg} onClose={() => setOpen(null)} />}
       {open?.kind === 'activity' && <ActivityDialog pkg={open.pkg} onClose={() => setOpen(null)} />}
@@ -321,7 +347,7 @@ function PackageRow({
             <span className="sm:hidden"><Badge tone={st.tone}>{st.label}</Badge></span>
             {pkg.note && <Badge tone="amber" icon="file-text">Có ghi chú</Badge>}
             {linkedEvent && (
-              <Link href={`/events/${linkedEvent.id}/reports`} className="inline-flex items-center gap-1 rounded-badge border border-line bg-surface-2 px-2 py-0.5 text-xs text-link hover:bg-selected">
+              <Link href={`/events/${linkedEvent.id}/plan`} className="inline-flex items-center gap-1 rounded-badge border border-line bg-surface-2 px-2 py-0.5 text-xs text-link hover:bg-selected">
                 <Icon name="calendar" size={12} />Sự kiện: {linkedEvent.name}
               </Link>
             )}

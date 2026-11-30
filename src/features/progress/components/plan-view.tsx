@@ -6,6 +6,7 @@ import { Button, MenuButton, ProgressBar, Tabs, type RowMenuItem } from '@/compo
 import { useCalendar } from '@/core/auth';
 import { defaultOpenGroups, STEP_FILTERS, stepFilterCounts, type StepFilter } from '../domain/plan-filter';
 import { eventProgress } from '../domain/schedule';
+import { PlanBiddingSection } from './plan-bidding-section';
 import { PlanEmpty, PlanGroups, type Expansion } from './plan-board';
 import { PlanProvider, usePlan, type PlanScreenData } from './plan-context';
 
@@ -99,6 +100,11 @@ function Plan({ focusStepId }: { focusStepId?: string }) {
           <PlanGroups event={event} groups={plan.groups} filter={filter} expansion={expansion} />
         </>
       )}
+      <PlanBiddingSection
+        event={event}
+        linkedBidPackages={data.linkedBidPackages ?? []}
+        linkableBidMissions={data.linkableBidMissions ?? []}
+      />
     </article>
   );
 }

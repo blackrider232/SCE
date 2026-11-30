@@ -51,9 +51,10 @@ describe('seeded dev event -> dashboard -> issue -> idempotent -> frozen -> audi
     // progress: T0 = today + 8 weekdays = Fri 18/12/2026; no holiday in between, so T-8 and in the 10-day window.
     expect(screen.event.eventDate).toBe('2026-12-18');
     expect(screen.state).toEqual({ kind: 'active', workdays: 8, calendarDays: 10 });
-    // 32 standard steps, the first two done -> round(6,25) = 6%; Nhóm 1 is 2 of 5 = 40%.
-    expect(screen.figures).toMatchObject({ stepsTotal: 32, stepsDone: 2, progressPercent: 6 });
-    expect(screen.groups[0]).toMatchObject({ done: 2, total: 5, percent: 40 });
+    // 34 standard steps, the first two of Nhóm 2 (Khách mời và lễ tân) done -> round(5.88) = 6%; Nhóm 2 is 2 of 5 = 40%.
+    expect(screen.figures).toMatchObject({ stepsTotal: 34, stepsDone: 2, progressPercent: 6 });
+    expect(screen.groups[0]).toMatchObject({ done: 0, total: 2, percent: 0 });
+    expect(screen.groups[1]).toMatchObject({ done: 2, total: 5, percent: 40 });
     // The late steps are progress's own count, so this screen and the plan screen agree.
     const plan = (await readEventPlan(ctx, eventId))!;
     expect(screen.figures!.overdueSteps).toBe(eventProgress(ctx.calendar, plan, screen.today).overdue);
@@ -88,7 +89,7 @@ describe('seeded dev event -> dashboard -> issue -> idempotent -> frozen -> audi
     expect(second).toMatchObject({ ok: true, value: { already: true, report: first.value.report } });
 
     const plan = (await readEventPlan(await as('admin'), eventId))!;
-    const open = plan.groups[0]!.steps.find((s) => s.completedAt === null)!;
+    const open = plan.groups.flatMap((g) => g.steps).find((s) => s.completedAt === null)!;
     expect((await run('admin', 'progress.setStepDone', { eventId, stepId: open.id, done: true })).ok).toBe(true);
     expect((await run('admin', 'guests.create', {
       eventId, id: newId<'Guest'>(),

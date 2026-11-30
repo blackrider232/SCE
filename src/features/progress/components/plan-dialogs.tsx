@@ -260,7 +260,7 @@ export function GroupDialog({ event, group, phase, nextSort, onClose }: { event:
   return (
     <Dialog open onClose={onClose} dirty={form.formState.isDirty} title={group ? 'Sửa nhóm việc' : 'Thêm nhóm việc'} subtitle={event.name} icon="plus" accent="blue">
       <Form form={form} onSubmit={submit} className="grid gap-4">
-        <FormField label="Tên nhóm việc" name="name" required><TextInput name="name" placeholder="Ví dụ: Nhóm 7: Hậu cần bổ sung" /></FormField>
+        <FormField label="Tên nhóm việc" name="name" required><TextInput name="name" placeholder="Ví dụ: Nhóm 8: Hậu cần bổ sung" /></FormField>
         <FormField label="Giai đoạn" name="phase"><Select name="phase" options={GROUP_PHASE_OPTIONS} /></FormField>
         <FormField label="Phụ trách nhóm" name="leadPerson"><TextInput name="leadPerson" placeholder="Ví dụ: Đ/c phụ trách Hậu cần" /></FormField>
         <FormField label="Ghi chú" name="note"><Textarea name="note" /></FormField>

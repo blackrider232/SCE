@@ -28,7 +28,7 @@ function headline(data: ReportsScreenData, f: DashboardFigures): StatItem[] {
       caption: f.quotaReached ? 'Đạt định mức' : `Còn thiếu ${f.guestQuota - f.guestsInvited} • định mức ${f.guestQuotaPercent}% của ${f.guestTarget} đại biểu`,
     },
     {
-      id: 'savings', label: 'Gói thầu so với dự toán', value: rate === null ? 'Chưa có' : savingsLabel(rate), href: reportsHref(eventId, 'bidding'),
+      id: 'savings', label: 'Gói thầu so với dự toán', value: rate === null ? 'Chưa có' : savingsLabel(rate), href: `/events/${eventId}/plan`,
       tone: overBudget > 0 || (rate !== null && rate < 0) ? 'red' : undefined,
       caption: [
         f.packagesAwarded > 0

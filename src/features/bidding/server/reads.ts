@@ -106,12 +106,12 @@ export async function listProcesses(ctx: RequestContext): Promise<ReadonlyArray<
   return (await ctx.db.table(processesTable).list()).map(toProcess);
 }
 
-/** Live bidding packages linked to an event (for Event Reports -> Gói thầu & ngân sách). */
+/** Live bidding packages linked to an event (visible to any event member on Kế hoạch). */
 export async function listEventLinkedBidPackages(ctx: RequestContext, eventId: EventId): Promise<ReadonlyArray<EventLinkedBidPackage>> {
   if (!can(ctx.actor, 'bidding.read')) return [];
   try {
     const today = todayVN(ctx.now);
-    const linked = (await ctx.db.table(packagesTable).list({ eventId })).filter((p) => !p.archived && inScope(ctx.actor, p));
+    const linked = (await ctx.db.table(packagesTable).list({ eventId })).filter((p) => !p.archived);
     if (linked.length === 0) return [];
     const [missions, steps] = await Promise.all([
       ctx.db.table(missionsTable).list(),

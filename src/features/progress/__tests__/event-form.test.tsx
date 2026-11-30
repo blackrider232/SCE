@@ -141,13 +141,13 @@ describe('NewEvent 2-step wizard: work-group assignment gate', () => {
     await user.type(screen.getByRole('textbox', { name: /Tên sự kiện/ }), 'Hội nghị Xúc tiến Hà Nội 2026');
     await user.click(screen.getByRole('button', { name: /Tiếp tục: Phân công nhóm việc/ }));
 
-    expect(await screen.findByText('Nhóm 1: Khách mời và lễ tân')).toBeInTheDocument();
-    expect(screen.getByText('Nhóm 2: Biển tên, thẻ và chỗ ngồi')).toBeInTheDocument();
+    expect(await screen.findByText('Nhóm 1: Công tác đấu thầu & lựa chọn nhà thầu')).toBeInTheDocument();
+    expect(screen.getByText('Nhóm 2: Khách mời và lễ tân')).toBeInTheDocument();
     expect(dispatch).not.toHaveBeenCalled();
 
     // Every group lead selector starts unassigned (placeholder labels are stripped)
-    const g1Lead = screen.getByRole('combobox', { name: /Chủ trì nhóm "Nhóm 1: Khách mời và lễ tân"/ });
-    const g2Lead = screen.getByRole('combobox', { name: /Chủ trì nhóm "Nhóm 2: Biển tên, thẻ và chỗ ngồi"/ });
+    const g1Lead = screen.getByRole('combobox', { name: /Chủ trì nhóm "Nhóm 1: Công tác đấu thầu & lựa chọn nhà thầu"/ });
+    const g2Lead = screen.getByRole('combobox', { name: /Chủ trì nhóm "Nhóm 2: Khách mời và lễ tân"/ });
     expect(g1Lead).toHaveValue('');
     expect(g2Lead).toHaveValue('');
 

@@ -303,6 +303,8 @@ function renderRouteContent(payload: RoutePayload, actor: Actor): { isPrint: boo
             me={payload.me as never}
             perms={payload.perms}
             officers={payload.officers}
+            initialEventId={payload.initialEventId}
+            initialPackageId={payload.initialPackageId}
           />
         ),
       };

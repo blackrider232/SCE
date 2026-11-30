@@ -315,7 +315,7 @@ describe("core's backup and restore keep every reports table as it was", () => {
     await db.exec(`select set_config('request.jwt.claim.sub', '', false), set_config('request.jwt.claims', '{}', false)`);
     await db.exec(
       `insert into public.sce_tcsk_daily_reports (event_id, report_date, workdays_to_event, progress_percent, issued_by, issued_at, figures, event_name, event_date, signatory_title)
-       values ('${eventId}', '2026-11-30', 11, 20, '${ids.head}', '2026-11-30T03:00:00Z', '{"progressPercent":20}', 'Tên cũ của sự kiện', '2026-12-15', 'TRƯỞNG PHÒNG XÚC TIẾN ĐẦU TƯ')`,
+       values ('${eventId}', '2025-11-30', 11, 20, '${ids.head}', '2025-11-30T03:00:00Z', '{"progressPercent":20}', 'Tên cũ của sự kiện', '2026-12-15', 'TRƯỞNG PHÒNG XÚC TIẾN ĐẦU TƯ')`,
     );
     const before = await dump();
     expect(before.sce_tcsk_daily_reports!.length).toBeGreaterThanOrEqual(3);

@@ -37,9 +37,10 @@ export const devSeed: DevSeed = async (db, { id, now, actor }) => {
     step: (key) => id('Step', `progress-dev|${key}`),
     subTask: (key, i) => `${key}-${i + 1}`,
   });
-  // The first two steps of Nhóm 1 are done; with T0 eight working days out the long-lead steps are late.
-  const done = new Set(groups[0]!.steps.slice(0, 2).map((s) => s.id));
-  const assigned = groups[0]!.steps[2]!.id;
+  // The first two steps of Nhóm 2 (Khách mời và lễ tân) are done; with T0 eight working days out the long-lead steps are late.
+  const guestGroup = groups.find((g) => g.steps.length >= 3)!;
+  const done = new Set(guestGroup.steps.slice(0, 2).map((s) => s.id));
+  const assigned = guestGroup.steps[2]!.id;
   const { profile: vien } = actor('user');
   const stamp = { at: now, by: 'Cán bộ Dev' };
   await db.table(groupsTable).insertMany(groups.map((g) => ({ id: g.id, eventId, phase: g.phase, name: g.name, leadPerson: g.leadPerson, note: g.note, sort: g.sort })));

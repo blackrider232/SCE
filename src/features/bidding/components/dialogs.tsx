@@ -7,7 +7,7 @@ import {
   Alert, Badge, Button, Checkbox, DateInput, Dialog, FileInput, Form, FormField, Icon, IconButton, MoneyInput, Select, Textarea, TextInput,
   downloadBlob, useSettings, useToast, useZodForm,
 } from '@/components/ui';
-import { newId, type IsoDate, type SafeUrl, type UserId } from '@/core/brand';
+import { newId, type EventId, type IsoDate, type SafeUrl, type UserId } from '@/core/brand';
 import { useCommand } from '@/core/commands';
 import { formatVNDate, formatVNTime } from '@/core/dates';
 import { uploadNasFile } from '@/core/nas/connector';
@@ -76,11 +76,12 @@ export function MissionDialog({ mission, onClose }: { mission: Mission | null; o
   );
 }
 
-export function PackageCreateDialog({ missionId, processes, officers, events = [], me, today, onClose }: {
+export function PackageCreateDialog({ missionId, processes, officers, events = [], defaultEventId = null, me, today, onClose }: {
   missionId: MissionId;
   processes: ReadonlyArray<ProcessTemplate>;
   officers: ReadonlyArray<Officer>;
   events?: ReadonlyArray<EventSummaryRef>;
+  defaultEventId?: EventId | null;
   me: { id: UserId; name: string };
   today: IsoDate;
   onClose: () => void;
@@ -93,7 +94,7 @@ export function PackageCreateDialog({ missionId, processes, officers, events = [
       processId: initialProcess?.id ?? '',
       biddingMethod: initialProcess ? defaultBiddingMethodForProcess(initialProcess.key) : BIDDING_METHODS[0],
       contractType: CONTRACT_TYPES[0],
-      eventId: '',
+      eventId: defaultEventId ?? '',
       startDate: today,
       ownerUserId: me.id,
     },
@@ -130,7 +131,7 @@ export function PackageCreateDialog({ missionId, processes, officers, events = [
           <FormField label="Chuyên viên phụ trách" name="ownerUserId"><Select name="ownerUserId" options={options} /></FormField>
         </div>
         {events.length > 0 && (
-          <FormField label="Gắn với sự kiện tổ chức" name="eventId" hint="Liên kết để hiển thị tiến độ và số liệu gói thầu trong báo cáo sự kiện">
+          <FormField label="Gắn với sự kiện tổ chức" name="eventId" hint="Liên kết để tự động hiển thị tiến độ gói thầu này trong mục Kế hoạch của sự kiện">
             <Select name="eventId" options={eventOptions(events)} />
           </FormField>
         )}
@@ -192,7 +193,7 @@ export function PackageEditDialog({ pkg, officers, events = [], onClose }: {
           <FormField label="Ngày ký hợp đồng" name="contractDate"><DateInput name="contractDate" /></FormField>
         </div>
         {events.length > 0 && (
-          <FormField label="Gắn với sự kiện tổ chức" name="eventId">
+          <FormField label="Gắn với sự kiện tổ chức" name="eventId" hint="Liên kết để tự động hiển thị tiến độ gói thầu này trong mục Kế hoạch của sự kiện">
             <Select name="eventId" options={eventOptions(events)} />
           </FormField>
         )}

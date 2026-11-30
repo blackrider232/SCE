@@ -11,6 +11,7 @@ import { Dialog, useDialogs } from '@/components/ui';
 import type { EventId, GroupId, HallTemplateId, IsoDate, StepId, UserId } from '@/core/brand';
 import { useCommand } from '@/core/commands';
 import { type DepartmentName } from '@/core/vocab';
+import type { EventLinkedBidPackage, LinkableBidMission } from '@/features/bidding';
 import type { DocumentTemplate } from '@/features/templates';
 import type { EventPlan, SceEvent, Step, TaskGroup } from '../contract';
 import { templateStepCount } from '../domain/instantiate';
@@ -52,6 +53,10 @@ export interface PlanScreenData {
   templates: ReadonlyArray<Pick<DocumentTemplate, 'id' | 'code' | 'title' | 'origin'>>;
   /** Hall templates available for selection on event creation/edit. */
   hallTemplates?: ReadonlyArray<EventHallOption>;
+  /** Live bidding packages linked to this event from the Bidding module. */
+  linkedBidPackages?: ReadonlyArray<EventLinkedBidPackage>;
+  /** Bidding missions the current actor can link to this event. */
+  linkableBidMissions?: ReadonlyArray<LinkableBidMission>;
 }
 
 type Target =

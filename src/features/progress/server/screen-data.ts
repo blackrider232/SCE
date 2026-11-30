@@ -5,6 +5,7 @@
 import type { RequestContext } from '@/core/auth';
 import { todayVN } from '@/core/dates';
 import { can } from '@/core/permissions';
+import type { EventLinkedBidPackage, LinkableBidMission } from '@/features/bidding';
 import type { EventPlan } from '../contract';
 import type { PlanScreenData } from '../components/plan-context';
 import { canAssignSteps, canCompleteStep, eventScope } from '../domain/access';
@@ -15,6 +16,10 @@ export async function screenData(
   plans: ReadonlyArray<EventPlan>,
   templates: PlanScreenData['templates'],
   hallTemplates: PlanScreenData['hallTemplates'] = [],
+  bidding?: {
+    linkedBidPackages: ReadonlyArray<EventLinkedBidPackage>;
+    linkableBidMissions: ReadonlyArray<LinkableBidMission>;
+  },
 ): Promise<PlanScreenData> {
   const { actor } = ctx;
   const perms = Object.fromEntries(plans.map(({ event, groups }) => {
@@ -38,5 +43,6 @@ export async function screenData(
     createDepartments: CHAIR_DEPARTMENTS.filter((d) => can(actor, 'progress.create', { departments: [d], members: [actor.profile.id] })),
     templates,
     hallTemplates,
+    ...(bidding ? { linkedBidPackages: bidding.linkedBidPackages, linkableBidMissions: bidding.linkableBidMissions } : {}),
   };
 }

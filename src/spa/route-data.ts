@@ -10,9 +10,9 @@ import { registry } from '@/core/registry';
 import { orgIdentity, type OrgIdentity, type SystemSettings } from '@/core/settings';
 import { DEPARTMENTS, departmentByName, ROLES, type DepartmentName } from '@/core/vocab';
 import type {
-  BiddingBoardProps, BiddingData, BiddingHomeDigest, LegalDoc, Officer, ProcessTemplate,
+  BiddingBoardProps, BiddingData, BiddingHomeDigest, LegalDoc, Officer, PackageId, ProcessTemplate,
 } from '@/features/bidding';
-import { biddingHomeDigest, listLegalDocs, readBidding } from '@/features/bidding/server';
+import { biddingHomeDigest, listEventLinkedBidPackages, listLegalDocs, listLinkableBidMissions, readBidding } from '@/features/bidding/server';
 import type { DeliveryLogData, FormProvisionerScreenData, FormScreenData, InvitationScreenData, MailboxesScreenData } from '@/features/comms';
 import { deliveryLogData, formProvisionerScreenData, formScreenData, invitationScreenData, mailboxesScreenData } from '@/features/comms/server';
 import type { AuditScreenProps } from '@/features/core';
@@ -89,7 +89,7 @@ export type RoutePayload =
   | { kind: 'profile'; profile: Actor['profile']; requiresMfa: boolean }
   | { kind: 'templates'; templates: ReadonlyArray<DocTemplate>; events: EventsList; today: string; isAdmin: boolean; params: { t?: string; event?: string; q?: string; level?: string } }
   | { kind: 'go'; label: string; segment: string; events: PickableEvent[] }
-  | { kind: 'bidding'; data: BiddingData; today: string; me: { id: string; name: string }; perms: BiddingBoardProps['perms']; officers: ReadonlyArray<Officer> }
+  | { kind: 'bidding'; data: BiddingData; today: string; me: { id: string; name: string }; perms: BiddingBoardProps['perms']; officers: ReadonlyArray<Officer>; initialEventId?: EventId | null; initialPackageId?: PackageId | null }
   | { kind: 'bidding-processes'; processes: ReadonlyArray<ProcessTemplate>; packages: BiddingData['packages']; canManage: boolean }
   | { kind: 'bidding-legal'; docs: ReadonlyArray<LegalDoc>; canManage: boolean }
   | { kind: 'admin-users'; profiles: ReadonlyArray<Profile>; canManage: boolean; selfId: string; scopedTo: DepartmentName | null }
@@ -238,7 +238,7 @@ export async function loadBootstrapPayload(
 
 const EVENT_POPUPS: ReadonlyArray<EventKpiPopup> = ['daily', 'all', 'completed', 'overdue'];
 const LIVE_TABS: Readonly<Record<string, LiveTab>> = { live: 'checkin', 'live/incidents': 'incidents' };
-const REPORT_TABS: Readonly<Record<string, ReportsTab>> = { reports: 'daily', 'reports/bidding': 'bidding', 'reports/dashboard': 'dashboard', 'reports/media': 'media', 'reports/official': 'official' };
+const REPORT_TABS: Readonly<Record<string, ReportsTab>> = { reports: 'daily', 'reports/dashboard': 'dashboard', 'reports/media': 'media', 'reports/official': 'official' };
 
 export async function loadRouteData(
   ctx: RequestContext,
@@ -319,7 +319,9 @@ export async function loadRouteData(
       ownerScope: actor.profile.role === 'user' ? name : null,
     };
     const [data, officers] = await Promise.all([readBidding(ctx), officersFor(ctx, can(actor, 'bidding.manage'))]);
-    return { kind: 'bidding', data, today: todayVN(ctx.now), me: { id: actor.profile.id, name }, perms, officers };
+    const initialEventId = parseUuid<'Event'>(sp.event ?? '') ?? null;
+    const initialPackageId = parseUuid<'BidPackage'>(sp.pkg ?? '') ?? null;
+    return { kind: 'bidding', data, today: todayVN(ctx.now), me: { id: actor.profile.id, name }, perms, officers, initialEventId, initialPackageId };
   }
 
   if (path === '/admin/users') {
@@ -461,8 +463,13 @@ export async function loadRouteData(
     if (subPath === 'plan') {
       const plan = await readEventPlan(ctx, id);
       if (!plan) return { kind: 'not_found' };
-      const [templates, halls] = await Promise.all([listTemplates(ctx), loadHallOptions()]);
-      return { kind: 'event-plan', eventChrome, data: await screenData(ctx, [plan], templates, halls), focusStepId: parseUuid<'Step'>(sp.step ?? '') ?? undefined };
+      const [templates, halls, linkedBidPackages, linkableBidMissions] = await Promise.all([
+        listTemplates(ctx),
+        loadHallOptions(),
+        listEventLinkedBidPackages(ctx, plan.event.id),
+        listLinkableBidMissions(ctx),
+      ]);
+      return { kind: 'event-plan', eventChrome, data: await screenData(ctx, [plan], templates, halls, { linkedBidPackages, linkableBidMissions }), focusStepId: parseUuid<'Step'>(sp.step ?? '') ?? undefined };
     }
     if (subPath === 'plan/print') {
       const plan = await readEventPlan(ctx, id);
@@ -544,6 +551,9 @@ export async function loadRouteData(
     if (subPath === 'live/car-pass') {
       if (!can(actor, 'live.read', scope)) return denyToHome();
       return { kind: 'print-car-pass', data: await liveScreen(ctx, event) };
+    }
+    if (subPath === 'reports/bidding') {
+      return { kind: 'redirect', to: `/events/${id}/plan` };
     }
     const reportTab = REPORT_TABS[subPath];
     if (reportTab) {

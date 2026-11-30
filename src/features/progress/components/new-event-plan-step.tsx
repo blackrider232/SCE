@@ -248,7 +248,7 @@ function DraftGroupDialog({
     >
       <Form form={form} onSubmit={onSave} className="grid gap-4">
         <FormField label="Tên nhóm việc" name="name" required>
-          <TextInput name="name" placeholder="Ví dụ: Nhóm 7: Hậu cần bổ sung" />
+          <TextInput name="name" placeholder="Ví dụ: Nhóm 8: Hậu cần bổ sung" />
         </FormField>
         <FormField label="Giai đoạn" name="phase">
           <Select name="phase" options={GROUP_PHASE_OPTIONS} />

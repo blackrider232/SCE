@@ -12,6 +12,7 @@ import { Button, Checkbox, EmptyState, Icon, IconButton, RowMenu, cn, type RowMe
 import { useCalendar } from '@/core/auth';
 import type { EventId, GroupId } from '@/core/brand';
 import { calendarDaysBetween, formatVNDate } from '@/core/dates';
+import { foldVi } from '@/core/text';
 import { resolveTemplateKey, templateHref } from '@/features/templates';
 import type { SceEvent, Step } from '../contract';
 import { stepsByDeadline, type PlanGroup } from '../domain/dashboard';
@@ -98,6 +99,7 @@ function GroupBlock({ event, group, steps, expansion, forceOpen }: {
   const open = forceOpen || expansion.isOpen(group.id);
   const p = groupProgress(cal, event.eventDate, group, today);
   const bodyId = `group-body-${group.id}`;
+  const isBiddingGroup = foldVi(group.name).includes('dau thau');
   const removable = perms.assign || group.steps.every((s) => s.assigneeUserId === null && s.completedAt === null);
   const menu: RowMenuItem[] = perms.write
     ? [
@@ -124,6 +126,15 @@ function GroupBlock({ event, group, steps, expansion, forceOpen }: {
             <span className="text-xs tabular-nums text-ink-muted">{p.done}/{p.total} xong</span>
           </button>
         </h4>
+        {isBiddingGroup && (
+          <Link
+            href={`/bidding?event=${event.id}`}
+            className="inline-flex shrink-0 items-center gap-1 rounded-badge border border-line bg-surface px-2 py-1 text-xs font-medium text-link hover:bg-selected"
+          >
+            <Icon name="briefcase" size={12} />
+            <span>Phân hệ Đấu thầu</span>
+          </Link>
+        )}
         {perms.write && <IconButton icon="plus" label={`Thêm bước việc vào "${group.name}"`} onClick={() => openStep(event.id, group.id)} />}
         {menu.length > 0 && <RowMenu label={`Thao tác với nhóm "${group.name}"`} items={menu} />}
       </div>
