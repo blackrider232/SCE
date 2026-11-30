@@ -339,7 +339,7 @@ function renderRouteContent(payload: RoutePayload, actor: Actor): { isPrint: boo
             {payload.mailboxes || payload.formProvisioner ? (
               <>
                 {payload.mailboxes && <MailboxesAdmin data={payload.mailboxes} />}
-                {payload.formProvisioner && <FormProvisionerAdmin data={payload.formProvisioner} />}
+                {payload.formProvisioner && <FormProvisionerAdmin key={payload.formProvisioner.version ?? 0} data={payload.formProvisioner} />}
               </>
             ) : (
               <EmptyState icon="mail" title="Chưa có mục nào để cấu hình" text="Bạn chưa được cấp quyền quản lý hòm thư gửi thư." />

@@ -94,7 +94,7 @@ async function postProvisioner(
       headers: { 'Content-Type': 'text/plain;charset=utf-8' },
       body: JSON.stringify(body),
       redirect: 'follow',
-      signal: AbortSignal.timeout(25_000),
+      signal: AbortSignal.timeout(45_000),
     });
     const text = await res.text();
     let payload: AppsScriptPayload;

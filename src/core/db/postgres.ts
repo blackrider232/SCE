@@ -360,7 +360,11 @@ class SqlBuilder implements PgBuilder {
       const rows = result.rows.map((r) => (r._row ?? r) as Record<string, unknown>);
       return { data: this.singleRow ? (rows[0] ?? null) : rows, error: null };
     } catch (err) {
-      return { data: null, error: toPgError(err) };
+      const pgErr = toPgError(err);
+      if (process.env.NODE_ENV === 'production') {
+        console.error('[pg]', this.tableName, this.mode, pgErr.code ?? '', pgErr.message);
+      }
+      return { data: null, error: pgErr };
     }
   }
 }
