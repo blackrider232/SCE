@@ -28,6 +28,7 @@ export interface RsvpForm {
   sheetCsvUrl: SafeUrl | null;
   autoSync: boolean;
   autoAddNewGuests: boolean;
+  sendConfirmationEmail?: boolean;
   columnMap: Readonly<Record<string, number>> | null;
   lastSyncAt: Instant | null;
   version: Version;

@@ -78,6 +78,7 @@ export const formConfigSchema = z.object({
   sheetUrl: sheetUrlSchema,
   autoSync: z.boolean(),
   autoAddNewGuests: z.boolean(),
+  sendConfirmationEmail: z.boolean().optional(),
 });
 export type FormConfig = z.output<typeof formConfigSchema>;
 

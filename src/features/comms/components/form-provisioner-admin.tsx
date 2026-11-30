@@ -2,7 +2,7 @@
 
 // System-wide Google Apps Script auto-provisioner config (/admin/settings/integrations).
 // Admin configures this once for the entire unit so events automatically create linked
-// Google Forms + Google Sheets without event staff touching Apps Script.
+// Google Forms + Google Sheets and optionally trigger post-submission confirmation emails.
 
 import { useState } from 'react';
 import { Alert, Button, Dialog, Form, FormField, SectionCard, TextInput, useToast, useZodForm } from '@/components/ui';
@@ -17,6 +17,17 @@ const APPS_SCRIPT_SNIPPET = `function doPost(e) {
     if (expected && payload.secret !== expected) {
       return jsonOut({ ok: false, error: 'Sai mã bảo mật Apps Script.' });
     }
+
+    if (payload.action === 'updateConfirmationEmail') {
+      var targetFormId = String(payload.formId || '').trim();
+      if (!targetFormId) {
+        return jsonOut({ ok: false, error: 'Thiếu formId để cập nhật cấu hình email xác nhận.' });
+      }
+      var targetForm = FormApp.openById(targetFormId);
+      configureConfirmationEmail(targetForm, payload);
+      return jsonOut({ ok: true, formId: targetForm.getId(), sendConfirmationEmail: !!payload.sendConfirmationEmail });
+    }
+
     var eventName = String(payload.eventName || 'Sự kiện SCE').trim();
     var form = FormApp.create('Đăng ký tham dự - ' + eventName);
     form.setTitle('Đăng ký tham dự: ' + eventName);
@@ -28,7 +39,7 @@ const APPS_SCRIPT_SNIPPET = `function doPost(e) {
     form.addTextItem().setTitle('Họ và tên').setRequired(true);
     form.addTextItem().setTitle('Chức danh / Chức vụ');
     form.addTextItem().setTitle('Cơ quan / Đơn vị').setRequired(true);
-    form.addTextItem().setTitle('Email');
+    form.addTextItem().setTitle('Email').setRequired(!!payload.sendConfirmationEmail);
     form.addTextItem().setTitle('Số điện thoại');
     var rsvp = form.addMultipleChoiceItem().setTitle('Xác nhận tham dự').setRequired(true);
     rsvp.setChoices([
@@ -49,16 +60,91 @@ const APPS_SCRIPT_SNIPPET = `function doPost(e) {
       try { form.addEditor(String(payload.editorEmail).trim()); } catch (ignore) {}
     }
     DriveApp.getFileById(ss.getId()).setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
+    configureConfirmationEmail(form, payload);
 
     return jsonOut({
       ok: true,
+      formId: form.getId(),
       formUrl: form.getPublishedUrl(),
       formEditUrl: form.getEditUrl(),
       sheetUrl: ss.getUrl(),
+      sendConfirmationEmail: !!payload.sendConfirmationEmail,
     });
   } catch (err) {
     return jsonOut({ ok: false, error: err && err.message ? err.message : String(err) });
   }
+}
+
+function configureConfirmationEmail(form, payload) {
+  var formId = form.getId();
+  var enabled = !!payload.sendConfirmationEmail;
+  var cfg = {
+    enabled: enabled,
+    eventName: String(payload.eventName || form.getTitle() || 'Sự kiện SCE').trim(),
+    eventDate: String(payload.eventDate || '').trim(),
+    eventTime: String(payload.eventTime || '').trim(),
+    location: String(payload.location || '').trim(),
+    orgName: String(payload.orgName || 'Trung tâm Xúc tiến đầu tư và Hỗ trợ doanh nghiệp Hà Nội (SCE)').trim(),
+  };
+  PropertiesService.getScriptProperties().setProperty('FORM_CFG_' + formId, JSON.stringify(cfg));
+
+  var items = form.getItems(FormApp.ItemType.TEXT);
+  for (var i = 0; i < items.length; i++) {
+    var title = String(items[i].getTitle() || '').toLowerCase();
+    if (title.indexOf('email') !== -1) items[i].asTextItem().setRequired(enabled);
+  }
+
+  var triggers = ScriptApp.getProjectTriggers();
+  for (var j = 0; j < triggers.length; j++) {
+    var tr = triggers[j];
+    if (tr.getHandlerFunction() === 'onSceFormSubmit' && tr.getTriggerSourceId() === formId) {
+      ScriptApp.deleteTrigger(tr);
+    }
+  }
+  if (enabled) {
+    ScriptApp.newTrigger('onSceFormSubmit').forForm(form).onFormSubmit().create();
+  }
+}
+
+function onSceFormSubmit(e) {
+  if (!e || !e.source || !e.response) return;
+  var rawCfg = PropertiesService.getScriptProperties().getProperty('FORM_CFG_' + e.source.getId());
+  if (!rawCfg) return;
+  var cfg = JSON.parse(rawCfg);
+  if (!cfg || !cfg.enabled) return;
+
+  var email = '';
+  try { email = String(e.response.getRespondentEmail() || '').trim(); } catch (ignore) {}
+  var name = '', org = '', rsvp = '', banquet = '';
+  var responses = e.response.getItemResponses();
+  for (var i = 0; i < responses.length; i++) {
+    var ir = responses[i];
+    var title = String(ir.getItem().getTitle() || '').toLowerCase();
+    var val = String(ir.getResponse() || '').trim();
+    if (!val) continue;
+    if (!email && title.indexOf('email') !== -1) email = val;
+    else if (!name && (title.indexOf('họ và tên') !== -1 || title.indexOf('ho va ten') !== -1)) name = val;
+    else if (!org && (title.indexOf('cơ quan') !== -1 || title.indexOf('đơn vị') !== -1)) org = val;
+    else if (!rsvp && title.indexOf('xác nhận tham dự') !== -1) rsvp = val;
+    else if (!banquet && title.indexOf('tiệc') !== -1) banquet = val;
+  }
+  if (!email || email.indexOf('@') === -1) return;
+
+  var when = (cfg.eventTime ? cfg.eventTime + ', ' : '') + cfg.eventDate;
+  var body = [
+    'Kính gửi ' + (name || 'Quý đại biểu') + (org ? ' (' + org + ')' : '') + ',',
+    '',
+    cfg.orgName + ' xác nhận đã tiếp nhận thông tin đăng ký tham dự sự kiện của Quý đại biểu:',
+    '- Sự kiện: ' + cfg.eventName,
+    when ? '- Thời gian: ' + when : '',
+    cfg.location ? '- Địa điểm: ' + cfg.location : '',
+    rsvp ? '- Trạng thái đăng ký: ' + rsvp : '',
+    banquet ? '- Đăng ký dự tiệc: ' + banquet : '',
+    '',
+    'Trân trọng cảm ơn và rất hân hạnh được đón tiếp Quý đại biểu!'
+  ].filter(Boolean).join('\\n');
+
+  MailApp.sendEmail({ to: email, subject: 'Xác nhận đăng ký tham dự: ' + cfg.eventName, body: body });
 }
 
 function jsonOut(obj) {
@@ -151,13 +237,13 @@ export function FormProvisionerAdmin({ data }: { data: FormProvisionerScreenData
         >
           <div className="space-y-4 text-sm text-ink-2">
             <Alert tone="info" title="Cơ chế hoạt động">
-              Khi tạo sự kiện hoặc khi mở tab Google Form lần đầu, máy chủ SCE gọi Web App Apps Script này để tự động tạo Google Form chuẩn RSVP (mở quyền chỉnh sửa cho chuyên viên), tạo Google Sheet liên kết sẵn và mở quyền xem để đồng bộ phản hồi.
+              Khi tạo sự kiện hoặc khi mở tab Google Form lần đầu, máy chủ SCE gọi Web App Apps Script này để tự động tạo Google Form chuẩn RSVP (mở quyền chỉnh sửa cho chuyên viên), tạo Google Sheet liên kết sẵn và thiết lập trigger gửi email xác nhận cho đại biểu nếu sự kiện bật tùy chọn này.
             </Alert>
             <ol className="list-decimal space-y-1.5 pl-5">
-              <li>Mở <strong>script.google.com</strong> bằng tài khoản Google Drive dùng chung của đơn vị và bấm <strong>New project</strong>.</li>
+              <li>Mở <strong>script.google.com</strong> bằng tài khoản Google Drive dùng chung của đơn vị và bấm <strong>New project</strong> (nếu cập nhật bản cũ, dùng <strong>Deploy → Manage deployments → Edit → New version</strong>).</li>
               <li>Xóa nội dung mặc định và dán đoạn mã dưới đây vào.</li>
               <li>Bấm <strong>Deploy → New deployment → Web app</strong>; chọn <em>Execute as: Me</em> và <em>Who has access: Anyone</em>.</li>
-              <li>Cấp quyền Forms, Sheets và Drive khi Google hỏi, sau đó dán URL Web App vào biểu mẫu bên ngoài.</li>
+              <li>Cấp đầy đủ quyền <strong>Forms, Sheets, Drive, Gmail (MailApp) và Triggers</strong> khi Google hỏi, sau đó dán URL Web App vào biểu mẫu bên ngoài.</li>
             </ol>
             <div className="flex justify-end">
               <Button variant="secondary" icon="copy" onClick={() => void copyScript()}>Sao chép mã Apps Script</Button>

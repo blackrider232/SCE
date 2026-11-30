@@ -122,7 +122,7 @@ describe('comms screens render untrusted text as text', () => {
   it('the Google Form screen shows public answers as text and offers review actions', async () => {
     const data: FormScreenData = {
       event,
-      form: { formUrl: null, formEditUrl: null, sheetCsvUrl: null, sheetViewUrl: null, autoSync: false, autoAddNewGuests: false, columnMap: null, detectedMap: {}, sheetHeaders: [XSS], lastSyncAt: null, lastAttemptAt: null, lastSyncError: XSS, version: 1 as Version, answerLabels: {} },
+      form: { formUrl: null, formEditUrl: null, sheetCsvUrl: null, sheetViewUrl: null, autoSync: false, autoAddNewGuests: false, sendConfirmationEmail: false, columnMap: null, detectedMap: {}, sheetHeaders: [XSS], lastSyncAt: null, lastAttemptAt: null, lastSyncError: XSS, version: 1 as Version, answerLabels: {} },
       responses: [response(), response({ id: 'r2' as RsvpResponseId, applyStatus: 'applied', match: 'email', matchedGuest: { id: 'g1' as GuestId, name: XSS } })],
       guests: [{ id: 'g1' as GuestId, name: XSS, organization: 'A', email: null, phone: '' }],
       canManage: true,
@@ -185,7 +185,7 @@ describe('comms screens render untrusted text as text', () => {
 
   it('the Form choices card lists each answer waiting for review once, and saves the meaning chosen', async () => {
     dispatched.mockClear();
-    const form = { formUrl: null, formEditUrl: null, sheetCsvUrl: null, sheetViewUrl: null, autoSync: false, autoAddNewGuests: false, columnMap: null, detectedMap: {}, sheetHeaders: [], lastSyncAt: null, lastAttemptAt: null, lastSyncError: null, version: 7 as Version, answerLabels: { 'rất tiếc, tôi bận': 'declined' as const } };
+    const form = { formUrl: null, formEditUrl: null, sheetCsvUrl: null, sheetViewUrl: null, autoSync: false, autoAddNewGuests: false, sendConfirmationEmail: false, columnMap: null, detectedMap: {}, sheetHeaders: [], lastSyncAt: null, lastAttemptAt: null, lastSyncError: null, version: 7 as Version, answerLabels: { 'rất tiếc, tôi bận': 'declined' as const } };
     const waiting = (id: string, rsvpAnswer: string) => response({ id: id as RsvpResponseId, applyStatus: 'review', rsvp: null, match: 'email', matchedGuest: { id: 'g1' as GuestId, name: 'B' }, rsvpAnswer });
     const data: FormScreenData = { event, form, responses: [waiting('r1', 'Có, tôi sẽ tham dự'), waiting('r2', 'có, tôi sẽ tham dự.'), waiting('r3', XSS)], guests: [], canManage: true, isAdmin: true, provisionerConfigured: false, serverSync: false };
     const { container, user } = renderUi(withAppContext(<FormPage data={data} />));
@@ -199,7 +199,7 @@ describe('comms screens render untrusted text as text', () => {
   });
 
   it('a long answer breaks inside the choices card and a bidi override in an answer is isolated, in both lists', () => {
-    const form = { formUrl: null, formEditUrl: null, sheetCsvUrl: null, sheetViewUrl: null, autoSync: false, autoAddNewGuests: false, columnMap: null, detectedMap: {}, sheetHeaders: [], lastSyncAt: null, lastAttemptAt: null, lastSyncError: null, version: 7 as Version, answerLabels: {} };
+    const form = { formUrl: null, formEditUrl: null, sheetCsvUrl: null, sheetViewUrl: null, autoSync: false, autoAddNewGuests: false, sendConfirmationEmail: false, columnMap: null, detectedMap: {}, sheetHeaders: [], lastSyncAt: null, lastAttemptAt: null, lastSyncError: null, version: 7 as Version, answerLabels: {} };
     const long = `Có${'x'.repeat(1990)}`;
     const bidi = 'Không\u202e tham dự';
     const waiting = (id: string, rsvpAnswer: string) => response({ id: id as RsvpResponseId, applyStatus: 'review', rsvp: null, match: 'email', matchedGuest: { id: 'g1' as GuestId, name: 'B' }, rsvpAnswer });
@@ -233,7 +233,7 @@ describe('comms screens render untrusted text as text', () => {
   ])('the auto sync switch promises a server sync only when one runs (configured: %s)', (serverSync, disabled, label, badge) => {
     const data: FormScreenData = {
       event,
-      form: { formUrl: null, formEditUrl: null, sheetCsvUrl: 'https://docs.google.com/spreadsheets/d/x/export?format=csv' as never, sheetViewUrl: null, autoSync: true, autoAddNewGuests: false, columnMap: null, detectedMap: {}, sheetHeaders: [], lastSyncAt: null, lastAttemptAt: null, lastSyncError: null, version: 1 as Version, answerLabels: {} },
+      form: { formUrl: null, formEditUrl: null, sheetCsvUrl: 'https://docs.google.com/spreadsheets/d/x/export?format=csv' as never, sheetViewUrl: null, autoSync: true, autoAddNewGuests: false, sendConfirmationEmail: false, columnMap: null, detectedMap: {}, sheetHeaders: [], lastSyncAt: null, lastAttemptAt: null, lastSyncError: null, version: 1 as Version, answerLabels: {} },
       responses: [],
       guests: [],
       canManage: true,
@@ -252,7 +252,7 @@ describe('comms screens render untrusted text as text', () => {
     dispatched.mockClear();
     const data: FormScreenData = {
       event,
-      form: { formUrl: null, formEditUrl: null, sheetCsvUrl: null, sheetViewUrl: null, autoSync: true, autoAddNewGuests: false, columnMap: null, detectedMap: {}, sheetHeaders: [], lastSyncAt: null, lastAttemptAt: null, lastSyncError: null, version: 3 as Version, answerLabels: {} },
+      form: { formUrl: null, formEditUrl: null, sheetCsvUrl: null, sheetViewUrl: null, autoSync: true, autoAddNewGuests: false, sendConfirmationEmail: false, columnMap: null, detectedMap: {}, sheetHeaders: [], lastSyncAt: null, lastAttemptAt: null, lastSyncError: null, version: 3 as Version, answerLabels: {} },
       responses: [], guests: [], canManage: true, isAdmin: true, provisionerConfigured: false, serverSync: false,
     };
     const { user } = renderUi(withAppContext(<FormPage data={data} />));
@@ -332,6 +332,7 @@ describe('comms screens render untrusted text as text', () => {
   });
 
   it('renders staff Google Form actions without Apps Script config and keeps QR designer', async () => {
+    dispatched.mockClear();
     const data: FormScreenData = {
       event,
       form: {
@@ -339,7 +340,7 @@ describe('comms screens render untrusted text as text', () => {
         formEditUrl: 'https://docs.google.com/forms/d/test-form/edit' as SafeUrl,
         sheetCsvUrl: 'https://docs.google.com/spreadsheets/d/1AbCdEfGhIjKlMnOpQrStUvWxYz0123456789/export?format=csv' as SafeUrl,
         sheetViewUrl: 'https://docs.google.com/spreadsheets/d/1AbCdEfGhIjKlMnOpQrStUvWxYz0123456789/edit' as SafeUrl,
-        autoSync: false, autoAddNewGuests: false, columnMap: null, detectedMap: {}, sheetHeaders: [],
+        autoSync: false, autoAddNewGuests: false, sendConfirmationEmail: false, columnMap: null, detectedMap: {}, sheetHeaders: [],
         lastSyncAt: null, lastAttemptAt: null, lastSyncError: null, version: 1 as Version, answerLabels: {},
       },
       responses: [],
@@ -349,17 +350,55 @@ describe('comms screens render untrusted text as text', () => {
       provisionerConfigured: true,
       serverSync: false,
     };
-    renderUi(withAppContext(<FormPage data={data} />));
+    const { user } = renderUi(withAppContext(<FormPage data={data} />));
 
     expect(screen.getByRole('link', { name: /Chỉnh sửa link đăng ký đại biểu/ })).toHaveAttribute('href', 'https://docs.google.com/forms/d/test-form/edit');
     expect(screen.getByRole('link', { name: /Xem đại biểu đã đăng ký qua link/ })).toHaveAttribute('href', 'https://docs.google.com/spreadsheets/d/1AbCdEfGhIjKlMnOpQrStUvWxYz0123456789/edit');
     expect(screen.queryByRole('button', { name: 'Lưu cấu hình' })).toBeNull();
     expect(screen.queryByText(/URL Web App Google Apps Script/)).toBeNull();
 
+    const confirmBox = screen.getByRole('checkbox', { name: /Gửi email xác nhận cho đại biểu sau khi đăng ký Google Form thành công/ });
+    expect(confirmBox).not.toBeChecked();
+    await user.click(confirmBox);
+    await vi.waitFor(() =>
+      expect(dispatched).toHaveBeenCalledWith(
+        'comms.saveForm',
+        expect.objectContaining({
+          eventId: event.id,
+          version: 1,
+          config: expect.objectContaining({ sendConfirmationEmail: true }),
+        }),
+      ),
+    );
+
     expect(screen.getByText('Thiết kế mã QR cho Google Form')).toBeInTheDocument();
     const frameSelect = screen.getByLabelText('2. Kiểu viền QR');
     expect(within(frameSelect).getAllByRole('option')).toHaveLength(11);
     expect(screen.getByRole('textbox', { name: '1. Đường link tạo mã QR' })).toBeDefined();
+  });
+
+  it('allows Admin to configure sendConfirmationEmail in FormConfigCard', async () => {
+    dispatched.mockClear();
+    const data: FormScreenData = {
+      event,
+      form: { formUrl: null, formEditUrl: null, sheetCsvUrl: null, sheetViewUrl: null, autoSync: false, autoAddNewGuests: true, sendConfirmationEmail: false, columnMap: null, detectedMap: {}, sheetHeaders: [], lastSyncAt: null, lastAttemptAt: null, lastSyncError: null, version: 2 as Version, answerLabels: {} },
+      responses: [], guests: [], canManage: true, isAdmin: true, provisionerConfigured: false, serverSync: false,
+    };
+    const { user } = renderUi(withAppContext(<FormPage data={data} />));
+    const adminConfirmBox = screen.getByRole('checkbox', { name: /^Email xác nhận sau khi đăng ký Google Form thành công/ });
+    expect(adminConfirmBox).not.toBeChecked();
+    await user.click(adminConfirmBox);
+    await user.click(screen.getByRole('button', { name: 'Lưu cấu hình' }));
+    await vi.waitFor(() =>
+      expect(dispatched).toHaveBeenCalledWith(
+        'comms.saveForm',
+        expect.objectContaining({
+          eventId: event.id,
+          version: 2,
+          config: expect.objectContaining({ sendConfirmationEmail: true }),
+        }),
+      ),
+    );
   });
 
   it('auto-provisions Google Form when event form is empty and Apps Script is configured', async () => {

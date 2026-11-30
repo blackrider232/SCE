@@ -87,6 +87,19 @@ export function parseFormUrl(input: string): SafeUrl | null {
   }
 }
 
+/** Extracts the editable Google Form ID from an edit/direct `/forms/d/<formId>/...` URL (not responder `/forms/d/e/...`). */
+export function extractFormId(url: SafeUrl | null): string | null {
+  if (!url) return null;
+  try {
+    const parsed = new URL(url);
+    if (parsed.protocol !== 'https:' || parsed.hostname !== SHEETS_HOST) return null;
+    const m = /^\/forms\/d\/([A-Za-z0-9_-]{10,})(?:\/|$)/.exec(parsed.pathname);
+    return m && m[1] !== 'e' ? m[1] : null;
+  } catch {
+    return null;
+  }
+}
+
 /** Validates a Google Apps Script Web App URL (must start with https://script.google.com/). */
 export function parseAppsScriptUrl(input: string): SafeUrl | null {
   try {

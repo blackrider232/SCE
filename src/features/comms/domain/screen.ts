@@ -87,6 +87,7 @@ export interface FormView {
   sheetViewUrl: SafeUrl | null;
   autoSync: boolean;
   autoAddNewGuests: boolean;
+  sendConfirmationEmail: boolean;
   /** The saved map, or null when the columns are detected from the headers. */
   columnMap: ColumnMap | null;
   /** What detection reads from the last headers, shown when nothing is saved. */

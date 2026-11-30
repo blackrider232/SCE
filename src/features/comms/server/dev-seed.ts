@@ -24,6 +24,7 @@ export const devSeed: DevSeed = async (db, { id }) => {
     sheetCsvUrl: DEV_SHEET_URL as SafeUrl,
     autoSync: false,
     autoAddNewGuests: false,
+    sendConfirmationEmail: false,
     columnMap: null,
     lastSyncAt: null,
     lastAttemptAt: null,

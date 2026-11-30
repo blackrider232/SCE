@@ -158,4 +158,55 @@ describe('every event command asks for its own permission', () => {
     expect(second.value.status).toBe('exists');
     expect(provisioner.calls).toHaveLength(1);
   });
+
+  it('saveForm persists sendConfirmationEmail, supports undo, and syncs Apps Script trigger; provisionForm forwards event preference', async () => {
+    const provisioner = fakeFormProvisioner();
+    const h = harness({ provisioner });
+    const eventId = await h.createEvent();
+
+    await h.ok(admin, 'comms.saveFormProvisioner', {
+      version: null,
+      draft: { webAppUrl: 'https://script.google.com/macros/s/abc/exec' as never, sharedSecret: 'sec' },
+    });
+
+    const created = await h.ok(xtdtUser, 'comms.provisionForm', { eventId });
+    expect(created.value.status).toBe('created');
+    expect(provisioner.calls[0]!.event.sendConfirmationEmail).toBe(false);
+
+    const formRow = (h.rows('sce_tcsk_rsvp_forms') as Array<{
+      id: string;
+      event_id: string;
+      version: number;
+      form_url: string;
+      form_edit_url: string;
+      sheet_csv_url: string;
+      send_confirmation_email: boolean;
+    }>).find((f) => f.event_id === eventId)!;
+    expect(formRow.send_confirmation_email).toBe(false);
+
+    const toggled = await h.ok(xtdtUser, 'comms.saveForm', {
+      eventId,
+      version: formRow.version as never,
+      config: {
+        formUrl: formRow.form_url as never,
+        formEditUrl: formRow.form_edit_url as never,
+        sheetUrl: formRow.sheet_csv_url as never,
+        autoSync: false,
+        autoAddNewGuests: true,
+        sendConfirmationEmail: true,
+      },
+    });
+    expect(toggled.value.sendConfirmationEmail).toBe(true);
+    expect(provisioner.syncCalls).toHaveLength(1);
+    expect(provisioner.syncCalls[0]!.params).toMatchObject({
+      eventId,
+      formId: expect.stringMatching(/^dev-/),
+      sendConfirmationEmail: true,
+    });
+
+    const undone = await h.undo(xtdtUser, toggled.inverse);
+    expect(undone.ok && undone.value.sendConfirmationEmail).toBe(false);
+    expect(provisioner.syncCalls).toHaveLength(2);
+    expect(provisioner.syncCalls[1]!.params.sendConfirmationEmail).toBe(false);
+  });
 });

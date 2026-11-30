@@ -10,7 +10,7 @@ import type { ColumnMap } from '../domain/columns';
 import type { DeliveryResult, FormConfig, FormProvisionerDraft, MailboxDraft, RunToken } from '../domain/schemas';
 import { markNotSent, markSending, recordDeliveries, releaseDeliveries, renewClaims, startCampaign } from './deliveries';
 import type { SyncReport } from '../domain/sync-report';
-import { provisionFormWith, resolveResponse, saveAnswerLabels, saveColumnMap, saveForm, saveFormProvisioner, syncFormWith, type ProvisionFormResult } from './form';
+import { provisionFormWith, resolveResponse, saveAnswerLabels, saveColumnMap, saveFormWith, saveFormProvisioner, syncFormWith, type ProvisionFormResult } from './form';
 import { defaultFormProvisioner, type FormProvisioner } from './form-provisioner';
 import { deleteMailbox, restoreMailbox, saveMailbox } from './mailboxes';
 import { defaultSheetSource, type SheetSource } from './sheet-source';
@@ -25,7 +25,7 @@ declare module '@/core/commands' {
     'comms.restoreMailbox': Sig<{ id: MailboxId; draft: MailboxDraft }, SenderMailbox>;
     'comms.saveForm': Sig<{ eventId: EventId; version: Version | null; config: FormConfig }, FormRow>;
     /** Auto-provisions a linked Google Form + Google Sheet for an event via the Admin-configured Apps Script Web App. */
-    'comms.provisionForm': Sig<{ eventId: EventId; force?: boolean }, ProvisionFormResult>;
+    'comms.provisionForm': Sig<{ eventId: EventId; force?: boolean; sendConfirmationEmail?: boolean }, ProvisionFormResult>;
     /** Admin-only system-wide Apps Script Web App URL + optional secret. */
     'comms.saveFormProvisioner': Sig<{ version: Version | null; draft: FormProvisionerDraft }, FormProvisionerRow>;
     /** null returns to detecting the columns from the header row. */
@@ -90,7 +90,7 @@ export const createCommands = (deps: CommsDeps) =>
     saveMailbox,
     deleteMailbox,
     restoreMailbox,
-    saveForm,
+    saveForm: saveFormWith(deps.provisioner ?? defaultFormProvisioner),
     provisionForm: provisionFormWith(deps.provisioner ?? defaultFormProvisioner),
     saveFormProvisioner,
     saveColumnMap,

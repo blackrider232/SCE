@@ -121,6 +121,7 @@ export async function formScreenData(ctx: RequestContext, eventId: EventId): Pro
       sheetViewUrl: toSheetViewUrl(form.sheetCsvUrl),
       autoSync: form.autoSync,
       autoAddNewGuests: form.autoAddNewGuests,
+      sendConfirmationEmail: form.sendConfirmationEmail ?? false,
       columnMap: parseColumnMap(form.columnMap),
       detectedMap: detectColumns(form.sheetHeaders),
       sheetHeaders: form.sheetHeaders,

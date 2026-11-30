@@ -111,6 +111,7 @@ export function FormPage({ data }: { data: FormScreenData }) {
   const dialogs = useDialogs();
   const [syncing, setSyncing] = useState(false);
   const [provisioning, setProvisioning] = useState(false);
+  const [savingConfirmation, setSavingConfirmation] = useState(false);
   const [provisionError, setProvisionError] = useState<string | null>(null);
   const [matching, setMatching] = useState<ResponseView | null>(null);
   const [q, setQ] = useState('');
@@ -180,6 +181,34 @@ export function FormPage({ data }: { data: FormScreenData }) {
     const done = `Đồng bộ xong: ${r.fresh} phản hồi mới, cập nhật ${r.applied} khách mời, thêm ${r.created} khách mới, ${r.review} chờ xem lại.`;
     if (r.dateOrderUnclear) return toast.warning(`${done} Không xác định được ngày/tháng trong cột thời gian của Sheet (ngày trước hay tháng trước), nên các phản hồi được giữ lại để xem lại.`);
     toast.success(done);
+  };
+
+  const toggleConfirmationEmail = async (next: boolean) => {
+    setSavingConfirmation(true);
+    try {
+      await run(
+        'comms.saveForm',
+        {
+          eventId: data.event.id,
+          version: form?.version ?? null,
+          config: {
+            formUrl: form?.formUrl ?? null,
+            formEditUrl: form?.formEditUrl ?? null,
+            sheetUrl: form?.sheetCsvUrl ?? null,
+            autoSync: form?.autoSync ?? false,
+            autoAddNewGuests: form?.autoAddNewGuests ?? true,
+            sendConfirmationEmail: next,
+          },
+        },
+        {
+          success: next
+            ? 'Đã bật gửi email xác nhận cho đại biểu sau khi đăng ký Google Form'
+            : 'Đã tắt gửi email xác nhận sau khi đăng ký Google Form',
+        },
+      );
+    } finally {
+      setSavingConfirmation(false);
+    }
   };
 
   const resolve = (r: ResponseView, kind: 'create' | 'dismiss' | 'reopen', success: string) =>
@@ -265,6 +294,7 @@ export function FormPage({ data }: { data: FormScreenData }) {
         <Badge tone={status.tone}>{status.label}</Badge>
         <span className="text-ink-2">{form?.lastSyncAt ? `Đồng bộ lần cuối: ${formatVNTime(form.lastSyncAt, { withDate: true })}` : 'Chưa đồng bộ lần nào'}</span>
         {form?.autoSync && (data.serverSync ? <Badge tone="blue" icon="clock">Tự động mỗi 5 phút</Badge> : <Badge tone="slate" icon="clock">Tự động: chưa hoạt động</Badge>)}
+        {form?.sendConfirmationEmail && <Badge tone="emerald" icon="mail">Email xác nhận: Bật</Badge>}
         {data.canManage && (
           <span className="ml-auto">
             <Button icon="refresh" loading={syncing} disabled={!form?.sheetCsvUrl} onClick={() => void syncNow()}>Đồng bộ ngay</Button>
@@ -380,6 +410,25 @@ export function FormPage({ data }: { data: FormScreenData }) {
               )}
             </div>
           ) : null}
+          <div className="rounded-control border border-line bg-surface-2 px-3 py-2.5">
+            <label className="flex cursor-pointer items-start gap-2.5 select-none">
+              <input
+                type="checkbox"
+                checked={form?.sendConfirmationEmail ?? false}
+                disabled={!data.canManage || savingConfirmation || provisioning}
+                onChange={(e) => void toggleConfirmationEmail(e.target.checked)}
+                className="mt-0.5 size-4 rounded border-line-strong text-brand accent-brand focus:ring-2 focus:ring-brand/25"
+              />
+              <span className="space-y-0.5 text-sm">
+                <span className="block font-medium text-ink">
+                  Gửi email xác nhận cho đại biểu sau khi đăng ký Google Form thành công
+                </span>
+                <span className="block text-xs text-ink-muted">
+                  Khi bật, mục Email trên biểu mẫu sẽ được yêu cầu nhập và đại biểu nhận ngay email xác nhận thông tin sự kiện sau khi bấm Gửi (qua Google Apps Script).
+                </span>
+              </span>
+            </label>
+          </div>
         </div>
       </SectionCard>
       <FormQrDesignerCard eventName={data.event.name} formUrl={form?.formUrl ?? null} />

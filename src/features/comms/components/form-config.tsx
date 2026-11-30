@@ -21,6 +21,7 @@ export function FormConfigCard({ eventId, form, canManage, serverSync }: { event
       sheetUrl: form?.sheetCsvUrl ?? '',
       autoSync: form?.autoSync ?? false,
       autoAddNewGuests: form?.autoAddNewGuests ?? false,
+      sendConfirmationEmail: form?.sendConfirmationEmail ?? false,
     },
   });
   const save = async (config: z.output<typeof formConfigSchema>) => {
@@ -77,6 +78,7 @@ export function FormConfigCard({ eventId, form, canManage, serverSync }: { event
             />
           )}
           <Checkbox name="autoAddNewGuests" label="Tự nạp khách mới từ Form" description="Người đăng ký chưa có trong danh sách được thêm làm khách mời (ghi chú: Tự đăng ký qua Google Form). Tắt: phản hồi chờ xem lại." />
+          <Checkbox name="sendConfirmationEmail" label="Email xác nhận sau khi đăng ký Google Form thành công" description="Khi đại biểu điền email và gửi biểu mẫu thành công, hệ thống tự động gửi thư xác nhận thông tin sự kiện qua Google Apps Script." />
         </div>
         {canManage && <Button type="submit" variant="secondary" icon="check" loading={f.formState.isSubmitting}>Lưu cấu hình</Button>}
       </Form>

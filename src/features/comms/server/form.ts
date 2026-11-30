@@ -20,8 +20,9 @@ import { buildMatchIndex, matchResponse, type MatchIndex } from '../domain/match
 import { detectDateOrder, parseAnswerLabels, parseColumnMap, parseResponseRow } from '../domain/responses';
 import type { SyncReport } from '../domain/sync-report';
 import { columnMapSchema, eventIdSchema, formConfigSchema, formProvisionerSchema, guestIdSchema, responseIdSchema, versionSchema } from '../domain/schemas';
+import { extractFormId } from '../domain/sheet-url';
 import { asSchema, audit, failureReason, inverse } from './command-kit';
-import { FORM_PROVISIONER_ID, readProvisionerRow, resolveProvisionerConfig, type FormProvisioner } from './form-provisioner';
+import { defaultFormProvisioner, FORM_PROVISIONER_ID, readProvisionerRow, resolveProvisionerConfig, type FormProvisioner } from './form-provisioner';
 import type { SheetSource } from './sheet-source';
 import { formProvisionerTable, formsTable, responsesTable, type FormProvisionerRow, type FormRow, type ResponseRow } from './tables';
 
@@ -31,7 +32,7 @@ export async function formOf(ctx: Pick<CommandContext, 'db'>, eventId: EventId):
   return (await ctx.db.table(formsTable).list({ eventId }))[0] ?? null;
 }
 
-export const saveForm: CommandSpec<InputOf<'comms.saveForm'>, FormRow> = {
+export const saveFormWith = (provisioner: FormProvisioner): CommandSpec<InputOf<'comms.saveForm'>, FormRow> => ({
   kind: 'mutation',
   input: asSchema(z.object({ eventId: eventIdSchema, version: versionSchema.nullable(), config: formConfigSchema })),
   authorize: manage,
@@ -39,16 +40,60 @@ export const saveForm: CommandSpec<InputOf<'comms.saveForm'>, FormRow> = {
     const before = await formOf(ctx, eventId);
     if ((before === null) !== (version === null) || (before && before.version !== version)) throw new DbError('conflict');
     const formEditUrl = config.formEditUrl !== undefined ? config.formEditUrl : (before?.formEditUrl ?? null);
-    const fields = { formUrl: config.formUrl, formEditUrl, sheetCsvUrl: config.sheetUrl, autoSync: config.autoSync, autoAddNewGuests: config.autoAddNewGuests };
+    const sendConfirmationEmail = config.sendConfirmationEmail !== undefined
+      ? config.sendConfirmationEmail
+      : (before?.sendConfirmationEmail ?? false);
+    const fields = {
+      formUrl: config.formUrl,
+      formEditUrl,
+      sheetCsvUrl: config.sheetUrl,
+      autoSync: config.autoSync,
+      autoAddNewGuests: config.autoAddNewGuests,
+      sendConfirmationEmail,
+    };
     // A different sheet has different columns: its mapping starts over.
     const sheetChanged = before !== null && before.sheetCsvUrl !== config.sheetUrl;
     const row = before
       ? await ctx.db.table(formsTable).update(before.id, { ...fields, ...(sheetChanged ? { columnMap: null, sheetHeaders: [] } : {}) }, { expectedVersion: before.version })
       : await ctx.db.table(formsTable).insert({ ...fields, eventId, columnMap: null, lastSyncAt: null, lastAttemptAt: null, lastSyncError: null, sheetHeaders: [], answerLabels: {} });
-    const parts = [config.formUrl ? 'link Form' : 'chưa có link Form', config.sheetUrl ? 'Sheet phản hồi' : 'chưa gắn Sheet', `tự đồng bộ ${config.autoSync ? 'bật' : 'tắt'}`, `tự nạp khách mới ${config.autoAddNewGuests ? 'bật' : 'tắt'}`];
+
+    let syncWarning = '';
+    const changedConfirmation = sendConfirmationEmail !== (before?.sendConfirmationEmail ?? false);
+    const editUrlChanged = formEditUrl !== (before?.formEditUrl ?? null);
+    if (changedConfirmation || (editUrlChanged && sendConfirmationEmail)) {
+      const formId = extractFormId(formEditUrl) ?? extractFormId(config.formUrl);
+      if (formId) {
+        const [cfg, event] = await Promise.all([resolveProvisionerConfig(ctx), readEvent(ctx, eventId)]);
+        if (cfg && event) {
+          const syncRes = await provisioner.syncConfirmationEmail(
+            { webAppUrl: cfg.webAppUrl, secret: cfg.secret },
+            {
+              eventId,
+              formId,
+              eventName: event.name,
+              eventDate: formatVNDate(event.eventDate),
+              eventTime: event.eventTime || '',
+              location: event.location,
+              orgName: ctx.settings.agencyName,
+              editorEmail: ctx.actor.profile.email,
+              sendConfirmationEmail,
+            },
+          );
+          if (!syncRes.ok) syncWarning = ` (chưa đồng bộ trigger Apps Script: ${syncRes.message})`;
+        }
+      }
+    }
+
+    const parts = [
+      config.formUrl ? 'link Form' : 'chưa có link Form',
+      config.sheetUrl ? 'Sheet phản hồi' : 'chưa gắn Sheet',
+      `tự đồng bộ ${config.autoSync ? 'bật' : 'tắt'}`,
+      `tự nạp khách mới ${config.autoAddNewGuests ? 'bật' : 'tắt'}`,
+      `email xác nhận sau đăng ký ${sendConfirmationEmail ? 'bật' : 'tắt'}`,
+    ];
     return {
       value: row,
-      audit: audit('CẤU HÌNH GOOGLE FORM', `Lưu cấu hình Google Form: ${parts.join(', ')}`, eventId, 'rsvp_form', row.id),
+      audit: audit('CẤU HÌNH GOOGLE FORM', `Lưu cấu hình Google Form: ${parts.join(', ')}${syncWarning}`, eventId, 'rsvp_form', row.id),
       ...(before
         ? {
             inverse: inverse(
@@ -62,6 +107,7 @@ export const saveForm: CommandSpec<InputOf<'comms.saveForm'>, FormRow> = {
                   sheetUrl: before.sheetCsvUrl,
                   autoSync: before.autoSync,
                   autoAddNewGuests: before.autoAddNewGuests,
+                  sendConfirmationEmail: before.sendConfirmationEmail,
                 },
               },
               'Cấu hình Google Form',
@@ -70,7 +116,9 @@ export const saveForm: CommandSpec<InputOf<'comms.saveForm'>, FormRow> = {
         : {}),
     };
   },
-};
+});
+
+export const saveForm = saveFormWith(defaultFormProvisioner);
 
 export type ProvisionFormResult =
   | { status: 'created'; formUrl: SafeUrl; formEditUrl: SafeUrl | null; sheetCsvUrl: SafeUrl }
@@ -80,9 +128,9 @@ export type ProvisionFormResult =
 
 export const provisionFormWith = (provisioner: FormProvisioner): CommandSpec<InputOf<'comms.provisionForm'>, ProvisionFormResult> => ({
   kind: 'mutation',
-  input: asSchema(z.object({ eventId: eventIdSchema, force: z.boolean().optional() })),
+  input: asSchema(z.object({ eventId: eventIdSchema, force: z.boolean().optional(), sendConfirmationEmail: z.boolean().optional() })),
   authorize: manage,
-  async run(ctx, { eventId, force }) {
+  async run(ctx, { eventId, force, sendConfirmationEmail: requestedConfirm }) {
     const before = await formOf(ctx, eventId);
     if (before?.formUrl && !force) {
       return {
@@ -99,6 +147,7 @@ export const provisionFormWith = (provisioner: FormProvisioner): CommandSpec<Inp
     }
     const event = await readEvent(ctx, eventId);
     if (!event) throw new DbError('not_found');
+    const sendConfirmationEmail = requestedConfirm !== undefined ? requestedConfirm : (before?.sendConfirmationEmail ?? false);
     const res = await provisioner.provision(
       { webAppUrl: cfg.webAppUrl, secret: cfg.secret },
       {
@@ -109,6 +158,7 @@ export const provisionFormWith = (provisioner: FormProvisioner): CommandSpec<Inp
         location: event.location,
         orgName: ctx.settings.agencyName,
         editorEmail: ctx.actor.profile.email,
+        sendConfirmationEmail,
       },
     );
     if (!res.ok) {
@@ -125,6 +175,7 @@ export const provisionFormWith = (provisioner: FormProvisioner): CommandSpec<Inp
             formUrl: res.formUrl,
             formEditUrl: res.formEditUrl,
             sheetCsvUrl: res.sheetCsvUrl,
+            sendConfirmationEmail,
             ...(sheetChanged ? { columnMap: null, sheetHeaders: [] } : {}),
           },
           { expectedVersion: before.version },
@@ -136,6 +187,7 @@ export const provisionFormWith = (provisioner: FormProvisioner): CommandSpec<Inp
           sheetCsvUrl: res.sheetCsvUrl,
           autoSync: false,
           autoAddNewGuests: true,
+          sendConfirmationEmail,
           columnMap: null,
           lastSyncAt: null,
           lastAttemptAt: null,

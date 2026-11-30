@@ -69,6 +69,7 @@ export interface FormRow extends BaseRow {
   sheetCsvUrl: SafeUrl | null;
   autoSync: boolean;
   autoAddNewGuests: boolean;
+  sendConfirmationEmail: boolean;
   /** Parsed with parseColumnMap where it is read; null means detect from the headers. */
   columnMap: unknown;
   lastSyncAt: Instant | null;
@@ -91,6 +92,7 @@ export const formsTable = defineTable<FormRow>({
     sheetCsvUrl: z.string().nullable().transform((v) => v as SafeUrl | null),
     autoSync: z.boolean(),
     autoAddNewGuests: z.boolean(),
+    sendConfirmationEmail: z.boolean().optional().transform((v) => v ?? false),
     columnMap: z.unknown(),
     lastSyncAt: instant.nullable(),
     lastAttemptAt: instant.nullable(),
